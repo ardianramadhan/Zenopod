@@ -105,6 +105,9 @@
             <button type="button" role="tab" data-section="chat" id="tab-chat" aria-label="Chat dengan Zeno" title="Chat dengan Zeno">
               <svg class="ti ti-chat" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V5A1.5 1.5 0 0 1 3 3.5z" /><path class="dot" d="M5.5 7.5h.01" /><path class="dot" d="M8 7.5h.01" /><path class="dot" d="M10.5 7.5h.01" /></svg>
             </button>
+            <button type="button" role="tab" data-section="vault" aria-label="Brankas credential" title="Brankas credential">
+              <svg class="ti ti-vault" aria-hidden="true" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.8" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /><path d="M8 9.8v1.6" /></svg>
+            </button>
             <button type="button" role="tab" data-section="work" id="tab-dev" aria-label="Kerja" title="Kerja (Claude Code & Dev)" hidden>
               <svg class="ti ti-dev" viewBox="0 0 16 16" aria-hidden="true"><path class="left" d="M5.5 4.5 2 8l3.5 3.5" /><path class="slash" d="M9 3.5 7 12.5" /><path class="right" d="M10.5 4.5 14 8l-3.5 3.5" /></svg>
               <span class="dev-alert corner" id="dev-alert" hidden></span>
@@ -324,6 +327,17 @@
                 </form>
                 <input type="file" id="chat-file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.py,.java,.go,.rs,.php,.rb,.c,.cpp,.cs,.html,.css,.xml,.yml,.yaml,.sql,.log,.ini,.env" />
               </div>
+              <!-- Brankas: credential programmer, terenkripsi dengan akun Windows (tanpa kata sandi) -->
+              <div class="page vault-page" data-page="vault" aria-label="Brankas credential">
+                <div class="vt-main">
+                  <div class="vt-top"><b id="vt-title">Brankas credential</b><span id="vt-sub">API key, password, .env — terenkripsi</span></div>
+                  <div class="vt-bar" id="vt-bar">
+                    <input type="search" id="vt-search" placeholder="Cari credential…" aria-label="Cari credential" spellcheck="false" />
+                    <button type="button" class="action-chip primary" id="vt-add">+ Tambah</button>
+                  </div>
+                  <span class="vt-error" id="vt-error" role="alert"></span>
+                </div>
+              </div>
               <div class="page claude-page" data-page="work" aria-label="Kerja">
                 <div class="claude-head">
                   <span class="live" id="claude-live"></span>
@@ -384,7 +398,7 @@
               <div class="apps-tab" id="apps-tab">
                 <div class="search-box">
                   <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
-                  <input id="app-search" placeholder="Cari aplikasi, hitung, timer…" autocomplete="off" spellcheck="false" aria-label="Cari aplikasi" />
+                  <input id="app-search" placeholder="Cari aplikasi, credential, file, tugas…" autocomplete="off" spellcheck="false" aria-label="Cari apa saja" />
                   <span class="hint" id="shortcut"></span>
                 </div>
                 <!-- Overview: KPI hari ini, tren 7 hari (pilih ukuran), waktu layar, perangkat, cuaca -->
@@ -596,6 +610,33 @@
               <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
             </section>
 
+            <section class="pane scroll vault-pane" data-pane="vault" aria-label="Isi brankas">
+              <!-- Tambah / ubah credential -->
+              <form class="vt-editor" id="vt-editor" autocomplete="off" hidden>
+                <div class="vt-row2">
+                  <input id="vt-e-title" placeholder="Nama (mis. Stripe produksi)" aria-label="Nama credential" maxlength="80" />
+                  <select id="vt-e-kind" aria-label="Jenis">
+                    <option value="api">API key / token</option>
+                    <option value="login">Login</option>
+                    <option value="db">Database</option>
+                    <option value="server">Server / SSH</option>
+                    <option value="env">File .env</option>
+                    <option value="other">Lainnya</option>
+                  </select>
+                </div>
+                <input id="vt-e-url" placeholder="URL / host (opsional)" aria-label="URL" maxlength="300" />
+                <div class="vt-fields" id="vt-e-fields"></div>
+                <textarea id="vt-e-env" rows="4" placeholder="Tempel isi .env di sini (KEY=VALUE per baris)" aria-label="Isi .env" spellcheck="false" hidden></textarea>
+                <button type="button" class="link" id="vt-e-addfield">+ Tambah baris</button>
+                <textarea id="vt-e-note" rows="2" placeholder="Catatan (opsional)" aria-label="Catatan" maxlength="2000"></textarea>
+                <div class="vt-actions">
+                  <button type="button" class="action-chip" id="vt-e-cancel">Batal</button>
+                  <button type="submit" class="action-chip primary" id="vt-e-save">Simpan</button>
+                </div>
+              </form>
+              <ul class="vt-list" id="vt-list"></ul>
+              <p class="vt-hint" id="vt-empty" hidden>Belum ada credential. Klik "+ Tambah" untuk menyimpan API key, password, atau isi .env.</p>
+            </section>
             <section class="pane scroll" data-pane="work" aria-label="Aktivitas & server">
               <div class="block" id="claude-block" hidden>
                 <div class="pane-head"><span class="page-kicker">Aktivitas Claude</span></div>

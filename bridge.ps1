@@ -693,6 +693,111 @@ public static class ZenoPresent {
 }
 "@
 
+# ---------- Kontrol rapat: kamera / mikrofon lewat pintasan aplikasi rapat ----------
+Add-Type -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+public static class ZenoMeet {
+  delegate bool EnumProc(IntPtr h, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+
+  static readonly string[] Browsers = { "chrome", "msedge", "firefox", "brave", "opera" };
+  // Judul tab Google Meet: "Meet - abc-defg-hij", "Meet – …", atau memuat meet.google.com.
+  static readonly Regex MeetTitle = new Regex(@"^Meet\s*[-–]|Google Meet|meet\.google\.com", RegexOptions.IgnoreCase);
+
+  static string ProcessName(IntPtr h) {
+    uint pid;
+    GetWindowThreadProcessId(h, out pid);
+    try { return Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); } catch { return ""; }
+  }
+
+  // Jendela rapat: tab Meet di browser, atau jendela terbesar milik aplikasi rapat itu.
+  static IntPtr Find(string app) {
+    bool browser = Array.IndexOf(Browsers, app) >= 0;
+    IntPtr best = IntPtr.Zero;
+    long bestArea = 0;
+    EnumWindows((h, l) => {
+      if (!IsWindowVisible(h)) return true;
+      var title = new StringBuilder(256);
+      if (GetWindowText(h, title, 256) == 0) return true;
+      string name = ProcessName(h);
+      if (browser) {
+        if (Array.IndexOf(Browsers, name) >= 0 && MeetTitle.IsMatch(title.ToString())) { best = h; return false; }
+        return true;
+      }
+      if (!(name == app || (app.Contains("teams") && name.Contains("teams")))) return true;
+      RECT r;
+      GetWindowRect(h, out r);
+      long area = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
+      if (area > bestArea) { bestArea = area; best = h; }
+      return true;
+    }, IntPtr.Zero);
+    return best;
+  }
+
+  // Pintasan bawaan tiap aplikasi rapat (Ctrl 0x11, Shift 0x10, Alt 0x12).
+  static byte[] Keys(string app, string action) {
+    bool cam = action == "camera";
+    if (app == "zoom") return cam ? new byte[] { 0x12, 0x56 } : new byte[] { 0x12, 0x41 };          // Alt+V / Alt+A
+    if (app.Contains("teams")) return cam ? new byte[] { 0x11, 0x10, 0x4F } : new byte[] { 0x11, 0x10, 0x4D }; // Ctrl+Shift+O / M
+    if (app == "webex" || app == "ciscocollabhost") return cam ? new byte[] { 0x11, 0x10, 0x56 } : new byte[] { 0x11, 0x4D };
+    if (app == "skype") return cam ? new byte[] { 0x11, 0x10, 0x4B } : new byte[] { 0x11, 0x4D };
+    if (Array.IndexOf(Browsers, app) >= 0) return cam ? new byte[] { 0x11, 0x45 } : new byte[] { 0x11, 0x44 }; // Meet: Ctrl+E / Ctrl+D
+    return null;
+  }
+
+  // Bawa jendela ke depan (AttachThreadInput supaya Windows mengizinkan pindah fokus dari proses latar).
+  static void Focus(IntPtr h) {
+    if (IsIconic(h)) ShowWindow(h, 9);
+    IntPtr fg = GetForegroundWindow();
+    uint ignore;
+    uint fgThread = GetWindowThreadProcessId(fg, out ignore);
+    uint me = GetCurrentThreadId();
+    AttachThreadInput(me, fgThread, true);
+    BringWindowToTop(h);
+    SetForegroundWindow(h);
+    AttachThreadInput(me, fgThread, false);
+  }
+
+  // action: "camera" | "mic" | "show". Hasil: ok | none (jendela tidak ketemu) | unsupported.
+  public static string Run(string app, string action) {
+    app = (app ?? "").ToLowerInvariant();
+    IntPtr h = Find(app);
+    if (h == IntPtr.Zero) return "none";
+    if (action == "show") { Focus(h); return "ok"; }
+    byte[] keys = Keys(app, action);
+    if (keys == null) return "unsupported";
+    IntPtr previous = GetForegroundWindow();
+    Focus(h);
+    Thread.Sleep(150);
+    foreach (byte k in keys) keybd_event(k, 0, 0, UIntPtr.Zero);
+    for (int i = keys.Length - 1; i >= 0; i--) keybd_event(keys[i], 0, 2, UIntPtr.Zero);
+    Thread.Sleep(120);
+    // Kembalikan ke jendela yang sedang kamu pakai.
+    if (previous != IntPtr.Zero && previous != h) Focus(previous);
+    return "ok";
+  }
+}
+"@
+
 $lastPresenting = $null
 function Emit-Net {
     $rate = [ZenoNet]::Rate()
@@ -770,6 +875,8 @@ while ($true) {
                 'speak'   { $p = $parts[1] -split '\s+', 2; Speak $p[0] $p[1] }
                 'ocr'     { $p = $parts[1] -split '\s+', 2; Read-Text $p[0] $p[1] }
                 'quick'   { $p = $parts[1] -split '\s+', 2; Set-Quick $p[0] $p[1]; Start-Sleep -Milliseconds 250; Emit-Quick $true }
+                # meet <aplikasi> <camera|mic|show>: kendalikan rapat lewat pintasan aplikasinya.
+                'meet'    { $p = $parts[1] -split '\s+', 2; $result = [ZenoMeet]::Run($p[0], $p[1]); Send @{ type = 'meet'; action = $p[1]; result = $result }; Start-Sleep -Milliseconds 600; Emit-Privacy $true }
             }
         } catch { }
         Start-Sleep -Milliseconds 150

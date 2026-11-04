@@ -26,6 +26,7 @@ let prayerNow = null; // { enabled, city, times: { fajr, … } (ms), next: { key
 let netNow = { down: 0, up: 0 }; // byte/detik
 let presentingNow = { on: false, reason: null };
 let shelfItems = []; // kantong file: { id, name, size, dir, icon }
+let vaultState = { ready: true, entries: [] }; // tanpa nilai rahasia
 
 // Claude sedang bekerja (berpikir / menjalankan tool) atau menunggu jawaban.
 const claudeBusy = () => claudeState.active.some((s) => s.state === 'thinking' || s.state === 'working');
@@ -1901,6 +1902,7 @@ const PAGES = [
   { id: 'focus', label: 'Fokus & timer', sound: 'tick' },
   { id: 'water', label: 'Minum air', sound: 'pop' },
   { id: 'chat', label: 'Chat', sound: 'pop' },
+  { id: 'vault', label: 'Brankas', sound: 'tick' },
   { id: 'work', label: 'Kerja', sound: 'tick' },
   { id: 'device', label: 'Perangkat', sound: 'tick' },
 ];
@@ -1926,6 +1928,7 @@ function pageMood() {
   if (page === 'music') return media.playing ? 'music' : 'listen';
   if (page === 'time') return 'clock';
   if (page === 'shelf') return shelfItems.length ? 'happy' : 'hungry';
+  if (page === 'vault') return 'smug';
   if (page === 'water') return waterRatio() >= 1 ? 'happy' : 'idle';
   if (page === 'focus') return focusState.running && focusState.phase !== 'focus' ? 'stretch' : 'focus';
   if (page === 'device') return systemNow?.online === false ? 'cry' : battery?.charging ? 'charging' : lowBattery() ? 'lowbat' : 'smug';
@@ -3833,6 +3836,97 @@ async function ensureInstalled() {
   renderSearch();
 }
 
+// ---------- Pencarian global (di luar aplikasi) ----------
+const SEARCH_ICONS = {
+  vault: '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.8" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>',
+  shelf: '<svg viewBox="0 0 16 16"><path d="M2 6.5h12l-1.2 6.2a1 1 0 0 1-1 .8H4.2a1 1 0 0 1-1-.8z" /><path d="M5 6.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5" /></svg>',
+  todo: '<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="3" /><path d="M5.5 8.2 7.2 10 10.8 6" /></svg>',
+  clip: '<svg viewBox="0 0 16 16"><rect x="4" y="3" width="8" height="11" rx="1.5" /><path d="M6 3V2h4v1M6 7h4M6 10h3" /></svg>',
+  section: '<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.2" /><rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2" /><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.2" /><rect x="9" y="9" width="4.5" height="4.5" rx="1.2" /></svg>',
+};
+
+// Hasil pencarian → buka section-nya (beserta detail) dan sorot item yang dicari.
+function revealInSection(id, selector) {
+  goToSection(id, { sound: false });
+  setDetail(true);
+  if (id === 'vault') renderVault();
+  if (!selector) return;
+  setTimeout(() => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    el.classList.remove('found');
+    void el.offsetWidth;
+    el.classList.add('found');
+  }, 350);
+}
+
+// Teks panjang (klip, tugas) dicocokkan "mengandung"; nama pendek memakai searchScore.
+const containsQuery = (text, query) => String(text ?? '').toLowerCase().includes(query);
+
+function globalMatches(query) {
+  const out = [];
+  const take = (list, max) => out.push(...list.slice(0, max));
+
+  // Brankas: nama baris yang cocok (mis. "DB_PASS") langsung disalin; kalau nama entri yang cocok,
+  // salin baris rahasia pertamanya. Disembunyikan saat presentasi / berbagi layar.
+  if (!presentingNow.on && vaultState.ready) {
+    const vault = [];
+    for (const entry of vaultState.entries) {
+      const fieldIndex = entry.fields.findIndex((f) => searchScore(f.label, query) !== null);
+      const titleHit = searchScore(entry.title, query) !== null || containsQuery(entry.url, query);
+      if (fieldIndex < 0 && !titleHit) continue;
+      const index = fieldIndex >= 0 ? fieldIndex : Math.max(0, entry.fields.findIndex((f) => f.secret));
+      const field = entry.fields[index];
+      if (!field) continue;
+      vault.push({
+        name: fieldIndex >= 0 ? `${entry.title} · ${field.label}` : entry.title,
+        svg: SEARCH_ICONS.vault,
+        tag: 'Brankas',
+        open: () => {
+          $('vt-search').value = entry.title;
+          revealInSection('vault', `#vt-list [data-id="${entry.id}"]`);
+        },
+      });
+    }
+    take(vault, 4);
+  }
+
+  take(
+    shelfItems
+      .filter((item) => searchScore(item.name, query) !== null)
+      .map((item) => ({ name: item.name, icon: item.icon, svg: item.icon ? null : SEARCH_ICONS.shelf, tag: 'Kantong', open: () => revealInSection('shelf', `#shelf-list [data-id="${item.id}"]`) })),
+    3,
+  );
+  take(
+    todoItems
+      .filter((t) => !t.done && containsQuery(t.text, query))
+      .map((t) => ({ name: t.text, svg: SEARCH_ICONS.todo, tag: 'Tugas', open: () => revealInSection('time') })),
+    3,
+  );
+  if (query.length >= 3) {
+    take(
+      clipItems
+        .filter((c) => c.type === 'text' && containsQuery(c.text, query))
+        .map((c) => ({ name: c.text.replace(/\s+/g, ' ').slice(0, 80), svg: SEARCH_ICONS.clip, tag: 'Klip', open: () => {
+          setInboxMode('clips');
+          revealInSection('inbox');
+        } })),
+      2,
+    );
+  }
+  take(
+    PAGES.filter((p) => pageAvailable(p) && searchScore(p.label, query) !== null).map((p) => ({
+      name: p.label,
+      svg: SEARCH_ICONS.section,
+      tag: 'Buka',
+      open: () => goToSection(p.id),
+    })),
+    2,
+  );
+  return out;
+}
+
 function searchScore(name, query) {
   const n = name.toLowerCase();
   if (n.startsWith(query)) return 0;
@@ -3874,6 +3968,10 @@ function renderSearch() {
     .sort((a, b) => a.score - b.score || a.item.name.localeCompare(b.item.name))
     .slice(0, 8)
     .map(({ item }) => item);
+  // Pencarian global: credential Brankas, file Kantong, tugas, klip, dan section.
+  const others = globalMatches(query);
+  searchMatches = searchMatches.length > 4 ? [...searchMatches.slice(0, 4), ...others, ...searchMatches.slice(4)] : [...searchMatches, ...others];
+  searchMatches = searchMatches.slice(0, 12);
 
   // Hitungan / timer tampil paling atas.
   const quick = quickRow;
@@ -3906,7 +4004,7 @@ function renderSearch() {
     const empty = document.createElement('p');
     empty.className = 'empty';
     empty.textContent = installedList
-      ? `Tidak ada aplikasi “${query}”. Coba “= 25*4”, “timer 10”${chatReady ? ', atau tanya Zeno dengan tanda “?”' : ''}.`
+      ? `Tidak ada yang cocok dengan “${query}”. Coba “= 25*4”, “timer 10”${chatReady ? ', atau tanya Zeno dengan tanda “?”' : ''}.`
       : 'Memuat daftar aplikasi…';
     results.append(empty);
     return;
@@ -3933,6 +4031,9 @@ function renderSearch() {
       img.src = item.icon;
       img.alt = '';
       icon.append(img);
+    } else if (item.svg) {
+      icon.classList.add('svg');
+      icon.innerHTML = item.svg;
     } else {
       icon.textContent = item.name.slice(0, 1).toUpperCase();
       if (item.color) icon.style.background = item.color;
@@ -4804,7 +4905,243 @@ window.kapsul.onNet?.((state) => {
 window.kapsul.onPresenting?.((state) => {
   presentingNow = state ?? { on: false, reason: null };
   shell.classList.toggle('presenting', presentingNow.on);
+  if (presentingNow.on) hideVaultValues();
   renderPillText(true);
+});
+
+// ---------- Brankas credential ----------
+// Nilai rahasia tidak pernah disimpan di renderer: diminta ke main saat "lihat" (hilang lagi setelah
+// 15 detik) atau langsung disalin oleh main (clipboard dibersihkan setelah 30 detik).
+const VAULT_KINDS = { api: 'API key', login: 'Login', db: 'Database', server: 'Server', env: '.env', other: 'Lainnya' };
+const VAULT_TEMPLATES = {
+  api: [['API key', true]],
+  login: [['Username', false], ['Password', true]],
+  db: [['Host', false], ['Port', false], ['Database', false], ['User', false], ['Password', true]],
+  server: [['Host', false], ['User', false], ['Password / key', true]],
+  env: [],
+  other: [['Nilai', true]],
+};
+const VAULT_ICONS = {
+  eye: '<svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>',
+  copy: '<svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg>',
+  edit: '<svg viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z" /></svg>',
+  remove: '<svg viewBox="0 0 16 16"><path d="M3.5 4.5h9M6.5 4.5V3h3v1.5M5 4.5l.6 9h4.8l.6-9" /></svg>',
+};
+let vaultEditing = null; // id entri yang sedang diubah, '' = baru, null = tidak sedang menyunting
+const vaultRevealed = new Map(); // `${id}:${index}` → timer menyembunyikan lagi
+
+function vaultError(text) {
+  $('vt-error').textContent = text || '';
+}
+
+// Presentasi / berbagi layar: nilai yang sedang terlihat langsung disembunyikan lagi.
+function hideVaultValues() {
+  for (const timer of vaultRevealed.values()) clearTimeout(timer);
+  vaultRevealed.clear();
+  renderVault();
+}
+
+function renderVault() {
+  const { ready, entries } = vaultState;
+  $('vt-title').textContent = entries.length ? `${entries.length} credential` : 'Brankas credential';
+  $('vt-sub').textContent = ready ? 'Terenkripsi dengan akun Windows-mu' : 'Enkripsi sistem tidak tersedia, brankas tidak bisa dipakai';
+  $('vt-bar').hidden = !ready;
+  $('vt-editor').hidden = !ready || vaultEditing == null;
+  const query = $('vt-search').value.trim().toLowerCase();
+  const shown = entries.filter((e) => !query || [e.title, e.url, VAULT_KINDS[e.kind], ...e.fields.map((f) => f.label)].join(' ').toLowerCase().includes(query));
+  $('vt-empty').hidden = !ready || entries.length > 0;
+  $('vt-list').replaceChildren(...shown.map(vaultCard));
+  if (PAGES[pageIndex]?.id === 'vault') renderBuddy();
+}
+
+function vaultButton(icon, title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'vt-icon';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = VAULT_ICONS[icon];
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function vaultCard(entry) {
+  const li = document.createElement('li');
+  li.className = 'vt-card';
+  li.dataset.id = entry.id;
+  const head = document.createElement('div');
+  head.className = 'vt-head';
+  const kind = document.createElement('span');
+  kind.className = `vt-kind k-${entry.kind}`;
+  kind.textContent = VAULT_KINDS[entry.kind] ?? 'Lainnya';
+  const title = document.createElement('b');
+  title.textContent = entry.title;
+  const url = document.createElement('small');
+  url.textContent = entry.url;
+  const name = document.createElement('span');
+  name.className = 'vt-name';
+  name.append(title, url);
+  head.append(
+    kind,
+    name,
+    vaultButton('edit', 'Ubah', () => openVaultEditor(entry)),
+    vaultButton('remove', 'Hapus', async () => {
+      if (!confirm(`Hapus "${entry.title}" dari brankas?`)) return;
+      await window.kapsul.vaultDelete(entry.id);
+    }),
+  );
+  const rows = document.createElement('div');
+  rows.className = 'vt-rows';
+  entry.fields.forEach((field, index) => {
+    const row = document.createElement('div');
+    row.className = 'vt-field';
+    const label = document.createElement('span');
+    label.className = 'vt-label';
+    label.textContent = field.label;
+    const value = document.createElement('code');
+    value.className = 'vt-value';
+    const key = `${entry.id}:${index}`;
+    value.textContent = field.secret ? '••••••••••' : field.value;
+    const actions = [];
+    if (field.secret) {
+      actions.push(
+        vaultButton('eye', 'Lihat (15 detik)', async () => {
+          if (vaultRevealed.has(key)) {
+            clearTimeout(vaultRevealed.get(key));
+            vaultRevealed.delete(key);
+            value.textContent = '••••••••••';
+            value.classList.remove('shown');
+            return;
+          }
+          const secret = await window.kapsul.vaultReveal(entry.id, index);
+          if (secret == null) return;
+          value.textContent = secret;
+          value.classList.add('shown');
+          vaultRevealed.set(
+            key,
+            setTimeout(() => {
+              vaultRevealed.delete(key);
+              value.textContent = '••••••••••';
+              value.classList.remove('shown');
+            }, 15_000),
+          );
+        }),
+      );
+    }
+    actions.push(
+      vaultButton('copy', 'Salin', async () => {
+        const result = await window.kapsul.vaultCopy(entry.id, index);
+        if (result?.ok) {
+          row.classList.add('copied');
+          label.dataset.copied = field.secret ? `Disalin · hilang dalam ${result.clearIn} dtk` : 'Disalin';
+          setTimeout(() => row.classList.remove('copied'), 1800);
+        }
+      }),
+    );
+    row.append(label, value, ...actions);
+    rows.append(row);
+  });
+  li.append(head, rows);
+  if (entry.note) {
+    const note = document.createElement('p');
+    note.className = 'vt-note';
+    note.textContent = entry.note;
+    li.append(note);
+  }
+  return li;
+}
+
+// Baris isian editor: label, nilai, rahasia? Saat mengubah entri lama, nilai rahasia dibiarkan kosong
+// (placeholder "tidak diubah") dan main memakai nilai lamanya.
+function vaultFieldRow({ label = '', value = '', secret = true, from = null } = {}) {
+  const row = document.createElement('div');
+  row.className = 'vt-frow';
+  if (from != null) row.dataset.from = String(from);
+  const name = document.createElement('input');
+  name.className = 'vt-fl';
+  name.placeholder = 'Label';
+  name.value = label;
+  name.maxLength = 60;
+  const input = document.createElement('input');
+  input.className = 'vt-fv';
+  input.type = secret ? 'password' : 'text';
+  input.placeholder = from != null && secret ? '(tidak diubah)' : 'Nilai';
+  input.value = value;
+  input.spellcheck = false;
+  const toggle = document.createElement('label');
+  toggle.className = 'vt-secret';
+  toggle.title = 'Rahasia (disembunyikan)';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = secret;
+  box.addEventListener('change', () => (input.type = box.checked ? 'password' : 'text'));
+  toggle.append(box, ' Rahasia');
+  const remove = vaultButton('remove', 'Hapus baris', () => row.remove());
+  row.append(name, input, toggle, remove);
+  return row;
+}
+
+function openVaultEditor(entry = null) {
+  vaultEditing = entry ? entry.id : '';
+  $('vt-e-title').value = entry?.title ?? '';
+  $('vt-e-kind').value = entry?.kind ?? 'api';
+  $('vt-e-url').value = entry?.url ?? '';
+  $('vt-e-note').value = entry?.note ?? '';
+  $('vt-e-env').value = '';
+  const fields = $('vt-e-fields');
+  fields.replaceChildren(
+    ...(entry
+      ? entry.fields.map((f, i) => vaultFieldRow({ label: f.label, value: f.secret ? '' : f.value, secret: f.secret, from: i }))
+      : VAULT_TEMPLATES.api.map(([label, secret]) => vaultFieldRow({ label, secret }))),
+  );
+  $('vt-e-env').hidden = $('vt-e-kind').value !== 'env';
+  renderVault();
+  setDetail(true);
+  $('vt-e-title').focus();
+}
+
+$('vt-e-kind').addEventListener('change', () => {
+  const kind = $('vt-e-kind').value;
+  $('vt-e-env').hidden = kind !== 'env';
+  // Entri baru: isi baris sesuai jenis (entri lama: baris tidak diganti).
+  if (vaultEditing === '') $('vt-e-fields').replaceChildren(...VAULT_TEMPLATES[kind].map(([label, secret]) => vaultFieldRow({ label, secret })));
+});
+$('vt-e-addfield').addEventListener('click', () => $('vt-e-fields').append(vaultFieldRow()));
+$('vt-e-cancel').addEventListener('click', () => {
+  vaultEditing = null;
+  renderVault();
+});
+$('vt-editor').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const fields = [...$('vt-e-fields').children].map((row) => ({
+    label: row.querySelector('.vt-fl').value,
+    value: row.querySelector('.vt-fv').value,
+    secret: row.querySelector('.vt-secret input').checked,
+    from: row.dataset.from != null ? Number(row.dataset.from) : undefined,
+  }));
+  const result = await window.kapsul.vaultSave({
+    id: vaultEditing || undefined,
+    title: $('vt-e-title').value,
+    kind: $('vt-e-kind').value,
+    url: $('vt-e-url').value,
+    note: $('vt-e-note').value,
+    envText: $('vt-e-env').value,
+    fields,
+  });
+  vaultError(result?.ok ? '' : result?.error);
+  if (result?.ok) {
+    vaultEditing = null;
+    $('vt-e-env').value = '';
+    renderVault();
+  }
+});
+
+$('vt-add').addEventListener('click', () => openVaultEditor());
+$('vt-search').addEventListener('input', () => renderVault());
+
+window.kapsul.onVault?.((state) => {
+  vaultState = state ?? { ready: true, entries: [] };
+  renderVault();
 });
 
 // ---------- Kantong file ----------
@@ -4827,6 +5164,7 @@ function fileSize(n) {
 function shelfRow(item) {
   const li = document.createElement('li');
   li.className = 'shelf-item';
+  li.dataset.id = item.id;
   li.draggable = true;
   // startDrag harus dipanggil saat dragstart (seret bawaan browser dibatalkan).
   li.addEventListener('dragstart', (event) => {

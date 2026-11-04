@@ -11644,3 +11644,349 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
 .pill-battery.charging .bat-bolt {
   fill: rgba(255, 255, 255, 0.85);
 }
+
+/* ---------- Brankas credential ---------- */
+.vault-page {
+  justify-content: flex-start;
+}
+
+.vt-main {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+
+.vt-top {
+  display: grid;
+  gap: 1px;
+}
+
+.vt-top b {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.vt-top span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.vt-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vt-bar[hidden],
+.vt-editor[hidden],
+.vt-hint[hidden],
+#vt-e-env[hidden] {
+  display: none;
+}
+
+
+.vault-page input,
+.vault-pane input,
+.vault-pane select,
+.vault-pane textarea {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.vault-page input:focus,
+.vault-pane input:focus,
+.vault-pane select:focus,
+.vault-pane textarea:focus {
+  border-color: #3987e5;
+}
+
+.vt-bar input {
+  flex: 1;
+}
+
+
+.vt-bar .action-chip.round svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.vt-error {
+  font-size: 11px;
+  color: #ff6b61;
+}
+
+.vt-error:empty {
+  display: none;
+}
+
+.vt-editor {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+
+.vt-actions {
+  justify-self: end;
+}
+
+.vt-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.vt-row2 {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 8px;
+}
+
+.vt-fields {
+  display: grid;
+  gap: 6px;
+}
+
+.vt-frow {
+  display: grid;
+  grid-template-columns: 110px 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.vt-frow .vt-fv {
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.vt-secret {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.vault-pane textarea {
+  resize: vertical;
+}
+
+#vt-e-env {
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.vt-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vt-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.vt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vt-kind {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(57, 135, 229, 0.16);
+  color: #7cb4f5;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.vt-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.vt-name b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vt-name small {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vt-name small:empty {
+  display: none;
+}
+
+.vt-rows {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.vt-field {
+  display: grid;
+  grid-template-columns: 96px 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+
+.vt-label {
+  position: relative;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vt-field.copied .vt-label {
+  color: #7cb4f5;
+}
+
+.vt-field.copied .vt-label::after {
+  content: attr(data-copied);
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+}
+
+.vt-value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.vt-value.shown {
+  color: #7cb4f5;
+  user-select: text;
+}
+
+.vt-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.vt-icon:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.vt-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vt-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.vt-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Tombol salin selalu di kolom terakhir (baris tanpa tombol lihat tetap sejajar) */
+.vt-field {
+  grid-template-columns: 96px 1fr 24px 24px;
+}
+
+.vt-field > .vt-icon:last-child {
+  grid-column: 4;
+}
+
+/* Presentasi / berbagi layar: isi Brankas disamarkan supaya tidak terlihat penonton */
+.shell.presenting .vault-pane .vt-list,
+.shell.presenting .vault-pane .vt-editor {
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.vt-top span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pencarian global: ikon garis untuk hasil non-aplikasi */
+.result-icon.svg {
+  color: #7cb4f5;
+}
+
+.result-icon.svg svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Item yang dibuka dari pencarian: garis biru sebentar */
+.vt-card.found,
+.shelf-item.found {
+  animation: found-flash 1.6s ease-out;
+}
+
+@keyframes found-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px #3987e5;
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}

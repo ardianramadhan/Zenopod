@@ -61,6 +61,11 @@ contextBridge.exposeInMainWorld('kapsul', {
   onNet: on('kapsul:net'),
   onPresenting: on('kapsul:presenting'),
   onShelf: on('kapsul:shelf'),
+  onVault: on('kapsul:vault'),
+  vaultSave: (entry) => ipcRenderer.invoke('vault:save', entry),
+  vaultDelete: (id) => ipcRenderer.invoke('vault:delete', id),
+  vaultReveal: (id, index) => ipcRenderer.invoke('vault:reveal', id, index),
+  vaultCopy: (id, index) => ipcRenderer.invoke('vault:copy', id, index),
   // Path file yang dilepas ke island (File.path sudah tidak ada sejak Electron 32).
   filePaths: (files) => files.map((file) => webUtils.getPathForFile(file)).filter(Boolean),
   shelfAdd: (paths) => ipcRenderer.send('kapsul:shelf-add', paths),

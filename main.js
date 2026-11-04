@@ -6,7 +6,7 @@ if (process.argv.includes('--zenopod-hook')) {
   return;
 }
 
-const { app, BrowserWindow, Tray, Menu, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, powerMonitor, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, powerMonitor, safeStorage, screen, session, shell } = require('electron');
 const { execFile, spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -49,6 +49,7 @@ app.commandLine.appendSwitch('js-flags', '--expose-gc');
 
 const { CONFIG_FILE, DEFAULT_OFFSET, normalize, readConfig, writeConfig } = require('./lib/config');
 const prayer = require('./lib/prayer');
+const vault = require('./lib/vault');
 const paths = require('./lib/paths');
 const apps = require('./lib/apps');
 const claude = require('./lib/claude');
@@ -2700,6 +2701,117 @@ function updatePresenting() {
   }
 }
 
+// ---------- Brankas credential (lib/vault.js) ----------
+// Dienkripsi dengan akun Windows/macOS (safeStorage), tanpa kata sandi tambahan. Renderer menerima daftar
+// tanpa nilai rahasia; nilai rahasia hanya saat diminta (lihat / salin).
+const VAULT_CLIP_MS = 30_000; // nilai yang disalin dihapus dari clipboard setelah ini
+const VAULT_KINDS = new Set(['api', 'login', 'db', 'server', 'env', 'other']);
+const vaultPath = () => path.join(app.getPath('userData'), 'vault.json');
+let vaultEntries = [];
+let vaultReady = false; // false = enkripsi sistem tidak tersedia / file tidak bisa dibuka (tidak menyimpan apa pun)
+let vaultClip = null;
+
+function readVault() {
+  vaultReady = safeStorage.isEncryptionAvailable();
+  if (!vaultReady) return;
+  let file = null;
+  try {
+    file = JSON.parse(fs.readFileSync(vaultPath(), 'utf8'));
+  } catch {
+    return; // belum ada brankas
+  }
+  const entries = vault.unseal(file, (buf) => safeStorage.decryptString(buf));
+  if (entries) vaultEntries = entries;
+  else {
+    // Milik akun/komputer lain atau rusak: jangan ditimpa, simpan cadangan dan mulai kosong.
+    try {
+      fs.renameSync(vaultPath(), `${vaultPath()}.unreadable-${Date.now()}`);
+    } catch {
+      vaultReady = false;
+    }
+  }
+}
+
+// Tulis ke file sementara lalu ganti nama: brankas tidak pernah setengah tertulis.
+function writeVault() {
+  const file = vaultPath();
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify(vault.seal(vaultEntries, (text) => safeStorage.encryptString(text))));
+  fs.renameSync(`${file}.tmp`, file);
+}
+
+const publicEntry = (entry) => ({
+  id: entry.id,
+  title: entry.title,
+  kind: entry.kind,
+  url: entry.url || '',
+  note: entry.note || '',
+  updatedAt: entry.updatedAt,
+  fields: entry.fields.map((field) => ({ label: field.label, secret: field.secret, value: field.secret ? null : field.value })),
+});
+
+function sendVault() {
+  send('kapsul:vault', { ready: vaultReady, entries: vaultEntries.map(publicEntry) });
+}
+
+const clip = (value, max) => String(value ?? '').slice(0, max);
+
+// Entri dari renderer: field rahasia yang dikosongkan saat edit memakai nilai lama.
+function cleanEntry(input, old) {
+  const kind = VAULT_KINDS.has(input?.kind) ? input.kind : 'other';
+  let fields = (Array.isArray(input?.fields) ? input.fields : []).slice(0, 60).map((field) => {
+    const previous = Number.isInteger(field?.from) ? old?.fields?.[field.from] : null;
+    const value = field?.value == null || (field.value === '' && previous) ? (previous?.value ?? '') : clip(field.value, 10_000);
+    return { label: clip(field?.label, 60).trim() || 'Nilai', value, secret: field?.secret !== false };
+  });
+  if (kind === 'env' && input?.envText) fields = [...fields, ...vault.parseEnv(clip(input.envText, 100_000))].slice(0, 200);
+  fields = fields.filter((field) => field.value !== '' || field.label);
+  return {
+    id: old?.id ?? crypto.randomUUID(),
+    title: clip(input?.title, 80).trim() || 'Tanpa judul',
+    kind,
+    url: clip(input?.url, 300).trim(),
+    note: clip(input?.note, 2000),
+    fields,
+    createdAt: old?.createdAt ?? Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+const vaultValue = (id, index) => vaultEntries.find((entry) => entry.id === String(id))?.fields?.[Number(index)]?.value ?? null;
+
+ipcMain.handle('vault:save', (_event, input) => {
+  if (!vaultReady) return { ok: false, error: 'Enkripsi sistem tidak tersedia, brankas tidak bisa menyimpan.' };
+  const old = input?.id ? vaultEntries.find((entry) => entry.id === String(input.id)) : null;
+  const entry = cleanEntry(input, old);
+  vaultEntries = old ? vaultEntries.map((e) => (e.id === old.id ? entry : e)) : [entry, ...vaultEntries];
+  writeVault();
+  sendVault();
+  return { ok: true, id: entry.id };
+});
+
+ipcMain.handle('vault:delete', (_event, id) => {
+  if (!vaultReady) return { ok: false };
+  vaultEntries = vaultEntries.filter((entry) => entry.id !== String(id));
+  writeVault();
+  sendVault();
+  return { ok: true };
+});
+
+ipcMain.handle('vault:reveal', (_event, id, index) => vaultValue(id, index));
+
+ipcMain.handle('vault:copy', (_event, id, index) => {
+  const value = vaultValue(id, index);
+  if (value == null) return { ok: false };
+  // Tidak masuk riwayat klip Zenopod, dan dihapus dari clipboard setelah 30 detik (kalau belum diganti).
+  clips.ignore(value);
+  clipboard.writeText(value);
+  clearTimeout(vaultClip);
+  vaultClip = setTimeout(() => {
+    if (clipboard.readText() === value) clipboard.clear();
+  }, VAULT_CLIP_MS);
+  return { ok: true, clearIn: VAULT_CLIP_MS / 1000 };
+});
+
 // ---------- Jadwal sholat (offline; lokasi dari kota di Pengaturan › Cuaca) ----------
 const clockHM = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 const prayerFired = new Set();
@@ -3892,6 +4004,7 @@ ipcMain.on('kapsul:ready', (event) => {
   event.sender.send('kapsul:presenting', { on: presenting, reason: presentingReason });
   sendPrayer(true);
   sendShelf();
+  sendVault();
   event.sender.send('kapsul:media', lastMedia);
   event.sender.send('kapsul:lyrics', lyricsState);
   sendDevices();
@@ -3933,6 +4046,9 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media');
   createWindow();
   createTray();
+  // Brankas dibaca sebelum config (resolve aplikasi bisa beberapa detik) supaya island langsung terisi.
+  readVault();
+  sendVault();
   await loadConfig();
   watchConfig();
   startBridge();
