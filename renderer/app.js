@@ -812,10 +812,20 @@ window.kapsul.onCursor((point) => {
   // Dibangunkan setelah lama tidak ada gerakan: kaget sebentar.
   if (wasSleeping && !reaction && !media.playing) react('surprised', 1200);
 
+  // Kursor jauh dari island: Zeno tetap bangun tapi tidak ikut menoleh (hemat CPU/GPU).
+  if (point.far) {
+    if (!farLook) {
+      farLook = true;
+      for (const b of [buddy, bigBuddy, peekBuddy]) b.look(0, 0);
+    }
+    return;
+  }
+  farLook = false;
   lookAt(buddy, point);
   if (open) lookAt(bigBuddy, point);
   if (peekState) lookAt(peekBuddy, point);
 });
+let farLook = false;
 
 // ---------- Peluncur ----------
 

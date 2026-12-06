@@ -2684,3 +2684,9 @@
     opacity: 0.35;
   }
 }
+
+/* Hemat: animasi lapisan air & angka tidak berjalan di Zeno yang tidak sedang menampilkannya */
+.buddy:not([data-water]) .b-water *,
+.buddy:not([data-display]) .b-display * {
+  animation: none !important;
+}

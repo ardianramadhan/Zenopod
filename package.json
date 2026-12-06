@@ -1,12 +1,13 @@
 {
   "name": "kapsul",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "description": "Zenopod: widget desktop pribadi dengan maskot Zeno (Windows & macOS).",
   "main": "main.js",
   "scripts": {
     "start": "node start.js",
     "test": "node --test",
+    "build:helper": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-helper.ps1",
     "dist": "electron-builder --win nsis --publish never",
     "dist:mac": "electron-builder --mac dmg --publish never",
     "release": "electron-builder --win nsis --publish always",
@@ -36,6 +37,7 @@
       "preload-settings.js",
       "preload-snip.js",
       "bridge.ps1",
+      "helper/ZenoBridge.exe",
       "lib/**",
       "hooks/**",
       "renderer/**",
@@ -44,6 +46,7 @@
     ],
     "asarUnpack": [
       "bridge.ps1",
+      "helper/ZenoBridge.exe",
       "hooks/**"
     ],
     "win": {

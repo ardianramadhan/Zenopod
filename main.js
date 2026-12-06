@@ -38,6 +38,10 @@ process.on('unhandledRejection', (reason) => logError('unhandled-rejection', rea
 // (heap yang sudah membesar tidak dikembalikan ke sistem; lihat renderer/app.js bagian akhir).
 app.commandLine.appendSwitch('js-flags', '--expose-gc');
 
+// Island kecil & sederhana: digambar tanpa GPU lebih hemat. Diukur di Windows: RAM total −87 MB
+// (proses GPU 116 → 54 MB) dan CPU 3,6% → 2,4% saat diam.
+if (process.platform === 'win32') app.disableHardwareAcceleration();
+
 // Proses utama: polling sistem, bridge, statistik membuat sampah kecil terus-menerus (naik-turun 90–170 MB).
 // GC berkala menjaga puncaknya tetap rendah.
 {
@@ -307,6 +311,7 @@ function createWindow() {
     icon: appIcon(32),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      spellcheck: false,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -418,18 +423,27 @@ function setExpanded(next, { focus = false, force = false } = {}) {
 }
 
 // Posisi kursor (relatif ke jendela) untuk mata maskot; dikirim hanya saat kursor bergerak.
+// Hemat: posisi lengkap hanya saat kursor dekat island (atau island terbuka) — tiap kiriman menggerakkan
+// 13 bagian tubuh Zeno. Kursor jauh: cukup tanda "ada aktivitas" tiap detik (Zeno tidak tertidur).
+const CURSOR_NEAR = 360; // px di sekitar jendela island
 function feedCursor() {
   let last = '';
+  let farSent = 0;
   setInterval(() => {
     if (!alive(win)) return;
     const { x, y } = screen.getCursorScreenPoint();
-    const b = win.getBounds();
     const key = `${x},${y}`;
     if (key === last) return;
     last = key;
     lastActivity = Date.now();
-    send('kapsul:cursor', { x: x - b.x, y: y - b.y });
-  }, 50);
+    const b = win.getBounds();
+    const near = expanded || (x > b.x - CURSOR_NEAR && x < b.x + b.width + CURSOR_NEAR && y < b.y + b.height + CURSOR_NEAR);
+    if (near) send('kapsul:cursor', { x: x - b.x, y: y - b.y });
+    else if (Date.now() - farSent > 1000) {
+      farSent = Date.now();
+      send('kapsul:cursor', { far: true });
+    }
+  }, 60);
 }
 
 // ---------- Kartu peek (notifikasi, Claude, sapaan, pengingat) ----------
@@ -636,6 +650,8 @@ function setPosition(position, { force = false } = {}) {
 
 // ---------- Bridge (musik + notifikasi, lihat bridge.ps1) ----------
 
+let bridgeHelperFailed = false;
+
 function startBridge() {
   debugLog('start bridge');
   // macOS: pengganti bridge.ps1 dengan pesan yang sama (lib/macbridge.js).
@@ -643,14 +659,21 @@ function startBridge() {
     bridge = createMacBridge(handleBridge, { helper: paths.macHelper, log: debugLog });
     return;
   }
-  bridge = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', paths.bridgeScript], {
-    windowsHide: true,
-  });
+  // Helper C# terkompilasi (±10–45 MB) bila ada; bridge.ps1 (PowerShell, ±100 MB) hanya cadangan.
+  // Gagal jalan (mis. diblokir antivirus) → percobaan berikutnya memakai bridge.ps1.
+  const useHelper = !bridgeHelperFailed && fs.existsSync(paths.bridgeHelper);
+  bridge = useHelper
+    ? spawn(paths.bridgeHelper, [], { windowsHide: true })
+    : spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', paths.bridgeScript], { windowsHide: true });
+  const startedAt = Date.now();
   bridge.stdout.setEncoding('utf8');
   // Helper bisa dimatikan dari luar (installer/pembaruan menutup proses): menulis ke pipa yang sudah
   // tertutup = EPIPE. Tanpa listener, tiap error itu jadi dialog error terpisah.
   const child = bridge;
-  child.on('error', (error) => debugLog('bridge error ' + error.message));
+  child.on('error', (error) => {
+    debugLog('bridge error ' + error.message);
+    if (useHelper) bridgeHelperFailed = true;
+  });
   child.stdin.on('error', (error) => debugLog('bridge stdin ' + error.message));
 
   let buffer = '';
@@ -673,6 +696,8 @@ function startBridge() {
   bridge.stderr.on('data', (chunk) => debugLog('stderr ' + String(chunk).trim().slice(0, 300)));
   bridge.on('exit', (code) => {
     debugLog('bridge exit ' + code);
+    // Helper keluar dalam 5 detik pertama dengan kode galat: anggap tidak bisa dipakai di komputer ini.
+    if (useHelper && code && Date.now() - startedAt < 5000) bridgeHelperFailed = true;
     // Bridge lama yang keluar setelah bridge baru jalan tidak boleh menghapus yang baru.
     if (bridge !== child) return;
     bridge = null;
@@ -3004,7 +3029,7 @@ async function startSnip() {
     alwaysOnTop: true,
     show: false,
     backgroundColor: '#000000',
-    webPreferences: { preload: path.join(__dirname, 'preload-snip.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, 'preload-snip.js'), spellcheck: false, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   snipWin.setAlwaysOnTop(true, 'screen-saver');
   snipWin.loadFile(path.join(__dirname, 'renderer', 'snip.html'));
@@ -3337,6 +3362,7 @@ function openSettings(section) {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload-settings.js'),
+      spellcheck: false,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
