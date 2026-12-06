@@ -75,7 +75,7 @@ body[data-align="left"] .shell {
 }
 
 .shell.open {
-  width: 456px;
+  width: 568px;
   height: 140px;
   border-radius: 22px;
 }
@@ -11989,4 +11989,760 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
   100% {
     box-shadow: 0 0 0 2px transparent;
   }
+}
+
+/* ---------- Widget: kartu berdampingan ---------- */
+.media.widget-mode {
+  gap: 0;
+}
+
+.media.widget-mode .buddy-big {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.widget-page {
+  position: relative;
+  padding: 0;
+  justify-content: flex-start;
+}
+
+.wd-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 10px) / 2);
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.wd-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.wd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.055);
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+.wd-card.link {
+  cursor: pointer;
+}
+
+.wd-card.link:hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+
+.wd-card.active {
+  box-shadow: inset 0 0 0 1px rgba(57, 135, 229, 0.55);
+}
+
+.wd-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.wd-main {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wd-big {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wd-big small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.wd-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-sub {
+  font-size: 11px;
+  color: #c7cbd3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wd-sub strong {
+  color: var(--text);
+}
+
+.wd-sub em {
+  font-style: normal;
+  color: #7cb4f5;
+}
+
+.wd-foot {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wd-foot:empty {
+  display: none;
+}
+
+/* Busur matahari */
+.wd-arc {
+  flex: none;
+  width: 70px;
+  height: 38px;
+  overflow: visible;
+}
+
+.wd-arc .arc-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 2.5;
+}
+
+.wd-arc .arc-ground {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+}
+
+.wd-arc .arc-done {
+  fill: none;
+  stroke: #3987e5;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.wd-arc .arc-sun {
+  fill: #ffd36b;
+  filter: drop-shadow(0 0 4px rgba(255, 211, 107, 0.8));
+}
+
+.wd-arc .arc-moon {
+  fill: #c9d4ff;
+}
+
+/* Jam dunia */
+.wd-clocks {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  align-content: center;
+}
+
+.wd-clock {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.wd-clock i svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wd-clock i.day svg {
+  stroke: #ffd36b;
+}
+
+.wd-clock i.night svg {
+  stroke: #c9d4ff;
+}
+
+.wd-city {
+  display: grid;
+  min-width: 0;
+}
+
+.wd-city b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wd-city small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.wd-time {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cuaca */
+.wd-weather-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.wd-weather-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Minum */
+.wd-ring {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  rotate: -90deg;
+}
+
+.wd-ring circle {
+  fill: none;
+  stroke-width: 4.5;
+}
+
+.wd-ring .wd-ring-track {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.wd-ring .wd-ring-fill {
+  stroke: #3987e5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease;
+}
+
+/* Tombol kartu */
+.wd-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.wd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wd-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.wd-btn.primary {
+  background: #3987e5;
+  color: #fff;
+}
+
+.wd-btn.wide {
+  justify-self: start;
+  width: auto;
+  height: 20px;
+  margin-top: 3px;
+  padding: 0 9px 0 7px;
+  border-radius: 999px;
+}
+
+.wd-btn svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wd-btn.primary svg path[d^="M5 3.2"] {
+  fill: currentColor;
+}
+
+/* Perangkat */
+.wd-bars {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  align-content: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.wd-bar {
+  display: grid;
+  grid-template-columns: 46px 1fr 44px;
+  align-items: center;
+  gap: 7px;
+}
+
+.wd-bar span {
+  font-size: 10.5px;
+  color: #c7cbd3;
+}
+
+.wd-bar i {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.wd-bar b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #3987e5;
+}
+
+.wd-bar.low b {
+  background: #ff453a;
+}
+
+.wd-bar em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panah geser */
+.wd-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 20, 26, 0.92);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  translate: 0 -50%;
+  cursor: pointer;
+}
+
+.wd-nav[hidden] {
+  display: none;
+}
+
+.wd-nav.prev {
+  left: -10px;
+}
+
+.wd-nav.next {
+  right: -10px;
+}
+
+.wd-nav svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* Detail Widget: isi Fokus, Minum, Perangkat ditumpuk dengan judul */
+.retired-pages {
+  display: none !important;
+}
+
+.wd-heading {
+  margin: 18px 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wd-heading:first-child {
+  margin-top: 4px;
+}
+
+.wd-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Widget: titik penunjuk section disembunyikan (kartu memakai seluruh lebar; tab ada di atas) */
+.media.widget-mode .hero-dots {
+  display: none;
+}
+
+.wd-big,
+.wd-time,
+.wd-city b {
+  color: var(--text);
+}
+
+.wd-weather-icon svg {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+/* Detail Widget: blok Fokus/Minum/Perangkat tidak ikut menyusut di panel flex */
+.widget-pane > * {
+  flex-shrink: 0;
+}
+
+/* .focus-tab dll. punya flex:1/min-height:0 (dulu mengisi panel sendiri): di detail Widget setinggi isinya */
+.widget-pane > .wd-block {
+  flex: none !important;
+  min-height: auto !important;
+}
+
+/* Panah di tepi luar kartu, tidak menimpa isi */
+.widget-page {
+  padding: 0 14px;
+}
+
+.wd-nav.prev {
+  left: -4px;
+}
+
+.wd-nav.next {
+  right: -4px;
+}
+
+/* ---------- Island Waktu: tiga kolom (ringkasan · tugas · minggu ini) ---------- */
+.media .time-page {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 176px;
+  align-items: stretch;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.time-page .ti-stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.time-page .ti-big {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  line-height: 1;
+}
+
+.time-page .ti-big #ti-done {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.time-page .ti-big #ti-total {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.time-page .ti-big .ti-ring {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+}
+
+.time-page .ti-caption {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.time-page .ti-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.time-page .ti-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.time-page .ti-chip:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.time-page .ti-chip:first-child {
+  background: #3987e5;
+  color: #fff;
+}
+
+.time-page .ti-chip svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* Daftar tugas di kolom tengah: kartu gelap dengan scroll */
+.time-page .ti-list {
+  align-self: stretch;
+  margin: 0;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.time-page .ti-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* Kolom kanan: tanggal & jam, lalu kalender minggu ini */
+.time-page .ti-cal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.time-page .ti-cal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.time-page .ti-cal-head .ti-date {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.time-page .ti-cal-head .ti-date.meeting {
+  color: #7cb4f5;
+}
+
+.time-page .ti-cal-head .ti-time {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ti-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.ti-day {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 3px 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ti-day:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ti-day small {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ti-day b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ti-day.past b {
+  color: var(--muted);
+}
+
+.ti-day.today b {
+  background: #3987e5;
+  color: #fff;
+}
+
+.ti-day i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.ti-day.mark i {
+  background: #7cb4f5;
+}
+
+.media.widget-mode .time-page {
+  padding: 0;
+}
+
+/* ---------- Kartu sholat: langit malam berbintang, bulan/matahari, jam di kanan ---------- */
+.peek-glyph[hidden],
+.peek-time[hidden] {
+  display: none !important;
+}
+
+.peek[data-kind="prayer"] {
+  background:
+    radial-gradient(1px 1px at 18% 30%, rgba(255, 255, 255, 0.75), transparent 60%),
+    radial-gradient(1px 1px at 42% 70%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 63% 22%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 78% 64%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 90% 34%, rgba(255, 255, 255, 0.6), transparent 60%),
+    linear-gradient(115deg, #070a17 0%, #101a3a 55%, #1d2552 100%);
+}
+
+.peek[data-kind="prayer"] .peek-slot {
+  display: none;
+}
+
+.peek-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.peek-glyph svg {
+  width: 24px;
+  height: 24px;
+}
+
+.peek-glyph[data-glyph="moon"] svg {
+  fill: #f2d48f;
+  filter: drop-shadow(0 0 6px rgba(242, 212, 143, 0.55));
+}
+
+.peek-glyph[data-glyph="sun"] svg {
+  fill: none;
+  stroke: #ffd36b;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255, 211, 107, 0.6));
+}
+
+.peek-glyph[data-glyph="sun"] svg circle {
+  fill: #ffd36b;
+}
+
+.peek[data-kind="prayer"] .peek-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.peek[data-kind="prayer"] .peek-body {
+  color: rgba(220, 228, 255, 0.7);
+}
+
+.peek-time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+/* Kolom tengah: satu kolom penuh (tidak mewarisi grid 2 kolom mode tugas lama) */
+.media .time-page .ti-list {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: none;
+  gap: 4px;
+  padding: 5px;
 }

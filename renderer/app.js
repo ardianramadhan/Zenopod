@@ -483,14 +483,7 @@ function sleepy() {
 // Panel: musik > senang; disentuh kursor = menyapa.
 // Claude bekerja = berpikir; Claude menunggu jawaban = kaget memanggil.
 // Fokus = berkacamata, istirahat = peregangan.
-// Section Minum: layar Zeno besar terisi air sesuai target hari ini.
-const waterRatio = () => (statsToday?.waterMl ?? 0) / (waterSettings.target || 2000);
-
 function renderBuddy() {
-  bigBuddy.setWater(PAGES[pageIndex]?.id === 'water' ? waterRatio() : null);
-  // Fokus: layar Zeno = hitung mundur (diisi tickFocusIsland), section lain = wajah biasa.
-  if (PAGES[pageIndex]?.id === 'focus') queueMicrotask(tickFocusIsland);
-  else bigBuddy.setDisplay(null);
   const busy = claudeBusy();
   const tired = lowBattery() && !busy;
   const resting = (focusState.phase === 'break' || focusState.phase === 'long') && focusState.running;
@@ -1113,7 +1106,19 @@ window.kapsul.onNotifications((state) => {
 
 // ---------- Kartu peek (notifikasi, Claude, sapaan, pengingat) ----------
 
+const PEEK_GLYPHS = {
+  moon: '<svg viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z" /></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" /><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" /></svg>',
+};
+
 function renderPeek(peek) {
+  // Jenis kartu untuk gaya khusus (mis. sholat: langit malam, bulan/matahari, jam di kanan).
+  $('peek').dataset.kind = peek.kind || '';
+  $('peek-glyph').hidden = !peek.glyph;
+  $('peek-glyph').innerHTML = PEEK_GLYPHS[peek.glyph] ?? '';
+  $('peek-glyph').dataset.glyph = peek.glyph || '';
+  $('peek-time').hidden = !peek.time;
+  $('peek-time').textContent = peek.time || '';
   $('peek-app').textContent = peek.app || '';
   $('peek-title').textContent = peek.title || '';
   $('peek-body').textContent = peek.body || '';
@@ -1332,7 +1337,7 @@ function startFocusLoop() {
   const step = () => {
     focusFrame = null;
     if (!focusState.phase || !focusState.running) return;
-    if (open && PAGES[pageIndex].id === 'focus') {
+    if (open && PAGES[pageIndex].id === 'widget') {
       tickFocusIsland();
       if (detail) tickFocus();
     }
@@ -1905,16 +1910,14 @@ window.kapsul.onDev(renderDev);
 const PAGES = [
   { id: 'home', label: 'Beranda', sound: 'hello' },
   { id: 'time', label: 'Waktu & jadwal', sound: 'ticktock' },
+  { id: 'widget', label: 'Widget', sound: 'pop' },
   { id: 'music', label: 'Musik', sound: 'note' },
   { id: 'video', label: 'Video', sound: 'pop' },
   { id: 'inbox', label: 'Kotak masuk', sound: 'pop' },
   { id: 'shelf', label: 'Kantong', sound: 'pop' },
-  { id: 'focus', label: 'Fokus & timer', sound: 'tick' },
-  { id: 'water', label: 'Minum air', sound: 'pop' },
   { id: 'chat', label: 'Chat', sound: 'pop' },
   { id: 'vault', label: 'Brankas', sound: 'tick' },
   { id: 'work', label: 'Kerja', sound: 'tick' },
-  { id: 'device', label: 'Perangkat', sound: 'tick' },
 ];
 
 // Cuaca hanya kalau kota sudah dipilih; Kerja saat Claude bekerja atau ada server/project dipantau.
@@ -1939,15 +1942,15 @@ function pageMood() {
   if (page === 'time') return 'clock';
   if (page === 'shelf') return shelfItems.length ? 'happy' : 'hungry';
   if (page === 'vault') return 'smug';
-  if (page === 'water') return waterRatio() >= 1 ? 'happy' : 'idle';
-  if (page === 'focus') return focusState.running && focusState.phase !== 'focus' ? 'stretch' : 'focus';
-  if (page === 'device') return systemNow?.online === false ? 'cry' : battery?.charging ? 'charging' : lowBattery() ? 'lowbat' : 'smug';
+  if (page === 'widget') return 'happy';
   if (page === 'inbox') return notifs.items.length ? 'surprised' : 'happy';
   if (page === 'work') return claudeWaiting() ? 'surprised' : claudeBusy() ? (claudeState.active[0]?.state === 'thinking' ? 'think' : 'work') : 'focus';
   return 'idle';
 }
 
-const sectionIndex = (id) => PAGES.findIndex((p) => p.id === id);
+// Fokus, Minum, Perangkat dulu section sendiri; kini kartu & detail di section Widget.
+const SECTION_ALIAS = { focus: 'widget', water: 'widget', device: 'widget' };
+const sectionIndex = (id) => PAGES.findIndex((p) => p.id === (SECTION_ALIAS[id] ?? id));
 const goToSection = (id, options) => goToPage(sectionIndex(id), options);
 
 // Section yang tidak sedang dibuka "tidur": tidak di-layout, digambar, atau dianimasikan (content-visibility,
@@ -2293,6 +2296,34 @@ $('ti-edit').addEventListener('click', () => setDetail(true));
 // ---------- Island Tugas: progres hari ini + daftar centang ----------
 const TI_DATE = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
 
+// Kalender minggu ini (Sen–Min) di island Waktu: hari ini disorot, titik = tenggat tugas / acara kalender.
+const TI_DAY = new Intl.DateTimeFormat('id-ID', { weekday: 'narrow' });
+function renderTiWeek(now) {
+  const box = $('ti-week');
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const marks = new Set();
+  for (const t of todoItems) if (t.due && !t.done) marks.add(dayKey(new Date(t.due)));
+  for (const e of calendarEvents ?? []) if (e.start) marks.add(dayKey(new Date(e.start)));
+  const key = `${dayKey(monday)}|${dayKey(now)}|${[...marks].join(',')}`;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren(
+    ...Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = `ti-day${dayKey(d) === dayKey(now) ? ' today' : ''}${marks.has(dayKey(d)) ? ' mark' : ''}${d < new Date(now.getFullYear(), now.getMonth(), now.getDate()) ? ' past' : ''}`;
+      cell.title = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+      cell.innerHTML = '<small></small><b></b><i></i>';
+      cell.querySelector('small').textContent = TI_DAY.format(d);
+      cell.querySelector('b').textContent = String(d.getDate());
+      cell.addEventListener('click', () => setDetail(true));
+      return cell;
+    }),
+  );
+}
+
 function renderTodoIsland() {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -2312,6 +2343,8 @@ function renderTodoIsland() {
   date.textContent = soon ? `${meeting.title} · ${eventTime(meeting, now.getTime())}` : TI_DATE.format(now);
   date.title = soon ? (meeting.link ? 'Gabung rapat' : 'Lihat jadwal') : 'Lihat jadwal';
   date.onclick = soon && meeting.link ? () => window.kapsul.meeting(meeting.link) : () => setDetail(true);
+
+  renderTiWeek(now);
 
   const list = $('ti-list');
   list.replaceChildren();
@@ -2707,11 +2740,6 @@ function tickFocusIsland() {
 
   const time = phase || timer ? clock(remaining) : `${pickedMinutes()}:00`;
   if ($('focus-sum-time').textContent !== time) $('focus-sum-time').textContent = time;
-  // Angka hitung mundur tampil di layar Zeno besar (section Fokus).
-  if (PAGES[pageIndex]?.id === 'focus') {
-    const tone = timer ? (remaining < 10_000 ? 'final' : 'run') : !phase ? 'idle' : !running ? 'paused' : phase !== 'focus' ? 'rest' : remaining < 60_000 ? 'final' : 'run';
-    bigBuddy.setDisplay(time, done, tone);
-  }
 
   renderFocusStats(t, phase, done);
 
@@ -2887,9 +2915,13 @@ function renderPage() {
     renderAgenda();
     renderHabits();
   }
-  else if (page === 'focus') renderFocusSummary();
-  else if (page === 'water') renderWaterPage();
-  else if (page === 'device') renderDeviceTop();
+  else if (page === 'widget') {
+    renderWidgets();
+    // Detail Widget memuat isi lama Fokus, Minum, Perangkat.
+    renderFocusSummary();
+    renderWaterPage();
+    renderDeviceTop();
+  }
   else if (page === 'inbox') renderInboxSummary();
   else if (page === 'work') renderClaudeCard();
 }
@@ -2903,7 +2935,7 @@ setInterval(() => {
       renderTodoIsland();
     }
   }
-  if (open && PAGES[pageIndex].id === 'focus' && !focusState.running) renderFocusSummary();
+  if (open && PAGES[pageIndex].id === 'widget' && !focusState.running) renderFocusSummary();
 }, 1000);
 
 // ---------- Kostum, cuaca & baterai ----------
@@ -2992,7 +3024,7 @@ function renderBattery() {
     badge.classList.toggle('thin', percent < 45);
     badge.title = `Baterai ${percent}%${battery.charging ? ' · mengisi daya' : ''}`;
   }
-  if (PAGES[pageIndex].id === 'device') renderDeviceTop();
+  if (PAGES[pageIndex].id === 'widget') renderDeviceTop();
   renderBuddy();
 }
 
@@ -4632,7 +4664,7 @@ function bytesText(n) {
 window.kapsul.onSystem((state) => {
   const was = systemNow?.online;
   systemNow = state;
-  if (PAGES[pageIndex].id === 'device') renderPage();
+  if (PAGES[pageIndex].id === 'widget') renderPage();
   if (was !== state?.online) renderPillText();
 });
 
@@ -5154,6 +5186,246 @@ window.kapsul.onVault?.((state) => {
   renderVault();
 });
 
+// ---------- Widget: kartu ringkas berdampingan ----------
+// Jam dunia: kota bawaan (bisa diatur nanti dari Pengaturan).
+const WORLD_CLOCKS = [
+  { name: 'Mekkah', tz: 'Asia/Riyadh' },
+  { name: 'London', tz: 'Europe/London' },
+  { name: 'Tokyo', tz: 'Asia/Tokyo' },
+];
+const tzTime = new Map();
+const tzOffset = new Map();
+function clockIn(tz, date) {
+  if (!tzTime.has(tz)) tzTime.set(tz, new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }));
+  return tzTime.get(tz).format(date).replace('.', ':');
+}
+// Selisih (menit) zona waktu itu terhadap jam komputer.
+function offsetMinutes(tz, date) {
+  if (!tzOffset.has(tz)) tzOffset.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }));
+  const name = tzOffset.get(tz).formatToParts(date).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
+  const m = /GMT([+-])(\d{2}):?(\d{2})?/.exec(name);
+  const remote = m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0)) : 0;
+  return remote + date.getTimezoneOffset();
+}
+const hourIn = (tz, date) => Number(clockIn(tz, date).slice(0, 2));
+
+const WD_ICONS = {
+  sun: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2" /><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" /></svg>',
+  moon: '<svg viewBox="0 0 16 16"><path d="M13 9.8A5.5 5.5 0 1 1 6.2 3a4.3 4.3 0 0 0 6.8 6.8z" /></svg>',
+  drop: '<svg viewBox="0 0 16 16"><path d="M8 2.3c2.1 2.7 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.9-4.5 4-7.2z" /></svg>',
+  play: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.8 8z" /></svg>',
+  pause: '<svg viewBox="0 0 16 16"><path d="M5 3.5v9M11 3.5v9" /></svg>',
+  stop: '<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.6" /></svg>',
+};
+
+function wdCard(key, label, onOpen) {
+  const card = document.createElement('div');
+  card.className = `wd-card wd-${key}`;
+  card.dataset.key = key;
+  const head = document.createElement('span');
+  head.className = 'wd-label';
+  head.textContent = label;
+  card.append(head);
+  if (onOpen) {
+    card.classList.add('link');
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      onOpen();
+    });
+  }
+  return card;
+}
+
+function wdButton(icon, title, onClick, primary = false) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `wd-btn${primary ? ' primary' : ''}`;
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = WD_ICONS[icon] ?? '';
+  if (!WD_ICONS[icon]) b.textContent = icon;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// Busur matahari: terbit (kiri) → terbenam (kanan); malam = bulan di ujung kanan.
+function sunArc(times, now) {
+  const p0 = [4, 34];
+  const p1 = [35, -6];
+  const p2 = [66, 34];
+  const day = times && now >= times.sunrise && now <= times.maghrib;
+  const t = times ? Math.max(0, Math.min(1, (now - times.sunrise) / (times.maghrib - times.sunrise))) : 0;
+  const at = (k) => [0, 1].map((i) => (1 - k) ** 2 * p0[i] + 2 * (1 - k) * k * p1[i] + k ** 2 * p2[i]);
+  const [x, y] = day ? at(t) : at(1);
+  // Bagian busur yang sudah dilalui (de Casteljau sampai t).
+  const q0 = [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+  const done = day ? `<path class="arc-done" d="M${p0} Q${q0} ${x},${y}" />` : '';
+  const body = day ? `<circle class="arc-sun" cx="${x}" cy="${y}" r="4.2" />` : `<circle class="arc-moon" cx="${x}" cy="${y}" r="3.6" />`;
+  return `<svg class="wd-arc" viewBox="0 0 70 38" aria-hidden="true"><path class="arc-track" d="M${p0} Q${p1} ${p2}" /><path class="arc-ground" d="M0 34.5h70" />${done}${body}</svg>`;
+}
+
+function renderWidgets() {
+  const strip = $('wd-strip');
+  if (!strip) return;
+  const now = new Date();
+  const cards = [];
+
+  // Sholat berikutnya + busur matahari.
+  if (prayerNow?.enabled && prayerNow.next) {
+    const card = wdCard('prayer', 'Sholat berikutnya', () => revealInSection('time'));
+    const main = document.createElement('div');
+    main.className = 'wd-row';
+    main.innerHTML = `<div class="wd-main"><b class="wd-big"></b><span class="wd-sub"><strong></strong> · <em></em></span><small class="wd-foot"></small></div>${sunArc(prayerNow.times, now.getTime())}`;
+    main.querySelector('.wd-big').textContent = prayerNow.next.name;
+    main.querySelector('strong').textContent = hm(prayerNow.next.at);
+    main.querySelector('em').textContent = untilText(prayerNow.next.at);
+    main.querySelector('.wd-foot').textContent = prayerNow.city ?? '';
+    card.append(main);
+    cards.push(card);
+  }
+
+  // Jam dunia.
+  {
+    const card = wdCard('world', 'Jam dunia');
+    const list = document.createElement('div');
+    list.className = 'wd-clocks';
+    for (const city of WORLD_CLOCKS.slice(0, 2)) {
+      const row = document.createElement('div');
+      row.className = 'wd-clock';
+      const hour = hourIn(city.tz, now);
+      const diff = offsetMinutes(city.tz, now) / 60;
+      const diffText = diff === 0 ? 'sama' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} j`;
+      row.innerHTML = `<i class="${hour >= 6 && hour < 18 ? 'day' : 'night'}">${hour >= 6 && hour < 18 ? WD_ICONS.sun : WD_ICONS.moon}</i><span class="wd-city"><b></b><small></small></span><b class="wd-time"></b>`;
+      row.querySelector('.wd-city b').textContent = city.name;
+      row.querySelector('.wd-city small').textContent = diffText;
+      row.querySelector('.wd-time').textContent = clockIn(city.tz, now);
+      list.append(row);
+    }
+    card.append(list);
+    cards.push(card);
+  }
+
+  // Cuaca.
+  if (weatherNow) {
+    const card = wdCard('weather', 'Cuaca', () => revealInSection('home'));
+    const row = document.createElement('div');
+    row.className = 'wd-row';
+    row.innerHTML = `<div class="wd-main"><b class="wd-big"></b><span class="wd-sub"></span><small class="wd-foot"></small></div><span class="wd-weather-icon">${weatherSvg(weatherNow.kind, { code: weatherNow.code, day: weatherNow.isDay !== false, mini: true })}</span>`;
+    row.querySelector('.wd-big').textContent = `${weatherNow.temperature}°`;
+    row.querySelector('.wd-sub').textContent = weatherNow.text ?? '';
+    row.querySelector('.wd-foot').textContent = weatherNow.city ?? '';
+    card.append(row);
+    cards.push(card);
+  }
+
+  // Minum: cincin progres + tombol catat.
+  {
+    const drank = statsToday?.waterMl ?? 0;
+    const ratio = Math.min(1, drank / (waterSettings.target || 2000));
+    const card = wdCard('water', 'Minum', () => revealInSection('widget', '#wd-h-water'));
+    const row = document.createElement('div');
+    row.className = 'wd-row';
+    row.innerHTML = `<div class="wd-main"><b class="wd-big"></b><span class="wd-sub"></span></div><svg class="wd-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="wd-ring-track" cx="20" cy="20" r="16" /><circle class="wd-ring-fill" cx="20" cy="20" r="16" pathLength="100" /></svg>`;
+    // Gaya lewat CSSOM: CSP island memblokir atribut style di dalam HTML.
+    const fill = row.querySelector('.wd-ring-fill');
+    fill.style.strokeDasharray = `${(ratio * 100).toFixed(1)} 100`;
+    fill.style.opacity = ratio > 0 ? '1' : '0';
+    row.querySelector('.wd-big').innerHTML = `${waterLiters(drank)}<small> / ${waterLiters(waterSettings.target)} L</small>`;
+    row.querySelector('.wd-sub').textContent = ratio >= 1 ? 'Target tercapai' : `${Math.round(ratio * 100)}% hari ini`;
+    const drink = wdButton('drop', `Catat minum ${waterSettings.ml} ml`, () => $('wt-drink').click(), true);
+    drink.append(` ${waterSettings.ml} ml`);
+    drink.classList.add('wide');
+    row.querySelector('.wd-main').append(drink);
+    card.append(row);
+    cards.push(card);
+  }
+
+  // Fokus / timer.
+  {
+    const { phase, running } = focusState;
+    const timer = activeTimer();
+    const card = wdCard('focus', timer ? timer.label : phase ? PHASE[phase] : 'Fokus', () => revealInSection('widget', '#wd-h-focus'));
+    const row = document.createElement('div');
+    row.className = 'wd-row';
+    const remaining = timer ? Math.max(0, timer.endsAt - Date.now()) : phase ? Math.max(0, focusRemaining()) : pickedMinutes() * 60_000;
+    row.innerHTML = '<div class="wd-main"><b class="wd-big wd-tabular"></b><span class="wd-sub"></span></div><div class="wd-actions"></div>';
+    row.querySelector('.wd-big').textContent = clock(remaining);
+    row.querySelector('.wd-sub').textContent = timer ? `selesai ${hm(timer.endsAt)}` : !phase ? `${statsToday?.focus ?? 0} sesi hari ini` : running ? `selesai ${hm(Date.now() + remaining)}` : 'dijeda';
+    const actions = row.querySelector('.wd-actions');
+    if (timer) actions.append(wdButton('stop', 'Batalkan timer', () => window.kapsul.timer('cancel', { id: timer.id }), true));
+    else if (!phase) actions.append(wdButton('play', `Mulai fokus ${pickedMinutes()} menit`, () => window.kapsul.focus('focus', pickedMinutes()), true));
+    else {
+      actions.append(running ? wdButton('pause', 'Jeda', () => window.kapsul.focus('pause'), true) : wdButton('play', 'Lanjut', () => window.kapsul.focus('start'), true));
+      actions.append(wdButton('stop', 'Berhenti', () => window.kapsul.focus('stop')));
+    }
+    card.classList.toggle('active', Boolean(timer || (phase && running)));
+    card.append(row);
+    cards.push(card);
+  }
+
+  // Perangkat: baterai, CPU, RAM.
+  {
+    const card = wdCard('device', 'Perangkat', () => revealInSection('widget', '#wd-h-device'));
+    const bars = document.createElement('div');
+    bars.className = 'wd-bars';
+    const rows = [];
+    if (battery && hasBattery) rows.push(['Baterai', Math.round(battery.level * 100), battery.charging ? 'mengisi' : '']);
+    if (systemNow?.cpu != null) rows.push(['CPU', Math.round(systemNow.cpu), '']);
+    if (systemNow?.memory?.percent != null) rows.push(['RAM', Math.round(systemNow.memory.percent), '']);
+    for (const [name, value, note] of rows.slice(0, 3)) {
+      const row = document.createElement('div');
+      row.className = `wd-bar${name === 'Baterai' && value <= 20 && !note ? ' low' : ''}`;
+      row.innerHTML = '<span></span><i><b></b></i><em></em>';
+      row.querySelector('b').style.width = `${Math.max(2, Math.min(100, value))}%`;
+      row.querySelector('span').textContent = name;
+      row.querySelector('em').textContent = `${value}%${note ? ' ⚡' : ''}`;
+      bars.append(row);
+    }
+    if (!rows.length) bars.textContent = 'Memuat…';
+    card.append(bars);
+    cards.push(card);
+  }
+
+  // Bangun ulang hanya kalau isi berubah (diperbarui tiap detik saat section terbuka).
+  const html = cards.map((c) => c.outerHTML + [...c.querySelectorAll('[style]')].map((e) => e.style.cssText).join('')).join('');
+  if (strip.dataset.html === html || Date.now() - wdScrolledAt < 900) return;
+  strip.dataset.html = html;
+  const left = strip.scrollLeft;
+  strip.replaceChildren(...cards);
+  strip.scrollLeft = left;
+  updateWidgetNav();
+}
+
+function updateWidgetNav() {
+  const strip = $('wd-strip');
+  $('wd-prev').hidden = strip.scrollLeft <= 4;
+  $('wd-next').hidden = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
+}
+
+// Geser dua kartu sekaligus (lebar strip), seperti panah di contoh.
+for (const [id, dir] of [['wd-prev', -1], ['wd-next', 1]]) {
+  $(id).addEventListener('click', (event) => {
+    event.stopPropagation();
+    const strip = $('wd-strip');
+    strip.scrollBy({ left: dir * strip.clientWidth, behavior: 'smooth' });
+  });
+}
+let wdScrolledAt = 0;
+$('wd-strip').addEventListener(
+  'scroll',
+  () => {
+    wdScrolledAt = Date.now();
+    updateWidgetNav();
+  },
+  { passive: true },
+);
+// Kartu bisa digeser sendiri tanpa ikut menggeser section.
+for (const type of ['pointerdown', 'wheel']) $('wd-strip').addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+
+setInterval(() => {
+  if (open && PAGES[pageIndex]?.id === 'widget') renderWidgets();
+}, 1000);
+
 // ---------- Kantong file ----------
 const SHELF_ICONS = {
   open: '<svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" /></svg>',
@@ -5361,6 +5633,8 @@ function renderIslandLyrics() {
   // Zeno besar disembunyikan di section Musik supaya lirik dapat ruang (Zeno tetap di kapsul).
   $('media').classList.toggle('lyric-mode', on && PAGES[pageIndex]?.id === 'music');
   $('media').classList.toggle('music-mode', PAGES[pageIndex]?.id === 'music');
+  // Widget: tanpa Zeno besar supaya dua kartu muat berdampingan.
+  $('media').classList.toggle('widget-mode', ['widget', 'time'].includes(PAGES[pageIndex]?.id));
   $('media').classList.toggle('todo-mode', PAGES[pageIndex]?.id === 'time');
   if (on !== npLyricMode) {
     npLyricMode = on;

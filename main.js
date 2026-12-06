@@ -80,8 +80,8 @@ const SIZE = {
   peek: { width: 388, height: 84 },
   peekTall: { width: 388, height: 122 },
   // Dibuka: hanya kartu atas (seperti island melebar); detail di bawahnya opsional.
-  compact: { width: 468, height: 152 },
-  expanded: { width: 468, height: 468 },
+  compact: { width: 580, height: 152 },
+  expanded: { width: 580, height: 468 },
   // Mode bioskop: island sendiri jadi layar video 16:9 (lebar diatur pengguna).
   get theater() {
     return theaterSize();
@@ -2869,7 +2869,10 @@ function sendPrayer(force = false) {
   send('kapsul:prayer', state);
 }
 
-// Tiap 30 detik: kartu saat masuk waktu sholat (dengan peci) & beberapa menit sebelumnya.
+// Subuh, Maghrib, Isya = bulan; Dzuhur, Ashar = matahari (ikon kartu sholat).
+const prayerGlyph = (key) => (['fajr', 'maghrib', 'isha'].includes(key) ? 'moon' : 'sun');
+
+// Tiap 30 detik: kartu saat masuk waktu sholat & beberapa menit sebelumnya.
 function checkPrayer() {
   sendPrayer();
   const city = prayerCity();
@@ -2884,10 +2887,10 @@ function checkPrayer() {
     const name = prayer.NAMES[key];
     if (now >= at && now - at < 3 * 60_000 && !prayerFired.has(id)) {
       prayerFired.add(id);
-      showPeek({ kind: 'prayer', mood: 'happy', costume: 'peci', sound: 'chime', app: 'Waktu sholat', title: `Waktunya sholat ${name}`, body: `${clockHM.format(at)} · ${city.name}`, seconds: 20 });
+      showPeek({ kind: 'prayer', glyph: prayerGlyph(key), time: clockHM.format(at).replace('.', ':'), sound: 'chime', app: city.name, title: name, body: 'Waktunya sholat', seconds: 20 });
     } else if (early && now >= at - early && now < at && now - (at - early) < 3 * 60_000 && !prayerFired.has(`${id}-early`)) {
       prayerFired.add(`${id}-early`);
-      showPeek({ kind: 'prayer', mood: 'clock', costume: 'peci', app: 'Waktu sholat', title: `${early / 60_000} menit lagi ${name}`, body: `Adzan pukul ${clockHM.format(at)} · ${city.name}`, seconds: 10 });
+      showPeek({ kind: 'prayer', glyph: prayerGlyph(key), time: clockHM.format(at).replace('.', ':'), app: city.name, title: name, body: `${early / 60_000} menit lagi`, seconds: 10 });
     }
   }
   for (const id of prayerFired) if (!id.startsWith(today)) prayerFired.delete(id);
