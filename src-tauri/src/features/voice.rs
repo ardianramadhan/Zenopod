@@ -384,7 +384,7 @@ pub fn run_command(app: &AppHandle, heard: &str) {
             say(&text, "clock");
         }
         Intent::Weather => {
-            let w = settings::state(app)["weatherNow"].clone();
+            let w = super::weather::current();
             if !w.is_object() {
                 return say("Cuaca belum diatur. Pilih kota dulu di pengaturan ya.", "confused");
             }
