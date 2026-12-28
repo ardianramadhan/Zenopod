@@ -16,7 +16,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# preserve_order: urutan kunci objek sama dengan JS (mis. pilihan model & penyedia chat di Pengaturan).
+serde_json = { version = "1", features = ["preserve_order"] }
 # HTTP (cuaca, lirik, kalender, chat AI, pembaruan), waktu lokal, enkripsi kompatibel safeStorage Electron,
 # server hook Claude Code, clipboard.
 ureq = { version = "3", features = ["json"] }
@@ -25,6 +26,8 @@ aes-gcm = "0.10"
 getrandom = "0.2"
 tiny_http = "0.12"
 arboard = "3"
+# Pengurai perintah suara & kalkulator (port regex lib/commands.js, lib/calc.js).
+regex = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
@@ -62,6 +65,8 @@ windows = { version = "0.62", features = [
   "Win32_System_Variant",
   "Win32_System_Wmi",
   "Win32_System_Threading",
+  "Win32_System_Shutdown",
+  "Win32_System_Power",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
   "Win32_UI_WindowsAndMessaging",
