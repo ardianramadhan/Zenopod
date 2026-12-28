@@ -13,3 +13,6 @@ build/mac/
 # Zenopod versi Rust (Tauri)
 src-tauri/target/
 src-tauri/gen/
+
+# Worktree agen Claude Code
+.claude/worktrees/
