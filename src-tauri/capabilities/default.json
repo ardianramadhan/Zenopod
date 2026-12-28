@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Island, Pengaturan, dan jendela ambil teks: event dari Rust + perintah ipc_send / ipc_invoke.",
+  "windows": ["island", "settings", "snip"],
+  "permissions": ["core:default"]
+}

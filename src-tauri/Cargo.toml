@@ -1,0 +1,81 @@
+[package]
+name = "zenopod"
+version = "0.15.0"
+description = "Zenopod: Dynamic Island untuk Windows (versi Rust/Tauri)"
+edition = "2021"
+
+[lib]
+name = "zenopod_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# HTTP (cuaca, lirik, kalender, chat AI, pembaruan), waktu lokal, enkripsi kompatibel safeStorage Electron,
+# server hook Claude Code, clipboard.
+ureq = { version = "3", features = ["json"] }
+chrono = "0.4"
+aes-gcm = "0.10"
+getrandom = "0.2"
+tiny_http = "0.12"
+arboard = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+# Versi sama dengan yang dipakai Tauri/wry (lihat Cargo.lock): MemoryUsageTargetLevel WebView2.
+webview2-com = "0.39"
+windows-core = "0.62"
+windows-collections = "0.3"
+base64 = "0.22"
+winreg = "0.55"
+# Pengganti helper/ZenoBridge.exe di dalam proses (src/native): musik, notifikasi, kontrol cepat, perangkat,
+# OCR, suara, input, internet, presentasi, rapat.
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Foundation_Collections",
+  "ApplicationModel",
+  "Media_Control",
+  "Media_Core",
+  "Media_Ocr",
+  "Media_SpeechSynthesis",
+  "Graphics_Imaging",
+  "Globalization",
+  "Storage",
+  "Storage_Streams",
+  "UI_Notifications",
+  "UI_Notifications_Management",
+  "Devices_Enumeration",
+  "Devices_Bluetooth",
+  "Devices_Radios",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_System_Rpc",
+  "Win32_System_Variant",
+  "Win32_System_Wmi",
+  "Win32_System_Threading",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock",
+  "Win32_Storage_FileSystem",
+] }
+
+# Ukuran kecil: optimasi ukuran, LTO, tanpa simbol.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

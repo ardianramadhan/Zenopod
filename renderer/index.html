@@ -2,7 +2,7 @@
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com; style-src 'self'; script-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com; style-src 'self'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost" />
     <title>Zenopod</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="buddy.css" />
@@ -790,6 +790,7 @@
         <span class="yt-stage-grip" id="yt-stage-grip" title="Seret untuk mengubah ukuran" aria-hidden="true"></span>
       </div>
     </div>
+    <script src="tauri-bridge.js"></script>
     <script src="buddy.js"></script>
     <script src="sounds.js"></script>
     <script src="app.js"></script>

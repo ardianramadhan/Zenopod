@@ -11,9 +11,13 @@
     "dist": "electron-builder --win nsis --publish never",
     "dist:mac": "electron-builder --mac dmg --publish never",
     "release": "electron-builder --win nsis --publish always",
-    "docs:sync": "node scripts/sync-docs.js"
+    "docs:sync": "node scripts/sync-docs.js",
+    "build:bridge": "node scripts/build-tauri-bridge.js",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "electron": "^38.0.0",
     "electron-builder": "^26.15.3"
   },

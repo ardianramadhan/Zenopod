@@ -9,3 +9,7 @@ video/node_modules/
 video/out/
 video/public/
 build/mac/
+
+# Zenopod versi Rust (Tauri)
+src-tauri/target/
+src-tauri/gen/
