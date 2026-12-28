@@ -104,7 +104,6 @@ fn has_pos(config: &Value) -> bool {
 
 // Mode bioskop yang sudah dipindah: di posisi pilihan pengguna (tetap di dalam area kerja).
 // Untuk bounds_for("theater") di island.rs.
-#[allow(dead_code)]
 pub fn free_bounds(config: &Value, work: Rect) -> Option<Rect> {
     if !has_pos(config) {
         return None;

@@ -44,6 +44,8 @@ pub mod tray;
 pub mod updater;
 
 pub trait Feature: Sync {
+    // Nama modul (untuk log & diagnosa).
+    #[allow(dead_code)]
     fn name(&self) -> &'static str;
     // Sekali saat aplikasi siap: timer / thread latar, shortcut global.
     fn start(&self, _app: &AppHandle) {}

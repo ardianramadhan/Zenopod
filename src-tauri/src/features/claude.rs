@@ -54,10 +54,22 @@ impl Feature for Claude {
     fn start(&self, app: &AppHandle) {
         server::start(app.clone());
         // Sesi yang lama diam hilang dari kartu walau tidak ada event baru.
-        let app = app.clone();
+        let refresh = app.clone();
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(60));
-            send_claude(&app);
+            send_claude(&refresh);
+        });
+        // Tiap 30 dtk: catat lama Claude bekerja untuk statistik (seperti tickStats di main.js).
+        let app = app.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(30));
+            let now = core::now_ms();
+            let busy = state().lock().unwrap().sessions.values().any(|s| {
+                matches!(s["state"].as_str(), Some("thinking" | "working")) && now - s["updated"].as_i64().unwrap_or(0) < STALE_MS
+            });
+            if busy {
+                crate::features::stats::add_by(&app, "claudeMs", 30_000.0);
+            }
         });
     }
 

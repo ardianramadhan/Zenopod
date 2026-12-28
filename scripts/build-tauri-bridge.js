@@ -18,11 +18,16 @@ function exposed(file) {
     const body = m[2]
       .replace(/ipcRenderer\.send\(/g, 'send(')
       .replace(/ipcRenderer\.invoke\(/g, 'invoke(')
-      .replace(/webUtils\.getPathForFile\(file\)/g, 'dropPath(file)')
+      // File tidak membawa path di WebView2: objek File diteruskan apa adanya, lalu shelfAdd mengirimnya
+      // ke Rust lewat postMessageWithAdditionalObjects (Rust membaca path aslinya, lihat src-tauri/src/drop.rs).
+      .replace(/filePaths: \(files\) => files\.map\(\(file\) => webUtils\.getPathForFile\(file\)\)\.filter\(Boolean\)/, 'filePaths: (files) => [...files]')
+      .replace(/shelfAdd: \(paths\) => send\('kapsul:shelf-add', paths\)/, 'shelfAdd: (paths) => shelfAdd(paths)')
+      // ArrayBuffer tidak bisa lewat JSON (jadi {}): rekaman suara dikirim sebagai base64.
+      .replace(/invoke\('kapsul:audio', wav, mode\)/, "invoke('kapsul:audio', toBase64(wav), mode)")
       // preload-settings memakai pola on: (callback) => ipcRenderer.on('x', ...) langsung.
       .replace(/\(callback\) => ipcRenderer\.on\('([^']+)', \(\) => callback\(\)\)/g, "(callback) => on('$1')(() => callback())")
       .replace(/\(callback\) => ipcRenderer\.on\('([^']+)', \(_event, (\w+)\) => callback\(\2\)\)/g, "(callback) => on('$1')(callback)");
-    if (/ipcRenderer|contextBridge|require\(/.test(body)) throw new Error(`${file}: pola preload belum didukung`);
+    if (/ipcRenderer|contextBridge|require\(|webUtils/.test(body)) throw new Error(`${file}: pola preload belum didukung`);
     out.push(`  window.${m[1]} = {${body}\n  };`);
   }
   return out;
@@ -45,12 +50,18 @@ const bridge = `'use strict';
   const on = (channel) => (callback) => {
     T.event.listen(channel, (event) => callback(event.payload));
   };
-  // Path file yang dilepas ke jendela: dicatat dari event drag-drop Tauri (File tidak membawa path).
-  let dropped = [];
-  T.event.listen('tauri://drag-drop', (event) => {
-    dropped = event.payload?.paths ?? [];
-  });
-  const dropPath = (file) => dropped.find((p) => p.split(/[\\\\/]/).pop() === file.name) ?? '';
+  const shelfAdd = (items) => {
+    const files = items.filter((item) => item instanceof File);
+    if (files.length) window.chrome.webview.postMessageWithAdditionalObjects('zenopod:shelf-add', files);
+    const paths = items.filter((item) => typeof item === 'string');
+    if (paths.length) send('kapsul:shelf-add', paths);
+  };
+  const toBase64 = (buffer) => {
+    const bytes = new Uint8Array(buffer);
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(text);
+  };
 
 ${objects.join('\n\n')}
 })();

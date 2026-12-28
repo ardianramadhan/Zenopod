@@ -1,9 +1,10 @@
 // Zenopod versi Rust (Tauri). Tampilan sama dengan versi Electron (renderer/), logika utama di sini.
-// Port bertahap dari main.js; kanal yang belum di-port dicatat di ipc.rs.
+// Fitur ada di src/features (satu modul per fitur); kanal yang tidak dimiliki siapa pun dicatat di ipc.rs.
 
 mod bridge;
 mod config;
 pub mod core;
+mod drop;
 mod features;
 mod island;
 mod ipc;
@@ -13,7 +14,6 @@ mod secure;
 use serde_json::Value;
 use std::sync::Mutex;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 pub struct Core {
     pub config: Mutex<Value>,
@@ -77,7 +77,10 @@ pub fn run() {
                 .skip_taskbar(true)
                 .focused(false)
                 .visible(true)
+                // File yang dilepas ditangani halaman (event DOM) + drop.rs, bukan penangan Tauri.
+                .disable_drag_drop_handler()
                 .build()?;
+            drop::install(&handle, &win);
             handle.state::<Core>().ui.lock().unwrap().bounds = b;
 
             // Klik di luar island = tutup panel (kecuali selama dialog pilih file dari panel).
@@ -90,14 +93,7 @@ pub fn run() {
                 }
             });
 
-            let shortcut = handle.state::<Core>().config.lock().unwrap()["shortcut"].as_str().unwrap_or("Control+Alt+K").to_string();
-            let toggle = handle.clone();
-            let _ = app.global_shortcut().on_shortcut(shortcut.as_str(), move |_app, _shortcut, event| {
-                if event.state == ShortcutState::Pressed {
-                    let open = toggle.state::<Core>().ui.lock().unwrap().expanded;
-                    island::set_expanded(&toggle, !open, true, true);
-                }
-            });
+            // Shortcut island (config.shortcut) didaftarkan modul Pengaturan (features/settings.rs).
 
             // Mulai dalam keadaan tertutup = hemat memori (setelah WebView2 siap).
             let idle = handle.clone();

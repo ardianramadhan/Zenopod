@@ -839,7 +839,6 @@ pub fn presenting_state() -> (bool, Option<String>, bool) {
 }
 
 // Centang "Mode presentasi" di tray.
-#[allow(dead_code)]
 pub fn set_presenting_manual(app: &AppHandle, on: bool) {
     with(|s| {
         s.manual = on;
@@ -876,6 +875,7 @@ fn update_presenting(app: &AppHandle) {
     let was = PRESENTING.swap(reason.is_some(), Ordering::Relaxed);
     let now = reason.is_some();
     core::emit(app, "kapsul:presenting", json!({ "on": now, "reason": reason }));
+    crate::features::tray::refresh(app);
     if now {
         let current = core::current_peek(app);
         if current.is_some_and(|p| !PRESENTING_KEEP.contains(&p["kind"].as_str().unwrap_or(""))) {

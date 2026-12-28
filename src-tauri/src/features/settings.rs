@@ -118,14 +118,25 @@ pub fn open(app: &AppHandle, section: &str) {
         }
         return;
     }
-    let url = if section.is_empty() { "settings.html".to_string() } else { format!("settings.html?section={section}") };
-    let _ = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App(url.into()))
-        .title("Pengaturan Zenopod")
-        .inner_size(860.0, 620.0)
-        .min_inner_size(720.0, 520.0)
-        .background_color(tauri::window::Color(11, 11, 13, 255))
-        .additional_browser_args(&crate::browser_args())
-        .build();
+    // Bagian awal lewat ?section= (dibaca settings.js dari location.search). URL aplikasi Tauri tidak
+    // menerima query di path, jadi query dipasang skrip awal sebelum settings.js jalan.
+    let section: String = section.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+    let script = if section.is_empty() { String::new() } else { format!("history.replaceState(null, '', '?section={section}');") };
+    // Membuat jendela WebView2 dari thread utama di dalam command sinkron bisa macet di Windows: pakai thread lain.
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        let built = WebviewWindowBuilder::new(&handle, "settings", WebviewUrl::App("settings.html".into()))
+            .title("Pengaturan Zenopod")
+            .inner_size(860.0, 620.0)
+            .min_inner_size(720.0, 520.0)
+            .background_color(tauri::window::Color(11, 11, 13, 255))
+            .additional_browser_args(&crate::browser_args())
+            .initialization_script(&script)
+            .build();
+        if let Err(e) = built {
+            eprintln!("[zenopod] jendela Pengaturan gagal dibuka: {e}");
+        }
+    });
     core::set_expanded(app, false, false, false);
 }
 

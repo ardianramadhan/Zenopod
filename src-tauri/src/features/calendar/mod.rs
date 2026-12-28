@@ -425,7 +425,6 @@ pub fn open_meeting(app: &AppHandle, url: &str) {
 }
 
 // Jawaban suara "jadwal hari ini" / "rapat besok" (untuk perintah suara & alat chat).
-#[allow(dead_code)]
 pub fn agenda_text(app: &AppHandle, tomorrow: bool) -> String {
     let config = core::config(app);
     if config["calendar"]["feeds"].as_array().is_none_or(|f| f.is_empty()) {

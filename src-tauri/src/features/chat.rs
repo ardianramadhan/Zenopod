@@ -629,32 +629,9 @@ fn run_tool(app: &AppHandle, name: &str, input: &Value) -> Result<Value, String>
     }
 }
 
-// Ringkasan agenda kalender. Fitur kalender belum punya fungsi lintas fitur untuk daftar acara, jadi dipakai
-// ringkasan calendarStatus dari settings:get (jumlah + acara berikutnya).
+// Ringkasan agenda kalender (daftar acara dari modul kalender).
 pub fn agenda_text(app: &AppHandle, tomorrow: bool) -> String {
-    let config = core::config(app);
-    if config["calendar"]["feeds"].as_array().is_none_or(|f| f.is_empty()) {
-        return "Kalender belum disambungkan. Tambahkan di Pengaturan › Kalender ya.".into();
-    }
-    let when = if tomorrow { "Besok" } else { "Hari ini" };
-    let status = settings::state(app)["calendarStatus"].clone();
-    let today = Local::now().date_naive();
-    let day = today + Duration::days(i64::from(tomorrow));
-    let start = local_ms(day, NaiveTime::MIN).unwrap_or(0);
-    let end = start + 86_400_000;
-    let next = &status["next"];
-    match next["start"].as_f64().map(|s| s as i64) {
-        Some(at) if at < end && next["end"].as_f64().map_or(at, |e| e as i64) > start.max(if tomorrow { 0 } else { core::now_ms() }) => {
-            let title = next["title"].as_str().unwrap_or("Acara");
-            let detail = if next["allDay"] == json!(true) {
-                format!("{title} (seharian)")
-            } else {
-                format!("{title} jam {}", indo::local(at).map(|d| indo::hhmm(&d)).unwrap_or_default())
-            };
-            format!("{when} ada acara: {detail}.")
-        }
-        _ => format!("{when} tidak ada acara lagi."),
-    }
+    crate::features::calendar::agenda_text(app, tomorrow)
 }
 
 #[cfg(test)]

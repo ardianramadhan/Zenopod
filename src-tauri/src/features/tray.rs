@@ -96,8 +96,12 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let style_menu = Submenu::with_items(app, "Gaya", true, &style_refs)?;
 
     let reload = MenuItem::with_id(app, "tray:reload", "Muat ulang", true, None::<&str>)?;
-    // Belum ada fungsi untuk menyalakan mode presentasi manual dari modul live: hanya menampilkan keadaannya.
-    let presenting = CheckMenuItem::with_id(app, "tray:presenting", "Mode presentasi", false, crate::features::live::presenting(), None::<&str>)?;
+    let (on, auto, manual) = crate::features::live::presenting_state();
+    let label = match &auto {
+        Some(reason) if !manual => format!("Mode presentasi (otomatis: {reason})"),
+        _ => "Mode presentasi".to_string(),
+    };
+    let presenting = CheckMenuItem::with_id(app, "tray:presenting", label, true, on, None::<&str>)?;
     let autostart = CheckMenuItem::with_id(
         app,
         "tray:autostart",
@@ -138,6 +142,8 @@ fn on_menu(app: &AppHandle, event: MenuEvent) {
             core::reload(app);
             core::bridge(app, "refresh");
         }
+        // Mematikan saat terdeteksi otomatis: deteksi diabaikan sampai berbagi layar selesai.
+        "presenting" => crate::features::live::set_presenting_manual(app, !crate::features::live::presenting()),
         "autostart" => {
             let on = !crate::features::settings::autostart_enabled();
             crate::features::settings::set_autostart(app, on);

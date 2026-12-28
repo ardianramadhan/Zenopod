@@ -47,7 +47,14 @@ fn size(state: &str) -> (f64, f64) {
 
 pub fn current_state(ui: &Ui) -> &'static str {
     if ui.expanded {
-        return if ui.detail { "expanded" } else { "compact" };
+        // Mode bioskop: island sendiri jadi layar video 16:9.
+        return if crate::features::theater::active() {
+            "theater"
+        } else if ui.detail {
+            "expanded"
+        } else {
+            "compact"
+        };
     }
     match &ui.peek {
         Some(p) if p["actions"].as_array().is_some_and(|a| !a.is_empty()) => "peekTall",
@@ -111,7 +118,13 @@ fn is_notch(c: &Value, sc: &Screen) -> bool {
 }
 
 pub fn bounds_for(c: &Value, sc: &Screen, state: &str) -> Rect {
-    let (w, h) = size(state);
+    // Mode bioskop yang sudah dipindah: di posisi pilihan pengguna; selain itu menempel di island.
+    if state == "theater" {
+        if let Some(b) = crate::features::theater::free_bounds(c, sc.work) {
+            return b;
+        }
+    }
+    let (w, h) = if state == "theater" { crate::features::theater::size(c, sc.work) } else { size(state) };
     if is_custom(c) {
         let l = custom_layout(c, sc);
         let x = if l.left { l.px } else { l.px + size("collapsed").0 - w };
@@ -232,7 +245,8 @@ pub fn resize(app: &AppHandle) {
 pub fn set_expanded(app: &AppHandle, next: bool, focus: bool, force: bool) {
     let core = app.state::<Core>();
     let pinned = core.config.lock().unwrap()["panelPinned"] == json!(true);
-    if !next && pinned && !force {
+    // Mode bioskop juga tidak tertutup otomatis (video ditonton sambil bekerja di jendela lain).
+    if !next && (pinned || crate::features::theater::active()) && !force {
         return;
     }
     let win = app.get_webview_window(ISLAND);

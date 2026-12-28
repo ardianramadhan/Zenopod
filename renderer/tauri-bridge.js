@@ -13,12 +13,18 @@
   const on = (channel) => (callback) => {
     T.event.listen(channel, (event) => callback(event.payload));
   };
-  // Path file yang dilepas ke jendela: dicatat dari event drag-drop Tauri (File tidak membawa path).
-  let dropped = [];
-  T.event.listen('tauri://drag-drop', (event) => {
-    dropped = event.payload?.paths ?? [];
-  });
-  const dropPath = (file) => dropped.find((p) => p.split(/[\\/]/).pop() === file.name) ?? '';
+  const shelfAdd = (items) => {
+    const files = items.filter((item) => item instanceof File);
+    if (files.length) window.chrome.webview.postMessageWithAdditionalObjects('zenopod:shelf-add', files);
+    const paths = items.filter((item) => typeof item === 'string');
+    if (paths.length) send('kapsul:shelf-add', paths);
+  };
+  const toBase64 = (buffer) => {
+    const bytes = new Uint8Array(buffer);
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(text);
+  };
 
   window.kapsul = {
   ready: () => send('kapsul:ready'),
@@ -52,7 +58,7 @@
   battery: (state) => send('kapsul:battery', state),
   onWeather: on('kapsul:weather'),
   onCostume: on('kapsul:costume'),
-  sendAudio: (wav, mode) => invoke('kapsul:audio', wav, mode),
+  sendAudio: (wav, mode) => invoke('kapsul:audio', toBase64(wav), mode),
   chatSend: (text, files, options) => invoke('kapsul:chat-send', text, files, options),
   chatReset: () => send('kapsul:chat-reset'),
   onChat: on('kapsul:chat'),
@@ -83,8 +89,8 @@
   vaultReveal: (id, index) => invoke('vault:reveal', id, index),
   vaultCopy: (id, index) => invoke('vault:copy', id, index),
   // Path file yang dilepas ke island (File.path sudah tidak ada sejak Electron 32).
-  filePaths: (files) => files.map((file) => dropPath(file)).filter(Boolean),
-  shelfAdd: (paths) => send('kapsul:shelf-add', paths),
+  filePaths: (files) => [...files],
+  shelfAdd: (paths) => shelfAdd(paths),
   shelfRemove: (ids) => send('kapsul:shelf-remove', ids),
   shelfClear: () => send('kapsul:shelf-clear'),
   shelfOpen: (id) => send('kapsul:shelf-open', id),
