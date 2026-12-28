@@ -785,3 +785,106 @@ main {
     transition: none;
   }
 }
+
+/* ---------- Fitur sholat: kartu adzan + pilihan negara ---------- */
+.prayer-demo {
+  align-content: space-between;
+  min-height: 300px;
+  padding-top: 0;
+  background: linear-gradient(180deg, #e9e4fb 0%, #c9bdf3 45%, #3a3550 82%, #14131b 100%);
+}
+
+.pr-peek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(300px, 100%);
+  padding: 12px 18px 12px 14px;
+  border-radius: 0 0 22px 22px;
+  color: #fff;
+  background:
+    radial-gradient(1px 1px at 22% 30%, rgba(255, 255, 255, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 48% 74%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 68% 24%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 86% 66%, rgba(255, 255, 255, 0.5), transparent 60%),
+    linear-gradient(115deg, #05070f 0%, #101a3a 60%, #1d2552 100%);
+  box-shadow: 0 12px 30px rgba(10, 12, 30, 0.35);
+}
+
+.pr-moon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: #f2d48f;
+  filter: drop-shadow(0 0 6px rgba(242, 212, 143, 0.55));
+}
+
+.pr-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.pr-text small,
+.pr-text em {
+  font-size: 11px;
+  font-style: normal;
+  color: rgba(220, 228, 255, 0.7);
+}
+
+.pr-text b {
+  font-size: 15px;
+}
+
+.pr-time {
+  margin-left: auto;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-flags {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+
+.pr-flag {
+  width: 52px;
+  height: 52px;
+  margin-left: -10px;
+  padding: 0;
+  border: 3px solid #14131b;
+  border-radius: 50%;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
+}
+
+.pr-flag:first-child {
+  margin-left: 0;
+}
+
+.pr-flag svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pr-flag:hover {
+  transform: translateY(-4px);
+}
+
+.pr-flag.on {
+  position: relative;
+  z-index: 1;
+  border-color: #fff;
+  transform: scale(1.18);
+}
+
+@media (max-width: 480px) {
+  .pr-flag {
+    width: 42px;
+    height: 42px;
+  }
+}

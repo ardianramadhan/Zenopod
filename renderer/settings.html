@@ -2,7 +2,7 @@
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost" />
     <title>Pengaturan Zenopod</title>
     <link rel="stylesheet" href="buddy.css" />
     <link rel="stylesheet" href="settings.css" />
@@ -689,14 +689,27 @@
           <div class="card row">
             <div>
               <div class="row-title">Jadwal sholat</div>
-              <div class="row-sub" id="prayer-sub">Dihitung tanpa internet dari kota di atas (metode Kemenag RI). Tampil di kapsul dan detail Waktu.</div>
+              <div class="row-sub" id="prayer-sub">Dihitung tanpa internet dari kota di atas. Tampil di kapsul dan detail Waktu.</div>
             </div>
             <label class="switch"><input type="checkbox" id="prayer-enabled" /><span></span></label>
+          </div>
+          <div class="card prayer-method" id="prayer-method">
+            <div class="row-title">Metode hitung</div>
+            <div class="row-sub" id="prayer-method-sub">Sudut Subuh & Isya mengikuti lembaga resmi tiap negara.</div>
+            <div class="flag-row" id="prayer-flags">
+                <button type="button" class="flag-btn" data-method="auto" title="Otomatis dari negara kota"><span class="flag auto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z" /></svg></span><small>Otomatis</small></button>
+                <button type="button" class="flag-btn" data-method="kemenag" title="Indonesia"><span class="flag"><svg viewBox="0 0 36 36" preserveAspectRatio="none" aria-hidden="true"><rect width="36" height="18" fill="#e70011" /><rect y="18" width="36" height="18" fill="#fff" /></svg></span><small>Indonesia</small></button>
+                <button type="button" class="flag-btn" data-method="jakim" title="Malaysia"><span class="flag"><svg viewBox="0 0 36 36" preserveAspectRatio="none" aria-hidden="true"><rect y="0.00" width="36" height="2.62" fill="#cc0001" /><rect y="2.57" width="36" height="2.62" fill="#fff" /><rect y="5.14" width="36" height="2.62" fill="#cc0001" /><rect y="7.71" width="36" height="2.62" fill="#fff" /><rect y="10.29" width="36" height="2.62" fill="#cc0001" /><rect y="12.86" width="36" height="2.62" fill="#fff" /><rect y="15.43" width="36" height="2.62" fill="#cc0001" /><rect y="18.00" width="36" height="2.62" fill="#fff" /><rect y="20.57" width="36" height="2.62" fill="#cc0001" /><rect y="23.14" width="36" height="2.62" fill="#fff" /><rect y="25.71" width="36" height="2.62" fill="#cc0001" /><rect y="28.29" width="36" height="2.62" fill="#fff" /><rect y="30.86" width="36" height="2.62" fill="#cc0001" /><rect y="33.43" width="36" height="2.62" fill="#fff" /><rect width="19" height="20.6" fill="#010066" /><circle cx="8" cy="10.3" r="5.4" fill="#fc0" /><circle cx="9.6" cy="10.3" r="4.5" fill="#010066" /><polygon fill="#fc0" points="14.6,6.9 15.4,9.1 17.8,9.2 16.0,10.7 16.6,13.1 14.6,11.7 12.6,13.1 13.2,10.7 11.4,9.2 13.8,9.1" /></svg></span><small>Malaysia</small></button>
+                <button type="button" class="flag-btn" data-method="ummalqura" title="Arab Saudi"><span class="flag"><svg viewBox="0 0 36 36" preserveAspectRatio="none" aria-hidden="true"><rect width="36" height="36" fill="#006c35" /><rect x="8" y="12" width="20" height="4" rx="2" fill="#fff" /><rect x="9" y="21" width="18" height="2" rx="1" fill="#fff" /></svg></span><small>Arab Saudi</small></button>
+                <button type="button" class="flag-btn" data-method="diyanet" title="Turki"><span class="flag"><svg viewBox="0 0 36 36" preserveAspectRatio="none" aria-hidden="true"><rect width="36" height="36" fill="#e30a17" /><circle cx="14" cy="18" r="8" fill="#fff" /><circle cx="16" cy="18" r="6.4" fill="#e30a17" /><polygon fill="#fff" points="23.0,14.6 23.8,16.8 26.2,16.9 24.4,18.4 25.0,20.8 23.0,19.4 21.0,20.8 21.6,18.4 19.8,16.9 22.2,16.8" /></svg></span><small>Turki</small></button>
+                <button type="button" class="flag-btn" data-method="mwl" title="Inggris"><span class="flag"><svg viewBox="0 0 36 36" preserveAspectRatio="none" aria-hidden="true"><rect width="36" height="36" fill="#012169" /><path d="M0 0L36 36M36 0L0 36" stroke="#fff" stroke-width="7" /><path d="M0 0L36 36M36 0L0 36" stroke="#c8102e" stroke-width="2.4" /><path d="M18 0V36M0 18H36" stroke="#fff" stroke-width="10" /><path d="M18 0V36M0 18H36" stroke="#c8102e" stroke-width="6" /></svg></span><small>Inggris</small></button>
+                <button type="button" class="flag-btn" data-method="isna" title="Amerika"><span class="flag"><svg viewBox="0 0 36 36" preserveAspectRatio="none" aria-hidden="true"><rect y="0.00" width="36" height="2.82" fill="#b22234" /><rect y="2.77" width="36" height="2.82" fill="#fff" /><rect y="5.54" width="36" height="2.82" fill="#b22234" /><rect y="8.31" width="36" height="2.82" fill="#fff" /><rect y="11.08" width="36" height="2.82" fill="#b22234" /><rect y="13.85" width="36" height="2.82" fill="#fff" /><rect y="16.62" width="36" height="2.82" fill="#b22234" /><rect y="19.38" width="36" height="2.82" fill="#fff" /><rect y="22.15" width="36" height="2.82" fill="#b22234" /><rect y="24.92" width="36" height="2.82" fill="#fff" /><rect y="27.69" width="36" height="2.82" fill="#b22234" /><rect y="30.46" width="36" height="2.82" fill="#fff" /><rect y="33.23" width="36" height="2.82" fill="#b22234" /><rect width="17" height="19.4" fill="#3c3b6e" /><circle cx="3" cy="3.5" r="0.9" fill="#fff" /><circle cx="7" cy="3.5" r="0.9" fill="#fff" /><circle cx="11" cy="3.5" r="0.9" fill="#fff" /><circle cx="15" cy="3.5" r="0.9" fill="#fff" /><circle cx="3" cy="8" r="0.9" fill="#fff" /><circle cx="7" cy="8" r="0.9" fill="#fff" /><circle cx="11" cy="8" r="0.9" fill="#fff" /><circle cx="3" cy="12.5" r="0.9" fill="#fff" /><circle cx="7" cy="12.5" r="0.9" fill="#fff" /><circle cx="11" cy="12.5" r="0.9" fill="#fff" /><circle cx="15" cy="12.5" r="0.9" fill="#fff" /><circle cx="3" cy="17" r="0.9" fill="#fff" /><circle cx="7" cy="17" r="0.9" fill="#fff" /><circle cx="11" cy="17" r="0.9" fill="#fff" /></svg></span><small>Amerika</small></button>
+            </div>
           </div>
           <div class="card row">
             <div>
               <div class="row-title">Ingatkan waktu sholat</div>
-              <div class="row-sub">Kartu muncul saat masuk waktu sholat, dengan Zeno memakai peci.</div>
+              <div class="row-sub">Kartu bulan atau matahari muncul di island saat masuk waktu sholat.</div>
             </div>
             <label class="switch"><input type="checkbox" id="prayer-remind" /><span></span></label>
           </div>
@@ -905,6 +918,7 @@
       </main>
     </div>
 
+    <script src="tauri-bridge.js"></script>
     <script src="buddy.js"></script>
     <script src="sounds.js"></script>
     <script src="settings.js"></script>

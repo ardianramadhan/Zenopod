@@ -2847,15 +2847,20 @@ function prayerCity() {
   return city && city.latitude != null && city.longitude != null ? city : null;
 }
 
+// Metode hitung: pilihan di Pengaturan, atau otomatis dari negara kota.
+const prayerOptions = (city) => ({ method: prayer.methodFor(config.prayer.method, city) });
+
 function prayerState() {
   const city = prayerCity();
   if (!config.prayer.enabled || !city) return { enabled: config.prayer.enabled, city: null };
   const now = new Date();
-  const times = prayer.prayerTimes(now, city.latitude, city.longitude);
-  const next = prayer.nextPrayer(now, city.latitude, city.longitude);
+  const options = prayerOptions(city);
+  const times = prayer.prayerTimes(now, city.latitude, city.longitude, options);
+  const next = prayer.nextPrayer(now, city.latitude, city.longitude, options);
   return {
     enabled: true,
     city: city.name,
+    method: prayer.METHODS[options.method].name,
     times: Object.fromEntries(Object.entries(times).map(([key, date]) => [key, date.getTime()])),
     next: { key: next.key, name: next.name, at: next.at.getTime() },
   };
@@ -2879,7 +2884,7 @@ function checkPrayer() {
   if (!config.prayer.enabled || !config.prayer.remind || !city) return;
   const now = Date.now();
   const today = dayKey();
-  const times = prayer.prayerTimes(new Date(), city.latitude, city.longitude);
+  const times = prayer.prayerTimes(new Date(), city.latitude, city.longitude, prayerOptions(city));
   const early = Math.max(0, Number(config.prayer.early) || 0) * 60_000;
   for (const key of prayer.PRAYERS) {
     const at = times[key].getTime();
@@ -3398,6 +3403,8 @@ function settingsState() {
     costumeNow: costumeState,
     costumes: season.COSTUMES,
     weatherNow: weatherState,
+    prayerMethods: Object.fromEntries(Object.entries(prayer.METHODS).map(([id, m]) => [id, m.name])),
+    prayerAuto: prayer.methodFor('auto', config.weather.city),
     statsWeek: stats.week().map((d) => ({ ...d, songs: undefined })),
     pet: stats.pet(),
     voiceStatus: voice.status(),

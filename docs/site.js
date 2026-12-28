@@ -133,4 +133,18 @@
     }, { rootMargin: '0px 0px -8% 0px' });
     items.forEach((el) => io.observe(el));
   }
+
+  // ---------- Sholat: pilih negara, kartu adzan ikut berganti (jam Maghrib asli 27 Okt 2026) ----------
+  const flags = document.querySelectorAll('.pr-flag');
+  for (const flag of flags) {
+    flag.addEventListener('click', () => {
+      for (const f of flags) {
+        f.classList.toggle('on', f === flag);
+        f.setAttribute('aria-pressed', String(f === flag));
+      }
+      $('pr-city').textContent = flag.dataset.city;
+      $('pr-time').textContent = flag.dataset.time;
+      $('pr-method').textContent = flag.dataset.method;
+    });
+  }
 })();

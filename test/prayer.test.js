@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { prayerTimes, nextPrayer } = require('../lib/prayer.js');
+const { prayerTimes, nextPrayer, methodFor } = require('../lib/prayer.js');
 
 // Acuan: api.aladhan.com metode 20 (Kemenag RI, Subuh 20°, Isya 18°, tanpa ihtiyat), WIB (UTC+7).
 const REFERENCE = [
@@ -52,4 +52,34 @@ test('sholat berikutnya: setelah Isya = Subuh besok', () => {
 
 test('lokasi tidak valid = null', () => {
   assert.equal(prayerTimes(new Date(), null, 106), null);
+});
+
+// Acuan api.aladhan.com 27-10-2026 (Ashar Syafi'i), metode resmi tiap negara, jam lokal = UTC + offset.
+const WORLD = [
+  { city: 'Kuala Lumpur', method: 'jakim', lat: 3.139, lon: 101.6869, offset: 8, times: { fajr: '05:38', sunrise: '06:57', dhuhr: '12:57', asr: '16:18', maghrib: '18:58', isha: '20:08' } },
+  { city: 'Mekkah', method: 'ummalqura', lat: 21.4225, lon: 39.8262, offset: 3, times: { fajr: '05:04', sunrise: '06:21', dhuhr: '12:05', asr: '15:22', maghrib: '17:48', isha: '19:18' } },
+  { city: 'Istanbul', method: 'diyanet', lat: 41.0082, lon: 28.9784, offset: 3, times: { fajr: '05:56', dhuhr: '12:53', asr: '15:47', maghrib: '18:13', isha: '19:34' } },
+  { city: 'London', method: 'mwl', lat: 51.5074, lon: -0.1278, offset: 0, times: { fajr: '04:53', sunrise: '06:45', dhuhr: '11:44', asr: '14:16', maghrib: '16:43', isha: '18:29' } },
+  { city: 'New York', method: 'isna', lat: 40.7128, lon: -74.006, offset: -4, times: { fajr: '06:04', sunrise: '07:21', dhuhr: '12:40', asr: '15:35', maghrib: '17:58', isha: '19:15' } },
+];
+
+for (const ref of WORLD) {
+  test(`jadwal ${ref.city} sesuai metode ${ref.method} (±3 menit; Ashar lintang tinggi sensitif)`, () => {
+    const day = new Date(Date.UTC(2026, 9, 27, 12 - ref.offset));
+    const times = prayerTimes(day, ref.lat, ref.lon, { method: ref.method });
+    for (const [key, expected] of Object.entries(ref.times)) {
+      const t = new Date(times[key].getTime() + ref.offset * 3_600_000);
+      const diff = Math.abs(t.getUTCHours() * 60 + t.getUTCMinutes() - minutes(expected));
+      assert.ok(diff <= 3, `${key}: ${t.getUTCHours()}:${t.getUTCMinutes()} vs ${expected}`);
+    }
+  });
+}
+
+test('metode otomatis dari negara kota', () => {
+  assert.equal(methodFor('auto', { country: 'ID' }), 'kemenag');
+  assert.equal(methodFor('auto', { country: 'sa' }), 'ummalqura');
+  assert.equal(methodFor('auto', { country: 'FR' }), 'mwl');
+  assert.equal(methodFor('auto', { region: 'Selangor, Malaysia' }), 'jakim');
+  assert.equal(methodFor('auto', { name: 'Bogor' }), 'kemenag');
+  assert.equal(methodFor('diyanet', { country: 'ID' }), 'diyanet');
 });

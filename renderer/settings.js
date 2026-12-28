@@ -1153,8 +1153,16 @@ function renderWeather() {
   $('prayer-early').value = String(state.config.prayer.early);
   $('prayer-remind').disabled = $('prayer-early').disabled = !state.config.prayer.enabled;
   $('prayer-sub').textContent = w.city
-    ? `${w.city.name} · dihitung tanpa internet (metode Kemenag RI). Tampil di kapsul dan detail Waktu.`
+    ? `${w.city.name} · dihitung tanpa internet. Tampil di kapsul dan detail Waktu.`
     : 'Pilih kota di atas dulu (tidak perlu menyalakan cuaca).';
+  // Metode hitung: bendera aktif = pilihan; "Otomatis" menyebut metode hasil deteksi negara kota.
+  const choice = state.config.prayer.method || 'auto';
+  for (const b of document.querySelectorAll('#prayer-flags .flag-btn')) {
+    b.classList.toggle('on', b.dataset.method === choice);
+    b.disabled = !state.config.prayer.enabled;
+  }
+  const used = choice === 'auto' ? state.prayerAuto : choice;
+  $('prayer-method-sub').textContent = `${state.prayerMethods?.[used] ?? ''}${choice === 'auto' ? ' · dipilih otomatis dari negara kota' : ''}. Sudut Subuh & Isya mengikuti lembaga resmi tiap negara.`;
   const now = state.weatherNow;
   $('weather-now').textContent = !w.city
     ? 'Pilih kota dulu.'
@@ -1173,6 +1181,9 @@ $('weather-enabled').addEventListener('change', (e) => {
 });
 $('weather-alerts').addEventListener('change', (e) => save({ weather: { ...state.config.weather, alerts: e.target.checked } }));
 $('prayer-enabled').addEventListener('change', (e) => save({ prayer: { ...state.config.prayer, enabled: e.target.checked } }).then(renderWeather));
+for (const b of document.querySelectorAll('#prayer-flags .flag-btn')) {
+  b.addEventListener('click', () => save({ prayer: { ...state.config.prayer, method: b.dataset.method } }).then(renderWeather));
+}
 $('prayer-remind').addEventListener('change', (e) => save({ prayer: { ...state.config.prayer, remind: e.target.checked } }));
 $('prayer-early').addEventListener('change', (e) => save({ prayer: { ...state.config.prayer, early: Number(e.target.value) } }));
 $('battery-alerts').addEventListener('change', (e) => save({ battery: { ...state.config.battery, alerts: e.target.checked } }));

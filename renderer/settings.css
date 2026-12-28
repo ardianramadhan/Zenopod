@@ -1252,3 +1252,76 @@ kbd {
 .wp-remove:focus-visible {
   opacity: 1;
 }
+
+/* ---------- Metode hitung sholat: bendera bulat ---------- */
+.prayer-method .flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.flag-btn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.flag-btn small {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.flag-btn .flag {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.flag-btn .flag svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.flag-btn .flag.auto {
+  display: grid;
+  place-items: center;
+  background: rgba(57, 135, 229, 0.16);
+}
+
+.flag-btn .flag.auto svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #3987e5;
+  stroke-width: 1.5;
+}
+
+.flag-btn:hover:not(:disabled) .flag {
+  transform: scale(1.06);
+}
+
+.flag-btn.on {
+  color: var(--text);
+}
+
+.flag-btn.on .flag {
+  box-shadow: 0 0 0 2px #3987e5, 0 0 0 4px rgba(57, 135, 229, 0.25);
+}
+
+.flag-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
