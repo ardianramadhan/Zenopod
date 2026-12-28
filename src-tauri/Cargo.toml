@@ -77,6 +77,13 @@ windows = { version = "0.62", features = [
   "Win32_NetworkManagement_Ndis",
   "Win32_Networking_WinSock",
   "Win32_Storage_FileSystem",
+  # File & media (brankas, kantong, clipboard, wallpaper, ambil teks): tangkap layar GDI, ikon & seret file
+  # (shell OLE), dialog pilih file, format clipboard password manager.
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
 ] }
 
 # Ukuran kecil: optimasi ukuran, LTO, tanpa simbol.
