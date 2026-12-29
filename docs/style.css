@@ -1,6 +1,43 @@
-/* Landing page Zenopod (GitHub Pages). Gelap mengikuti identitas Zenopod: island hitam di atas layar. */
+/* Landing page Zenopod (GitHub Pages). Tema terang & gelap (tombol di header), biru Zenopod + abu. */
 
 :root {
+  /* Terang. Biru Zenopod (#3987e5) digelapkan untuk teks & tombol supaya kontras AA di latar putih. */
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --line: rgba(15, 23, 42, 0.1);
+  --text: #14161b;
+  --muted: #565c68;
+  --accent: #1f68c7;
+  --accent-hover: #1a5aad;
+  --ink-on-accent: #ffffff;
+  --header-bg: rgba(245, 246, 248, 0.86);
+  --bar-old: #c9ced8;
+  --wallpaper: linear-gradient(180deg, #1f2937 0%, #3b2a26 55%, #7c2d12 100%);
+  --radius: 22px;
+  --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+  color-scheme: light;
+}
+
+/* Gelap: island hitam Zenopod di atas layar. Mengikuti sistem, kecuali dipilih lewat tombol tema. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0c10;
+    --surface: #16161c;
+    --surface-2: #1e1e26;
+    --line: rgba(255, 255, 255, 0.08);
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #5ba8f5;
+    --accent-hover: #79b9f7;
+    --ink-on-accent: #08111f;
+    --header-bg: rgba(12, 12, 16, 0.82);
+    --bar-old: #3a3a46;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
   --bg: #0c0c10;
   --surface: #16161c;
   --surface-2: #1e1e26;
@@ -10,9 +47,8 @@
   --accent: #5ba8f5;
   --accent-hover: #79b9f7;
   --ink-on-accent: #08111f;
-  --wallpaper: linear-gradient(180deg, #1f2937 0%, #3b2a26 55%, #7c2d12 100%);
-  --radius: 22px;
-  --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --header-bg: rgba(12, 12, 16, 0.82);
+  --bar-old: #3a3a46;
   color-scheme: dark;
 }
 
@@ -29,6 +65,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  transition: background 0.2s ease, color 0.2s ease;
   font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.6;
@@ -110,7 +147,7 @@ code {
   justify-content: space-between;
   gap: 16px;
   padding: 12px clamp(16px, 5vw, 64px);
-  background: rgba(12, 12, 16, 0.82);
+  background: var(--header-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
@@ -144,7 +181,10 @@ code {
 }
 
 .top nav .nav-cta {
-  padding: 7px 16px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--ink-on-accent);
@@ -474,7 +514,7 @@ main {
   aspect-ratio: 1;
   border-radius: var(--radius);
   background:
-    radial-gradient(60% 60% at 50% 45%, rgba(91, 168, 245, 0.16), transparent 70%),
+    radial-gradient(60% 60% at 50% 45%, rgba(57, 135, 229, 0.16), transparent 70%),
     var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -507,7 +547,7 @@ main {
 }
 
 .chip {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -884,7 +924,214 @@ main {
 
 @media (max-width: 480px) {
   .pr-flag {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
+    margin-left: -12px;
+  }
+}
+
+/* ---------- Tombol tema (terang / gelap) ---------- */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.theme-toggle:hover {
+  background: var(--surface-2);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* Ikon menunjukkan tema yang akan dipilih: bulan di tema terang, matahari di tema gelap. */
+.theme-toggle .sun,
+:root[data-theme-active="dark"] .theme-toggle .moon {
+  display: none;
+}
+
+:root[data-theme-active="dark"] .theme-toggle .sun {
+  display: block;
+}
+
+.top .right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- Island hero: pilih keadaan ---------- */
+.island-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+
+.island-tabs button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  color: rgba(255, 255, 255, 0.86);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.island-tabs button:hover {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.island-tabs button[aria-pressed="true"] {
+  background: #fff;
+  color: #14161b;
+  font-weight: 600;
+}
+
+/* ---------- Unduh langsung: versi & ukuran dari rilis terbaru ---------- */
+.dl-meta {
+  display: block;
+  margin-top: 6px;
+  min-height: 1.5em;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.dl-meta.error {
+  color: var(--text);
+}
+
+.mac-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+
+/* ---------- Lebih ringan: perbandingan versi lama & baru ---------- */
+.lighter {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: clamp(24px, 5vw, 64px);
+  align-items: center;
+  padding: clamp(24px, 4vw, 40px);
+  margin-bottom: clamp(48px, 7vw, 80px);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.lighter h2 {
+  margin-bottom: 14px;
+  font-size: clamp(26px, 3.4vw, 36px);
+}
+
+.lighter p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.compare {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+}
+
+.compare dt {
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+
+.compare dd {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bar i {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bar-old);
+  width: var(--w);
+  transition: width 0.9s var(--ease);
+}
+
+.bar.new i {
+  background: var(--accent);
+}
+
+.bar b {
+  min-width: 64px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Sebelum terlihat: batang mulai dari nol, lalu mengisi (hanya bila JavaScript aktif). */
+.js .compare:not(.in) .bar i {
+  width: 0;
+}
+
+.measure {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+/* Foto island: latar transparan, cukup bayangan tipis supaya tidak "melayang" di tema terang. */
+.shot {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+}
+
+@media (max-width: 900px) {
+  .lighter {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    grid-template-columns: 88px 1fr auto;
+  }
+
+  .top .right {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .bar i {
+    transition: none;
   }
 }
