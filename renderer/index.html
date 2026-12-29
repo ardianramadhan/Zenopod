@@ -175,57 +175,63 @@
                 </div>
               </div>
               <div class="page section sec-media" data-page="media" aria-label="Musik & video">
-                <div class="page media-main np" aria-label="Musik">
-                  <div class="np-art">
+                <!-- Musik & video satu section: segmen kecil (diklik, bukan digeser) memilih isi kartu & detail -->
+                <div class="mx-seg" role="tablist" aria-label="Musik atau video">
+                  <button type="button" role="tab" class="mx-seg-btn" id="mx-tab-music" data-mx-tab="music" aria-selected="true" aria-controls="mx-music">Musik<i class="mx-live" aria-hidden="true"></i></button>
+                  <button type="button" role="tab" class="mx-seg-btn" id="mx-tab-video" data-mx-tab="video" aria-selected="false" aria-controls="mx-video">Video<i class="mx-live" aria-hidden="true"></i></button>
+                </div>
+                <div class="mx-music" id="mx-music" role="tabpanel" aria-labelledby="mx-tab-music">
+                  <!-- Sampul album; tanpa sampul = mata Zeno (artBuddy, dipasang app.js ke .np-art) -->
+                  <div class="np-art mx-art">
                     <img class="art" id="art-img" alt="" hidden />
-                    <svg class="np-art-empty" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l10-2v11" /><circle cx="6.5" cy="17" r="2.5" /><circle cx="16.5" cy="15" r="2.5" /></svg>
                   </div>
-                  <div class="np-main">
-                    <div class="np-top">
-                      <div class="meta">
-                        <div class="title" id="title">Tidak ada yang diputar</div>
-                        <div class="artist" id="artist">Putar lagu di Spotify atau Chrome</div>
-                      </div>
-                      <div class="controls">
-                        <button type="button" class="ctl ctl-lyrics" id="np-lyrics-btn" title="Lirik lengkap" aria-label="Lirik lengkap">
-                          <svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /><path class="dash" d="M7.5 9h9M7.5 13h6" /></svg>
-                        </button>
-                        <button type="button" class="ctl" data-cmd="prev" title="Sebelumnya" aria-label="Sebelumnya">
-                          <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
-                        </button>
-                        <button type="button" class="ctl ctl-main" data-cmd="toggle" title="Putar / jeda" aria-label="Putar / jeda">
-                          <svg viewBox="0 0 24 24" id="icon-play"><path d="M7 4.5v15L19.5 12z" /></svg>
-                          <svg viewBox="0 0 24 24" id="icon-pause" hidden><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></svg>
-                        </button>
-                        <button type="button" class="ctl" data-cmd="next" title="Berikutnya" aria-label="Berikutnya">
-                          <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
-                        </button>
-                      </div>
+                  <div class="mx-info">
+                    <div class="mx-meta">
+                      <span class="mx-title" id="title">Tidak ada yang diputar</span>
+                      <span class="mx-artist" id="artist">Putar lagu di Spotify atau Chrome</span>
                     </div>
-                    <div class="np-progress" id="np-progress" hidden>
+                    <!-- Lirik tersinkron: baris sekarang + berikutnya; klik = lirik lengkap di detail -->
+                    <button type="button" class="mx-lyric" id="np-lyrics-btn" title="Lirik lengkap" aria-label="Buka lirik lengkap">
+                      <span class="mx-lyric-now" id="mx-lyric-now"></span>
+                      <span class="mx-lyric-next" id="mx-lyric-next"></span>
+                    </button>
+                    <div class="mx-progress" id="np-progress" hidden>
                       <span id="np-elapsed">0:00</span>
-                      <i><b id="np-bar"></b></i>
+                      <i title="Geser untuk lompat"><b id="np-bar"></b></i>
                       <span id="np-total">0:00</span>
                     </div>
                   </div>
-                  <!-- Lirik berjalan di island (hanya lagu dengan lirik tersinkron) -->
-                  <div class="np-lyrics" id="np-lyrics" aria-hidden="true"><ol id="np-lyric-list"></ol></div>
+                  <div class="mx-controls">
+                    <button type="button" class="mx-ctl" data-cmd="prev" title="Sebelumnya" aria-label="Lagu sebelumnya">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
+                    </button>
+                    <button type="button" class="mx-ctl main" data-cmd="toggle" title="Putar / jeda" aria-label="Putar atau jeda">
+                      <svg viewBox="0 0 24 24" id="icon-play" aria-hidden="true"><path d="M7.5 4.8v14.4L19 12z" /></svg>
+                      <svg viewBox="0 0 24 24" id="icon-pause" aria-hidden="true" hidden><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z" /></svg>
+                    </button>
+                    <button type="button" class="mx-ctl" data-cmd="next" title="Berikutnya" aria-label="Lagu berikutnya">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
+                    </button>
+                  </div>
                 </div>
-                <div class="page video-page" aria-label="Video">
-                  <form class="yt-empty" id="yt-empty" autocomplete="off">
-                    <span class="page-kicker">Tonton YouTube di sini</span>
-                    <div class="yt-empty-row">
-                      <input id="yt-url-island" placeholder="Tempel link YouTube…" spellcheck="false" />
-                      <button type="submit" class="yt-btn main" title="Putar" aria-label="Putar"><svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
+                <div class="mx-video" id="mx-video" role="tabpanel" aria-labelledby="mx-tab-video" hidden>
+                  <form class="yt-empty mx-yt-empty" id="yt-empty" autocomplete="off">
+                    <span class="mx-yt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4" /><path d="M10 9.2v5.6l4.8-2.8z" /></svg></span>
+                    <div class="mx-yt-body">
+                      <b class="mx-yt-head">Tonton YouTube di island</b>
+                      <span class="mx-yt-sub">Tempel link, atau seret dari browser ke sini.</span>
+                      <div class="yt-empty-row">
+                        <input id="yt-url-island" placeholder="Tempel link YouTube…" spellcheck="false" aria-label="Link YouTube" />
+                        <button type="submit" class="yt-btn main" title="Putar" aria-label="Putar video"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
+                        <button type="button" class="yt-clip" id="yt-clip-island" hidden>Dari clipboard</button>
+                      </div>
                     </div>
-                    <button type="button" class="yt-clip" id="yt-clip-island" hidden>Putar link dari clipboard</button>
                   </form>
                   <!-- Pemutar: video di kiri (iframe di #yt-box mengikuti slot ini), judul & tombol di kanan -->
                   <div class="yt-mini" id="yt-mini" hidden>
                     <div class="yt-slot" id="yt-slot-small"></div>
                     <div class="yt-info">
                       <b class="yt-title" id="yt-title"></b>
-                      <!-- Channel & waktu satu baris supaya kartu island tidak terlalu tinggi -->
                       <span class="yt-sub"><span class="yt-author" id="yt-author"></span><span class="yt-time" id="yt-time"></span></span>
                       <!-- Jalur putar: klik / seret untuk lompat; ±10 detik di kiri-kanan -->
                       <div class="yt-seek">
@@ -234,13 +240,13 @@
                         <button type="button" class="yt-skip" id="yt-fwd-btn" title="Maju 10 detik" aria-label="Maju 10 detik">+10</button>
                       </div>
                       <div class="yt-actions">
-                        <button type="button" class="yt-btn yt-list-only" id="yt-prev-btn" title="Video sebelumnya" aria-label="Video sebelumnya"><svg viewBox="0 0 16 16"><path d="M4 3.5v9M12.5 3.5v9L6 8z" /></svg></button>
-                        <button type="button" class="yt-btn main" id="yt-play-btn" title="Jeda" aria-label="Jeda"><svg viewBox="0 0 16 16" class="i-pause"><path d="M5 3.5v9M11 3.5v9" /></svg><svg viewBox="0 0 16 16" class="i-play"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
-                        <button type="button" class="yt-btn yt-list-only" id="yt-next-btn" title="Video berikutnya" aria-label="Video berikutnya"><svg viewBox="0 0 16 16"><path d="M12 3.5v9M3.5 3.5v9L10 8z" /></svg></button>
-                        <button type="button" class="yt-btn" id="yt-mute-btn" title="Bisukan" aria-label="Bisukan"><svg viewBox="0 0 16 16" class="i-sound"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5" /></svg><svg viewBox="0 0 16 16" class="i-muted"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M10.8 6.2l3.4 3.6M14.2 6.2l-3.4 3.6" /></svg></button>
-                        <button type="button" class="yt-btn" id="yt-big-btn" title="Perbesar (mode bioskop)" aria-label="Perbesar (mode bioskop)"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></svg></button>
-                        <button type="button" class="yt-btn" id="yt-open-btn" title="Buka di browser" aria-label="Buka di browser"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" /></svg></button>
-                        <button type="button" class="yt-btn" id="yt-close-btn" title="Tutup video" aria-label="Tutup video"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+                        <button type="button" class="yt-btn yt-list-only" id="yt-prev-btn" title="Video sebelumnya" aria-label="Video sebelumnya"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.5v9M12.5 3.5v9L6 8z" /></svg></button>
+                        <button type="button" class="yt-btn main" id="yt-play-btn" title="Jeda" aria-label="Jeda"><svg viewBox="0 0 16 16" class="i-pause" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" /></svg><svg viewBox="0 0 16 16" class="i-play" aria-hidden="true"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
+                        <button type="button" class="yt-btn yt-list-only" id="yt-next-btn" title="Video berikutnya" aria-label="Video berikutnya"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3.5v9M3.5 3.5v9L10 8z" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-mute-btn" title="Bisukan" aria-label="Bisukan"><svg viewBox="0 0 16 16" class="i-sound" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5" /></svg><svg viewBox="0 0 16 16" class="i-muted" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M10.8 6.2l3.4 3.6M14.2 6.2l-3.4 3.6" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-big-btn" title="Perbesar (mode bioskop)" aria-label="Perbesar (mode bioskop)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-open-btn" title="Buka di browser" aria-label="Buka di browser"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-close-btn" title="Tutup video" aria-label="Tutup video"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
                       </div>
                     </div>
                   </div>
@@ -346,19 +352,25 @@
                 </div>
               </div>
               <div class="page section sec-chat" data-page="chat" aria-label="Tanya Zeno">
-                <div class="page chat-page" aria-label="Chat dengan Zeno">
-                  <div class="chat-last" id="chat-last"></div>
-                  <div class="chat-files" id="chat-files" hidden></div>
+                <!-- Mata Zeno besar ada di kiri kartu (#buddy-big); data-state dipakai untuk gerak & warna (sections/chat.js) -->
+                <div class="zc" id="zc" data-state="idle">
+                  <!-- Satu baris status: jawaban terakhir, sedang berpikir, galat, atau petunjuk atur AI -->
+                  <div class="chat-last" id="chat-last" role="status"></div>
+                  <!-- Saran cepat, atau file yang menunggu dikirim -->
+                  <div class="zc-row">
+                    <div class="chat-files" id="chat-files" hidden></div>
+                    <div class="zc-chips" id="zc-chips"></div>
+                  </div>
                   <form class="chat-bar" id="chat-form" autocomplete="off">
                     <button type="button" class="chat-icon" id="chat-attach" title="Lampirkan file (gambar, PDF, teks)" aria-label="Lampirkan file">
-                      <svg viewBox="0 0 16 16"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L3.6 7.4a4.2 4.2 0 0 0 6 6l4.2-4.2" /></svg>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L3.6 7.4a4.2 4.2 0 0 0 6 6l4.2-4.2" /></svg>
                     </button>
                     <input id="chat-input" placeholder="Tanya Zeno…" spellcheck="false" aria-label="Pesan untuk Zeno" />
-                    <button type="button" class="chat-icon" id="chat-mic" title="Bicara (perintah suara)" aria-label="Bicara">
-                      <svg viewBox="0 0 16 16"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /></svg>
+                    <button type="button" class="chat-icon" id="chat-mic" title="Bicara (dikte)" aria-label="Bicara">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /></svg>
                     </button>
                     <button type="submit" class="chat-send" id="chat-send" title="Kirim" aria-label="Kirim">
-                      <svg viewBox="0 0 16 16"><path d="M8 13V3M3.8 7.2 8 3l4.2 4.2" /></svg>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.8 7.2 8 3l4.2 4.2" /></svg>
                     </button>
                   </form>
                   <input type="file" id="chat-file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.py,.java,.go,.rs,.php,.rb,.c,.cpp,.cs,.html,.css,.xml,.yml,.yaml,.sql,.log,.ini,.env" />
@@ -532,9 +544,12 @@
               </div>
             </section>
             <section class="pane scroll section-pane" data-pane="media" aria-label="Lirik, ringkasan musik & video">
-              <section class="pane lyrics-pane" aria-label="Lirik & ringkasan musik">
-                <!-- Lirik: latar dari warna sampul, baris aktif terisi seperti karaoke -->
-                <div class="lyrics-view" id="lyrics-view">
+              <!-- Isi detail mengikuti segmen Musik / Video di kartu atas -->
+              <div class="mx-pane" id="mx-pane-music">
+                <!-- Lagu diputar tapi liriknya tidak ada / instrumental / gagal dimuat (diisi renderLyrics) -->
+                <p class="mx-lyrics-note" id="music-note" role="status"></p>
+                <!-- Lirik: latar dari warna sampul, baris aktif terisi seperti karaoke; klik baris = lompat -->
+                <div class="lyrics-view" id="lyrics-view" hidden>
                   <div class="lyrics-head">
                     <span class="lyrics-kicker" id="lyrics-kicker">Lirik</span>
                     <span class="lyrics-time" id="lyrics-time"></span>
@@ -542,38 +557,40 @@
                   <div class="lyrics-progress" aria-hidden="true"><i id="lyrics-progress"></i></div>
                   <ol class="lyrics-lines" id="lyrics-lines"></ol>
                 </div>
-                <!-- Tanpa lirik: ringkasan dengar musik hari ini -->
-                <div class="music-report" id="music-report" hidden>
-                  <div class="focus-stats">
-                    <div><b id="music-listen">0</b><span>menit dengar hari ini</span></div>
-                    <div><b id="music-count">0</b><span>lagu diputar</span></div>
+                <!-- Ringkasan dengar musik (selalu ada, di bawah lirik bila lirik tampil) -->
+                <div class="music-report" id="music-report">
+                  <div class="mx-stats">
+                    <div class="mx-stat"><b id="music-listen">0</b><span>menit dengar hari ini</span></div>
+                    <div class="mx-stat"><b id="music-count">0</b><span>lagu diputar</span></div>
                   </div>
-                  <div class="block" id="music-top-block">
-                    <div class="pane-head"><span class="page-kicker">Paling sering hari ini</span><span class="page-kicker" id="music-note"></span></div>
+                  <div class="mx-block" id="music-top-block">
+                    <div class="mx-head"><span>Paling sering hari ini</span></div>
                     <ol class="music-top" id="music-top"></ol>
                   </div>
-                  <div class="block">
-                    <div class="pane-head"><span class="page-kicker">7 hari terakhir</span><span class="page-kicker" id="music-week-total"></span></div>
-                    <div class="week-chart" id="music-week"></div>
+                  <div class="mx-block">
+                    <div class="mx-head"><span>7 hari terakhir</span><span id="music-week-total"></span></div>
+                    <div class="week-chart mx-week" id="music-week"></div>
                   </div>
                 </div>
-              </section>
-              <section class="pane scroll" aria-label="Video YouTube">
-                <!-- Tempel / seret link YouTube untuk memutar videonya di sini -->
+              </div>
+              <div class="mx-pane" id="mx-pane-video" hidden>
+                <!-- Tempel / seret link YouTube untuk memutar videonya di kartu atas -->
                 <form class="yt-form" id="yt-form" autocomplete="off">
                   <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="2.5" /><path d="M6.8 6v4l3.4-2z" /></svg>
-                  <input id="yt-url" placeholder="Tempel link YouTube untuk diputar di sini…" spellcheck="false" />
+                  <input id="yt-url" placeholder="Tempel link YouTube untuk diputar di sini…" spellcheck="false" aria-label="Link YouTube" />
                   <button type="button" class="yt-clip" id="yt-clip" hidden></button>
                 </form>
                 <!-- Playlist: semua video (judul dari oEmbed), yang diputar disorot; klik = lompat ke video itu -->
-                <div class="yt-queue-block" id="yt-queue-block" hidden>
-                  <div class="pane-head"><span class="page-kicker" id="yt-queue-kicker">Daftar putar</span></div>
+                <div class="mx-block yt-queue-block" id="yt-queue-block" hidden>
+                  <div class="mx-head"><span id="yt-queue-kicker">Daftar putar</span></div>
                   <ol class="yt-queue" id="yt-queue"></ol>
                 </div>
-                <div class="pane-head"><span class="page-kicker">Terakhir ditonton</span><button type="button" class="link" id="yt-history-clear" hidden>Hapus</button></div>
-                <div class="yt-history" id="yt-history"></div>
-                <p class="wall-hint yt-hint">Seret link YouTube dari browser ke island, atau salin link-nya lalu buka section ini. Tombol perbesar membuka video di jendela mengambang yang bisa diseret dan diubah ukurannya.</p>
-              </section>
+                <div class="mx-block">
+                  <div class="mx-head"><span>Terakhir ditonton</span><button type="button" class="mx-link" id="yt-history-clear" hidden>Hapus riwayat</button></div>
+                  <div class="yt-history" id="yt-history"></div>
+                </div>
+                <p class="mx-hint">Perbesar membuka video di jendela mengambang yang bisa diseret dan diubah ukurannya.</p>
+              </div>
             </section>
             <section class="pane scroll section-pane" data-pane="focus" aria-label="Fokus, minum & waktu layar">
   <div class="wd-block focus-tab" id="focus-tab" aria-label="Ringkasan fokus">
@@ -717,13 +734,19 @@
               </section>
             </section>
             <section class="pane scroll section-pane" data-pane="chat" aria-label="Percakapan">
-              <section class="pane chat-pane" aria-label="Percakapan">
-                <div class="pane-head">
-                  <span class="page-kicker" id="chat-head">Obrolan dengan Zeno</span>
-                  <button type="button" class="link" id="chat-new">Obrolan baru</button>
+              <div class="zc-pane">
+                <div class="zc-head">
+                  <span class="zc-title">Tanya Zeno</span>
+                  <!-- Nama penyedia AI (Claude, ChatGPT, Gemini) dari chatState.provider -->
+                  <span class="zc-provider" id="chat-head"></span>
+                  <button type="button" class="zc-new" id="chat-new" title="Mulai obrolan baru" hidden>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>Obrolan baru
+                  </button>
                 </div>
                 <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
-              </section>
+                <!-- File yang menunggu ikut pertanyaan berikutnya (pratinjau gambar bila ada) -->
+                <div class="zc-tray" id="zc-tray" hidden></div>
+              </div>
             </section>
             <section class="pane scroll section-pane" data-pane="inbox" aria-label="Notifikasi & klip">
               <section class="pane" aria-label="Notifikasi & klip">
