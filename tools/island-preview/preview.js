@@ -12,7 +12,7 @@
 //          --fixtures <file> (bawaan fixtures.json di folder ini, ditambah fixtures-<section>.json) ·
 //          --port <cdp> (bawaan 9452) · --log (cetak error konsol)
 
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -129,7 +129,23 @@ const STUB = `
     if (flag('log') || errors.length) console.log(errors.length ? 'error konsol:\n  ' + errors.join('\n  ') : 'tanpa error konsol');
     ws.close();
   } finally {
+    // Proses peluncur Edge keluar setelah menyalakan browser yang sebenarnya, jadi edge.kill() / taskkill /T
+    // tidak mengenainya. Minta browser menutup dirinya (Browser.close), lalu sapu sisa proses milik profil ini.
+    try {
+      const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+      const browser = new WebSocket(webSocketDebuggerUrl);
+      await new Promise((r, j) => {
+        browser.addEventListener('open', r);
+        browser.addEventListener('error', j);
+      });
+      browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+      await wait(600);
+    } catch {}
     edge.kill();
+    if (process.platform === 'win32') {
+      const name = path.basename(profile).replace(/'/g, '');
+      spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${name}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: 'ignore' });
+    }
     // Edge butuh sesaat untuk melepas folder profilnya; gagal dihapus tidak apa-apa (folder sementara).
     setTimeout(() => {
       try {
