@@ -4789,7 +4789,8 @@ function syncLyricLive() {
 }
 
 // Kapsul lirik melebar mengikuti panjang baris lirik (jendela 236–460 px; lebih panjang = elipsis).
-// Lebar jendela = kapsul + 12 (bayangan). Kapsul = garis 2 + kiri 4 + equalizer 20 + jarak 8 + teks + kanan 20.
+// Lebar jendela = kapsul + 12 (bayangan). Kapsul = garis 2 + kiri 15 + equalizer 20 + jarak 9 + teks + kanan 16
+// (+4 cadangan pembulatan huruf).
 const PILL_MIN = 236;
 const PILL_MAX = 460;
 let pillWidthSent = 0;
@@ -4804,13 +4805,18 @@ function lyricTextWidth(line) {
 }
 function syncPillWidth() {
   const live = shell.classList.contains('lyric-live') && tickKey === 'music' && pillLyric;
-  const need = live ? 2 + 4 + 20 + 8 + lyricTextWidth(pillLyric) + 20 + 12 : 0;
-  // Dibulatkan per 8 px supaya jendela tidak berubah untuk selisih kecil.
+  const need = live ? 2 + 15 + 20 + 9 + lyricTextWidth(pillLyric) + 16 + 4 + 12 : 0;
+  // Jendela dibulatkan per 8 px supaya tidak berubah untuk selisih kecil; baris pendek = jendela biasa,
+  // tetapi kapsulnya sendiri menyempit (min. 150 px) supaya ruang kiri & kanan tetap seimbang.
   const want = need > PILL_MIN ? Math.min(PILL_MAX, Math.ceil(need / 8) * 8) : 0;
-  if (want === pillWidthSent) return;
-  pillWidthSent = want;
-  window.kapsul.pillWidth?.(want);
-  if (want) shell.style.setProperty('--pill-w', `${want - 12}px`);
+  if (want !== pillWidthSent) {
+    pillWidthSent = want;
+    window.kapsul.pillWidth?.(want);
+  }
+  const shellWidth = live ? Math.max(150, (want || Math.ceil(need / 4) * 4) - 12) : 0;
+  // Ujung teks hanya memudar bila barisnya tetap tidak muat di lebar maksimum.
+  shell.classList.toggle('lyric-capped', Boolean(live) && need > PILL_MAX);
+  if (shellWidth) shell.style.setProperty('--pill-w', `${shellWidth}px`);
   else shell.style.removeProperty('--pill-w');
 }
 

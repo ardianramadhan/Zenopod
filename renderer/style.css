@@ -12804,9 +12804,20 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
   display: none !important;
 }
 
-/* Kapsul lirik melebar mengikuti baris lirik (--pill-w dari syncPillWidth di app.js). */
+/* Kapsul lirik melebar mengikuti baris lirik (--pill-w dari syncPillWidth di app.js).
+   Ruang kiri & kanan seimbang supaya equalizer dan teks tidak menempel ke tepi. */
 .shell.lyric-live:not(.open, .peeking) {
   width: var(--pill-w, 224px);
+}
+
+.shell.lyric-live .pill {
+  gap: 9px;
+  padding: 0 16px 0 15px;
+}
+
+.shell.lyric-live:not(.lyric-capped) .pill .pill-text {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .shell.lyric-live .pill-notes {
