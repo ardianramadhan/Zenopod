@@ -1,0 +1,11 @@
+{
+  "events": {
+    "kapsul:shelf": [
+      { "id": "s1", "name": "Proposal-kegiatan.pdf", "size": 1843200, "dir": false, "icon": null },
+      { "id": "s2", "name": "foto-tim-2026.jpg", "size": 3407872, "dir": false, "icon": null },
+      { "id": "s3", "name": "Bahan presentasi", "size": null, "dir": true, "icon": null },
+      { "id": "s4", "name": "anggaran_q1.xlsx", "size": 48230, "dir": false, "icon": null },
+      { "id": "s5", "name": "catatan-rapat.md", "size": 5120, "dir": false, "icon": null }
+    ]
+  }
+}

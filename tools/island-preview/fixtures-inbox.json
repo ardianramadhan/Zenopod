@@ -1,0 +1,19 @@
+{
+  "events": {
+    "kapsul:notifications": {
+      "access": "Allowed",
+      "items": [
+        { "id": 1, "app": "contoh.chat", "appName": "Chat", "title": "Rapat tim jam 14.00", "body": "Jangan lupa bawa laporan mingguan ya. Kita bahas juga rencana bulan depan dan pembagian tugas.", "time": 1798529430906, "icon": null },
+        { "id": 4, "app": "contoh.chat", "appName": "Chat", "title": "Rina", "body": "Filenya sudah aku kirim ke folder bersama.", "time": 1798528830906, "icon": null },
+        { "id": 2, "app": "contoh.mail", "appName": "Email", "title": "Pesanan dikirim", "body": "Paketmu sedang dalam perjalanan.", "time": 1798527390906, "icon": null },
+        { "id": 3, "app": "contoh.cal", "appName": "Kalender", "title": "Ulang tahun teman", "body": "Besok, sepanjang hari.", "time": 1798518870906, "icon": null }
+      ]
+    },
+    "kapsul:clips": [
+      { "id": "c1", "type": "text", "text": "Alamat rapat: Ruang Melati, lantai 3", "at": 1798529230906 },
+      { "id": "c2", "type": "text", "text": "npm run build\nnpm test", "at": 1798528630906 },
+      { "id": "c3", "type": "image", "text": "Gambar 1920×1080", "thumb": null, "at": 1798527630906 },
+      { "id": "c4", "type": "text", "text": "https://contoh.test/dokumen/rencana-kegiatan-2027", "at": 1798526630906 }
+    ]
+  }
+}

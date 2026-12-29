@@ -1,1 +1,611 @@
 /* Section inbox: gaya khusus (lihat renderer/DESIGN.md). */
+
+.sec-inbox,
+[data-pane="inbox"] {
+  --ib-surface: #151518;
+  --ib-surface-2: #1b1b1f;
+  --ib-line: rgba(255, 255, 255, 0.07);
+  --ib-muted: #a1a1aa;
+  --ib-accent: #3987e5;
+  --ib-accent-text: #7cb4f5;
+  --ib-ok: #34c759;
+  --ib-warn: #ffb340;
+  --ib-bad: #ff453a;
+}
+
+.sec-inbox svg,
+[data-pane="inbox"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sec-inbox button:focus-visible,
+[data-pane="inbox"] button:focus-visible {
+  outline: 2px solid var(--ib-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Kartu atas ---------- */
+
+.sec-inbox.page {
+  justify-content: stretch;
+  padding-right: 6px;
+}
+
+/* Jarak bawah: titik penanda section di pojok kanan bawah kartu tidak menimpa isi. */
+.ibx-hero {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 8px;
+}
+
+.ibx-latest {
+  position: relative;
+  min-width: 0;
+}
+
+.ibx-latest-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 34px 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--ib-line);
+  text-align: left;
+  transition: background-color 0.15s ease-out;
+}
+
+.ibx-latest-main:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.ibx-latest-main:disabled {
+  cursor: default;
+}
+
+.ibx-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #26262c;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ibx-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.ibx-glyph {
+  color: var(--ib-accent-text);
+  background: rgba(57, 135, 229, 0.12);
+}
+
+.ibx-glyph svg {
+  width: 17px;
+  height: 17px;
+}
+
+.warn .ibx-glyph {
+  color: var(--ib-warn);
+  background: rgba(255, 179, 64, 0.12);
+}
+
+.ibx-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ibx-latest-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ibx-latest-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--ib-muted);
+}
+
+.ibx-app {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.ibx-time {
+  flex: none;
+  font-size: 11px;
+  color: var(--ib-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ibx-latest-head .ibx-time::before {
+  content: "· ";
+}
+
+.ibx-latest-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 17px;
+}
+
+.ibx-latest-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 15.5px;
+  color: #c4c4cc;
+}
+
+.ibx-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--ib-muted);
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out;
+}
+
+.ibx-x:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ibx-x svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 1.6;
+}
+
+.ibx-latest-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+/* Jumlah notifikasi & klip */
+.ibx-side {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ibx-count {
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--ib-line);
+  color: var(--ib-muted);
+  text-align: left;
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.ibx-count:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.ibx-count svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ibx-count b {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.ibx-count span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.ibx-count.has svg {
+  color: var(--ib-accent-text);
+}
+
+.ibx-count:not(.has) b {
+  color: var(--ib-muted);
+}
+
+/* ---------- Detail ---------- */
+
+.ibx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  min-height: 30px;
+}
+
+.ibx-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--ib-surface);
+  box-shadow: inset 0 0 0 1px var(--ib-line);
+}
+
+.ibx-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ib-muted);
+  transition:
+    background-color 0.18s ease-out,
+    color 0.18s ease-out;
+}
+
+.ibx-seg button:hover {
+  color: var(--text);
+}
+
+.ibx-seg button[aria-selected="true"] {
+  background: #26262c;
+  color: var(--text);
+}
+
+.ibx-seg-n {
+  font-size: 11px;
+  color: var(--ib-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ibx-seg-n:empty {
+  display: none;
+}
+
+.ibx-link {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ib-muted);
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out;
+}
+
+.ibx-link:hover {
+  color: var(--text);
+  background: var(--ib-surface-2);
+}
+
+.ibx-link.small {
+  margin-left: auto;
+  height: 28px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.ibx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ibx-list:not([hidden]) {
+  animation: ibx-in 0.2s ease-out;
+}
+
+.ibx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 26px 22px;
+  border-radius: 16px;
+  background: var(--ib-surface);
+  box-shadow: inset 0 0 0 1px var(--ib-line);
+  text-align: center;
+}
+
+.ibx-empty b {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.ibx-empty span {
+  max-width: 400px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ib-muted);
+}
+
+/* Satu grup = satu aplikasi: kepala kecil, lalu kartu-kartunya dalam satu panel. */
+.ibx-group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ib-surface);
+  box-shadow: inset 0 0 0 1px var(--ib-line);
+}
+
+.ibx-ghead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px 0 12px;
+}
+
+.ibx-gicon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #26262c;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.ibx-gicon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.ibx-ghead b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 650;
+  color: #d4d4d8;
+}
+
+.ibx-gcount {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ib-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ibx-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+}
+
+.ibx-card + .ibx-card {
+  box-shadow: inset 0 1px 0 var(--ib-line);
+}
+
+.ibx-card .ibx-x {
+  margin-top: 6px;
+}
+
+.ibx-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px 10px 40px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background-color 0.15s ease-out;
+}
+
+.ibx-card-main:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ibx-card-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ibx-card-top b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ibx-card-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #c4c4cc;
+}
+
+/* Klip */
+.ibx-clip {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 14px;
+  background: var(--ib-surface);
+  box-shadow: inset 0 0 0 1px var(--ib-line);
+  transition: box-shadow 0.2s ease-out;
+}
+
+.ibx-list .ibx-clip + .ibx-clip {
+  margin-top: -4px;
+}
+
+.ibx-clip.copied {
+  box-shadow: inset 0 0 0 1px rgba(52, 199, 89, 0.55);
+}
+
+.ibx-clip .ibx-x {
+  margin-top: 6px;
+}
+
+.ibx-clip-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 0.15s ease-out;
+}
+
+.ibx-clip-main:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ibx-clip-thumb {
+  flex: none;
+  width: 56px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #26262c;
+}
+
+.ibx-clip-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ibx-clip-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+.ibx-clip.image .ibx-clip-body {
+  font-weight: 600;
+}
+
+.ibx-clip-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ib-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ibx-clip.copied .ibx-clip-meta > span:first-child {
+  color: var(--ib-ok);
+  font-weight: 600;
+}
+
+/* Petunjuk "Salin" muncul saat diarahkan / difokus */
+.ibx-clip-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ib-accent-text);
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+
+.ibx-clip-hint svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ibx-clip-main:hover .ibx-clip-hint,
+.ibx-clip-main:focus-visible .ibx-clip-hint {
+  opacity: 1;
+}
+
+@keyframes ibx-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ibx-list:not([hidden]) {
+    animation: none;
+  }
+
+  .ibx-latest-main,
+  .ibx-count,
+  .ibx-seg button,
+  .ibx-clip,
+  .ibx-clip-hint {
+    transition: none;
+  }
+}
