@@ -1957,7 +1957,7 @@ function goToPage(index, { sound = true } = {}) {
     // tanpa penyimpanan
   }
   placeTracks();
-  $('media').classList.toggle('on-music', PAGES[next].id === 'music');
+  $('media').classList.toggle('on-music', PAGES[next].id === 'media');
   for (const button of $('nav').querySelectorAll('[data-section]')) {
     const page = PAGES[sectionIndex(button.dataset.section)];
     button.setAttribute('aria-selected', String(page.id === PAGES[next].id));
