@@ -1,0 +1,178 @@
+{
+  "events": {
+    "kapsul:stats": {
+      "today": {
+        "claudeMs": 0,
+        "focus": 2,
+        "focusMs": 2700000,
+        "todos": 0,
+        "reminders": 0,
+        "water": 3,
+        "eyes": 0,
+        "apps": 0,
+        "voice": 0,
+        "feeds": 0,
+        "habits": 1,
+        "screen": {
+          "Browser": 5400000,
+          "Editor": 3100000,
+          "Musik": 1200000
+        },
+        "top": null,
+        "waterMl": 750
+      },
+      "pet": {
+        "hunger": 68.08800694444444,
+        "xp": 0,
+        "level": 1,
+        "updatedAt": 1798528750378,
+        "needed": 100
+      },
+      "week": [
+        {
+          "key": "2026-12-23",
+          "focus": 2,
+          "focusMs": 3000000,
+          "listenMs": 0,
+          "waterMl": 1500
+        },
+        {
+          "key": "2026-12-24",
+          "focus": 3,
+          "focusMs": 4500000,
+          "listenMs": 0,
+          "waterMl": 2000
+        },
+        {
+          "key": "2026-12-25",
+          "focus": 1,
+          "focusMs": 1500000,
+          "listenMs": 0,
+          "waterMl": 1250
+        },
+        {
+          "key": "2026-12-26",
+          "focus": 0,
+          "focusMs": 0,
+          "listenMs": 0,
+          "waterMl": 1750
+        },
+        {
+          "key": "2026-12-27",
+          "focus": 4,
+          "focusMs": 6000000,
+          "listenMs": 0,
+          "waterMl": 2250
+        },
+        {
+          "key": "2026-12-28",
+          "focus": 2,
+          "focusMs": 3600000,
+          "listenMs": 0,
+          "waterMl": 1500
+        },
+        {
+          "key": "2026-12-29",
+          "focus": 2,
+          "focusMs": 2700000,
+          "listenMs": 0,
+          "waterMl": 750
+        }
+      ],
+      "music": {
+        "listenMs": 0,
+        "count": 0,
+        "songs": []
+      }
+    },
+    "kapsul:habits": [
+      {
+        "id": "h1",
+        "name": "Jalan kaki 20 menit",
+        "emoji": "",
+        "scheduled": true,
+        "done": true,
+        "streak": 4
+      },
+      {
+        "id": "h2",
+        "name": "Membaca 10 halaman",
+        "emoji": "",
+        "scheduled": true,
+        "done": false,
+        "streak": 0
+      },
+      {
+        "id": "h3",
+        "name": "Peregangan sore",
+        "emoji": "",
+        "scheduled": true,
+        "done": false,
+        "streak": 2
+      },
+      {
+        "id": "h4",
+        "name": "Olahraga ringan",
+        "emoji": "",
+        "scheduled": false,
+        "done": false,
+        "streak": 0
+      }
+    ],
+    "kapsul:screen": {
+      "today": {
+        "totalMs": 10900000,
+        "apps": [
+          {
+            "name": "Browser",
+            "ms": 5400000
+          },
+          {
+            "name": "Editor",
+            "ms": 3100000
+          },
+          {
+            "name": "Musik",
+            "ms": 1200000
+          },
+          {
+            "name": "Terminal",
+            "ms": 700000
+          }
+        ],
+        "count": 3
+      },
+      "week": [
+        {
+          "key": "2026-12-23",
+          "ms": 22320000
+        },
+        {
+          "key": "2026-12-24",
+          "ms": 25560000
+        },
+        {
+          "key": "2026-12-25",
+          "ms": 19440000
+        },
+        {
+          "key": "2026-12-26",
+          "ms": 10800000
+        },
+        {
+          "key": "2026-12-27",
+          "ms": 24480000
+        },
+        {
+          "key": "2026-12-28",
+          "ms": 27000000
+        },
+        {
+          "key": "2026-12-29",
+          "ms": 9700000
+        }
+      ],
+      "lastWeek": null
+    }
+  }
+}

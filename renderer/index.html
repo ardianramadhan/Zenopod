@@ -247,67 +247,64 @@
                 </div>
               </div>
               <div class="page section sec-focus" data-page="focus" aria-label="Fokus & minum">
-                <div class="page focus-page" aria-label="Fokus">
-                  <div class="focus-island idle" id="focus-island">
-                    <!-- Angka besar seperti jam + garis progres tipis yang terisi selama sesi berjalan -->
-                    <div class="focus-clock">
-                      <b id="focus-sum-time"></b>
-                      <i class="focus-line" aria-hidden="true"><span id="focus-line-bar"></span></i>
-                    </div>
-                    <div class="focus-island-info">
-                      <div class="focus-top-title"><span class="live-dot" aria-hidden="true"></span><span id="focus-sum-title"></span></div>
-                      <div class="focus-island-sub" id="focus-sum-sub"></div>
-                      <div class="action-row" id="focus-card-actions"></div>
-                    </div>
-                    <!-- Kanan: cincin menit fokus hari ini vs target + segmen sesi dalam satu siklus -->
-                    <div class="focus-stats" aria-label="Progres fokus hari ini">
-                      <svg class="fs-ring" viewBox="0 0 44 44" aria-hidden="true">
-                        <circle class="fs-track" cx="22" cy="22" r="18" />
-                        <circle class="fs-bar" id="fs-bar" cx="22" cy="22" r="18" pathLength="100" />
+                <!-- Kiri Pomodoro (cincin tipis + hitung mundur besar), kanan Minum (gelas terisi). Isi dari sections/focus.js. -->
+                <div class="fx-hero">
+                  <div class="fx-focus idle" id="focus-island">
+                    <div class="fx-dial">
+                      <svg class="fx-ring" viewBox="0 0 80 80" aria-hidden="true">
+                        <circle class="fx-ring-track" cx="40" cy="40" r="37" />
+                        <circle class="fx-ring-bar" id="fx-ring-bar" cx="40" cy="40" r="37" pathLength="100" />
                       </svg>
-                      <b class="fs-pct"><span id="fs-pct">0</span><small>mnt</small></b>
-                      <div class="fs-text"><b id="fs-min">0</b><span id="fs-goal">/ 100 mnt</span></div>
-                      <div class="fs-cycle" id="fs-cycle"></div>
-                      <span class="fs-label" id="fs-label"></span>
+                      <button type="button" class="fx-main" id="fx-main"></button>
+                    </div>
+                    <div class="fx-info">
+                      <div class="fx-label"><b id="focus-sum-title"></b><span id="focus-sum-sub"></span></div>
+                      <b class="fx-time" id="focus-sum-time"></b>
+                      <div class="fx-row" id="focus-card-actions"></div>
                     </div>
                   </div>
-                </div>
-                <div class="page water-page" aria-label="Minum air">
-                  <div class="wt-main">
-                    <div class="wt-big"><b id="wt-now">0</b><span id="wt-goal">/ 2 L</span><button type="button" class="wt-bell" id="wt-remind" role="switch" aria-checked="true" title="Pengingat minum" aria-label="Pengingat minum"><svg viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3z" /><path d="M6.5 14h3" /></svg></button></div>
-                    <div class="wt-sub" id="wt-sub"></div>
-                    <i class="wt-bar"><span id="wt-fill"></span></i>
-                  </div>
-                  <!-- Air ada di layar Zeno; kolom kanan = tombol catat minum -->
-                  <div class="wt-actions">
-                    <button type="button" class="wt-drink" id="wt-drink"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.3c2.1 2.7 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.9-4.5 4-7.2z" /></svg><span id="wt-drink-text">Minum</span></button>
-                    <button type="button" class="wt-gear" id="wt-settings" title="Atur minum" aria-label="Atur minum"><svg viewBox="0 0 16 16"><path d="M2.5 5h7M12 5h1.5M2.5 11h2M7 11h6.5" /><circle cx="10.5" cy="5" r="1.5" /><circle cx="5.5" cy="11" r="1.5" /></svg></button>
+                  <i class="fx-sep" aria-hidden="true"></i>
+                  <div class="fx-water" id="fx-water">
+                    <svg class="fx-glass" viewBox="0 0 40 64" aria-hidden="true">
+                      <defs>
+                        <clipPath id="fx-glass-clip"><path d="M5 3h30l-3.5 55.2a3 3 0 0 1-3 2.8H11.5a3 3 0 0 1-3-2.8z" /></clipPath>
+                        <linearGradient id="fx-water-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63c7d6" /><stop offset="1" stop-color="#2d6bc4" /></linearGradient>
+                      </defs>
+                      <g clip-path="url(#fx-glass-clip)">
+                        <path class="fx-water-fill" id="fx-water-fill" d="M0 0q5-2 10 0t10 0 10 0 10 0V64H0z" fill="url(#fx-water-grad)" />
+                      </g>
+                      <path class="fx-glass-ticks" d="M31.2 17.5h-3M30.3 32h-3M29.4 46.5h-3" />
+                      <path class="fx-glass-line" d="M5 3h30l-3.5 55.2a3 3 0 0 1-3 2.8H11.5a3 3 0 0 1-3-2.8z" />
+                    </svg>
+                    <div class="fx-water-info">
+                      <div class="fx-label">
+                        <b>Minum</b><span id="wt-sub"></span>
+                        <button type="button" class="fx-bell" id="wt-remind" role="switch" aria-checked="true" title="Pengingat minum" aria-label="Pengingat minum"><svg viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3z" /><path d="M6.5 14h3" /><path class="slash" d="M2.5 2.5l11 11" /></svg></button>
+                      </div>
+                      <div class="fx-water-num"><b id="wt-now">0</b><span id="wt-goal">/ 2 L</span></div>
+                      <button type="button" class="fx-drink" id="wt-drink"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.3c2.1 2.7 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.9-4.5 4-7.2z" /></svg><span id="wt-drink-text">250 ml</span></button>
+                    </div>
                   </div>
                 </div>
               </div>
               <div class="page section sec-agenda" data-page="agenda" aria-label="Agenda">
-                <div class="page time-page" aria-label="Tugas & jadwal">
-                  <!-- Tiga kolom: ringkasan & tombol · daftar tugas · tanggal + kalender minggu ini -->
-                  <div class="ti-stats">
-                    <div class="ti-big">
-                      <b id="ti-done">0</b><span id="ti-total">/0</span>
-                      <svg class="ti-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="7.5" /><circle class="bar" id="ti-ring-bar" cx="10" cy="10" r="7.5" pathLength="100" /></svg>
+                <!-- Hari ini sekilas, grid tetap: tugas · minggu ini · sholat berikutnya. Isi dari sections/agenda.js. -->
+                <div class="ag-hero">
+                  <div class="ag-tasks">
+                    <div class="ag-tasks-head">
+                      <b class="ag-count"><span id="ag-done">0</span><small id="ag-total">/0</small></b>
+                      <span class="ag-cap" id="ag-cap">tugas selesai</span>
+                      <span class="ag-more" id="ag-more" hidden></span>
+                      <button type="button" class="ag-add" id="ag-add" title="Tambah tugas" aria-label="Tambah tugas"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5v7M2.5 6h7" /></svg></button>
                     </div>
-                    <span class="ti-caption">Tugas selesai hari ini</span>
-                    <div class="ti-actions">
-                      <button type="button" class="ti-chip" id="time-add-todo" title="Tambah tugas"><svg viewBox="0 0 12 12"><path d="M6 2.5v7M2.5 6h7" /></svg>Tambah</button>
-                      <button type="button" class="ti-chip" id="ti-edit" title="Semua tugas"><svg viewBox="0 0 12 12"><path d="M2.5 3.5h7M2.5 6h7M2.5 8.5h4.5" /></svg>Semua</button>
-                    </div>
+                    <i class="ag-progress" aria-hidden="true"><span id="ag-progress"></span></i>
+                    <ul class="ag-next" id="ag-next" aria-label="Tugas berikutnya"></ul>
                   </div>
-                  <ul class="ti-list" id="ti-list" aria-label="Tugas"></ul>
-                  <div class="ti-cal">
-                    <div class="ti-cal-head"><button type="button" class="ti-date" id="ti-date"></button><b class="ti-time" id="ti-time"></b></div>
-                    <div class="ti-week" id="ti-week" aria-label="Minggu ini"></div>
+                  <div class="ag-week">
+                    <div class="ag-week-head"><button type="button" class="ag-date" id="ag-date"></button><b class="ag-time" id="ag-time"></b></div>
+                    <div class="ag-days" id="ag-days" role="group" aria-label="Minggu ini"></div>
                   </div>
-                  <!-- Elemen jam lama (dipakai pembaruan per detik) -->
-                  <span class="clock-time" id="clock-time" hidden></span>
-                  <span id="clock-date" hidden></span><span id="clock-hijri" hidden></span>
-                  <button type="button" id="time-next" hidden></button>
+                  <button type="button" class="ag-prayer" id="ag-prayer"></button>
                 </div>
               </div>
               <div class="page section sec-shelf" data-page="shelf" aria-label="Kantong file">
@@ -575,96 +572,147 @@
                 <p class="wall-hint yt-hint">Seret link YouTube dari browser ke island, atau salin link-nya lalu buka section ini. Tombol perbesar membuka video di jendela mengambang yang bisa diseret dan diubah ukurannya.</p>
               </section>
             </section>
-            <section class="pane scroll section-pane" data-pane="focus" aria-label="Fokus, minum & waktu layar">
-  <div class="wd-block focus-tab" id="focus-tab" aria-label="Ringkasan fokus">
-                <!-- Ringkas: cincin menit fokus vs target + angka utama + satu kesimpulan -->
-                <div class="an-card an-kpi">
-                  <div class="rings-wrap small">
-                    <svg class="rings" id="focus-rings" viewBox="0 0 120 120" role="img"></svg>
-                    <div class="rings-center"><b id="rings-pct">0%</b></div>
+            <section class="pane scroll section-pane" data-pane="focus" aria-label="Fokus, minum, kebiasaan & waktu layar">
+              <!-- Segmen diklik (bukan digeser): satu topik per tampilan supaya tetap ringkas -->
+              <div class="fx-seg" role="tablist" aria-label="Isi detail fokus">
+                <button type="button" role="tab" id="fx-tab-focus" data-fx-tab="focus" aria-controls="fx-panel-focus" aria-selected="true">Fokus</button>
+                <button type="button" role="tab" id="fx-tab-water" data-fx-tab="water" aria-controls="fx-panel-water" aria-selected="false">Minum</button>
+                <button type="button" role="tab" id="fx-tab-habits" data-fx-tab="habits" aria-controls="fx-panel-habits" aria-selected="false">Kebiasaan</button>
+                <button type="button" role="tab" id="fx-tab-screen" data-fx-tab="screen" aria-controls="fx-panel-screen" aria-selected="false">Waktu layar</button>
+              </div>
+
+              <div class="fx-panel" id="fx-panel-focus" data-fx-panel="focus" role="tabpanel" aria-labelledby="fx-tab-focus">
+                <div class="fx-kpis">
+                  <div class="fx-kpi">
+                    <b><span id="fx-k-min">0</span><small id="fx-k-goal">/ 100 mnt</small></b>
+                    <span>menit fokus hari ini</span>
+                    <i class="fx-meter" aria-hidden="true"><span id="fx-k-meter"></span></i>
                   </div>
-                  <div class="kpi-grid">
-                    <div><b id="kpi-min">0</b><span>menit hari ini</span></div>
-                    <div><b id="kpi-sessions">0</b><span>sesi hari ini</span></div>
-                    <div><b id="kpi-week">0</b><span>sesi 7 hari</span></div>
+                  <div class="fx-kpi"><b id="fx-k-sessions">0</b><span>sesi hari ini</span></div>
+                  <div class="fx-kpi"><b id="fx-k-week">0</b><span>menit 7 hari</span></div>
+                </div>
+                <div class="fx-card">
+                  <div class="fx-card-head"><b>Menit fokus, 7 hari</b><span id="fx-focus-avg"></span></div>
+                  <div class="fx-bars" id="fx-focus-bars"></div>
+                  <p class="fx-note" id="fx-focus-note"></p>
+                </div>
+                <div class="fx-card">
+                  <div class="fx-card-head"><b>Siklus Pomodoro</b><span id="fx-cycle-text"></span></div>
+                  <div class="fx-cycle" id="fx-cycle" aria-hidden="true"></div>
+                  <div class="fx-card-foot">
+                    <p class="fx-note" id="fx-cycle-note"></p>
+                    <button type="button" class="fx-link" id="fx-focus-settings">Ubah durasi</button>
                   </div>
-                  <p class="kpi-note" id="focus-insight"></p>
-                </div>
-                <div class="an-card">
-                  <div class="an-head"><span class="page-kicker">Menit fokus · 7 hari</span><span class="an-total" id="focus-week-total"></span></div>
-                  <div class="an-bars" id="focus-bars"></div>
-                </div>
-                <div class="cycle-card slim">
-                  <div class="pane-head"><span class="page-kicker">Siklus Pomodoro</span><span class="page-kicker" id="focus-cycle-text"></span></div>
-                  <div class="focus-dots big" id="focus-dots" aria-hidden="true"></div>
-                  <div class="focus-sub" id="focus-sub" hidden></div>
-                </div>
-                <div class="block" id="timer-block" hidden>
-                  <div class="pane-head"><span class="page-kicker">Timer berjalan <span class="count" id="timer-count" hidden></span></span></div>
-                  <div class="timer-list" id="timer-list"></div>
                 </div>
               </div>
-  <div class="wd-block" aria-label="Minum 7 hari & pengaturan">
-                <div class="an-card">
-                  <div class="an-head"><span class="page-kicker">Minum · 7 hari</span><span class="an-total" id="water-week-total"></span></div>
-                  <div class="an-bars" id="water-bars"></div>
+
+              <div class="fx-panel" id="fx-panel-water" data-fx-panel="water" role="tabpanel" aria-labelledby="fx-tab-water" hidden>
+                <div class="fx-kpis">
+                  <div class="fx-kpi water">
+                    <b><span id="fx-w-now">0</span><small id="fx-w-goal">/ 2 L</small></b>
+                    <span>minum hari ini</span>
+                    <i class="fx-meter" aria-hidden="true"><span id="fx-w-meter"></span></i>
+                  </div>
+                  <div class="fx-kpi"><b id="fx-w-count">0</b><span>kali minum</span></div>
+                  <div class="fx-kpi"><b id="fx-w-avg">0</b><span>rata-rata L/hari</span></div>
                 </div>
-                <div class="an-card wt-settings">
+                <div class="fx-card">
+                  <div class="fx-card-head"><b>Minum, 7 hari</b><span id="fx-w-hit"></span></div>
+                  <div class="fx-bars water" id="fx-water-bars"></div>
+                </div>
+                <div class="fx-card fx-settings">
                   <label><span>Sekali minum</span><select id="wt-ml"><option value="150">150 ml</option><option value="200">200 ml</option><option value="250">250 ml</option><option value="330">330 ml</option><option value="500">500 ml</option><option value="600">600 ml</option><option value="750">750 ml</option><option value="1000">1 L</option></select></label>
                   <label><span>Target harian</span><select id="wt-target"><option value="1500">1,5 L</option><option value="2000">2 L</option><option value="2500">2,5 L</option><option value="3000">3 L</option><option value="3500">3,5 L</option></select></label>
-                  <label><span>Ingatkan</span><select id="wt-every"><option value="0">Mati</option><option value="30">Tiap 30 m</option><option value="45">Tiap 45 m</option><option value="60">Tiap 1 jam</option><option value="90">Tiap 1,5 jam</option><option value="120">Tiap 2 jam</option></select></label>
+                  <label><span>Ingatkan</span><select id="wt-every"><option value="0">Mati</option><option value="30">Tiap 30 mnt</option><option value="45">Tiap 45 mnt</option><option value="60">Tiap 1 jam</option><option value="90">Tiap 1,5 jam</option><option value="120">Tiap 2 jam</option></select></label>
+                </div>
+              </div>
+
+              <div class="fx-panel" id="fx-panel-habits" data-fx-panel="habits" role="tabpanel" aria-labelledby="fx-tab-habits" hidden>
+                <div class="fx-card">
+                  <div class="fx-card-head"><b id="habits-kicker">Kebiasaan hari ini</b><button type="button" class="fx-link" id="fx-habit-settings">Atur</button></div>
+                  <i class="fx-meter wide" aria-hidden="true"><span id="fx-habit-meter"></span></i>
+                  <ul class="fx-habits" id="habit-chips" aria-label="Kebiasaan"></ul>
+                </div>
+              </div>
+
+              <div class="fx-panel" id="fx-panel-screen" data-fx-panel="screen" role="tabpanel" aria-labelledby="fx-tab-screen" hidden>
+                <div class="fx-card">
+                  <div class="fx-card-head"><b>Waktu layar hari ini</b><span class="fx-strong" id="fx-s-total"></span></div>
+                  <ul class="fx-apps" id="fx-s-apps" aria-label="Aplikasi terlama hari ini"></ul>
+                </div>
+                <div class="fx-card">
+                  <div class="fx-card-head"><b>Waktu layar, 7 hari</b><span id="fx-s-avg"></span></div>
+                  <div class="fx-bars" id="fx-s-bars"></div>
+                </div>
+                <div class="fx-card" id="fx-s-weekly" hidden>
+                  <div class="fx-card-head"><b>Minggu lalu</b><span id="fx-s-range"></span></div>
+                  <div class="fx-trio" id="fx-s-trio"></div>
+                  <p class="fx-note" id="fx-s-change"></p>
                 </div>
               </div>
             </section>
-            <section class="pane scroll section-pane" data-pane="agenda" aria-label="Jadwal & tugas">
-              <section class="pane scroll" aria-label="Jadwal & tugas">
-                <!-- Jadwal sholat hari ini (lokasi dari kota cuaca), sholat berikutnya disorot -->
-                <div class="block prayer-block" id="prayer-block" hidden>
-                  <div class="prayer-head"><b>Jadwal sholat</b><span id="prayer-city"></span></div>
-                  <div class="prayer-row" id="prayer-row"></div>
+            <section class="pane scroll section-pane" data-pane="agenda" aria-label="Jadwal, tugas & kalender">
+              <!-- Segmen diklik (bukan digeser): Hari ini · Tugas · Kalender -->
+              <div class="ag-seg" role="tablist" aria-label="Isi detail agenda">
+                <button type="button" role="tab" id="ag-tab-today" data-ag-tab="today" aria-controls="ag-panel-today" aria-selected="true">Hari ini</button>
+                <button type="button" role="tab" id="ag-tab-tasks" data-ag-tab="tasks" aria-controls="ag-panel-tasks" aria-selected="false">Tugas<span class="ag-seg-count" id="ag-seg-count" hidden></span></button>
+                <button type="button" role="tab" id="ag-tab-calendar" data-ag-tab="calendar" aria-controls="ag-panel-calendar" aria-selected="false">Kalender</button>
+              </div>
+
+              <div class="ag-panel" id="ag-panel-today" data-ag-panel="today" role="tabpanel" aria-labelledby="ag-tab-today">
+                <!-- Jadwal sholat hari ini (lokasi dari kota cuaca): 5 waktu + terbit, berikutnya disorot -->
+                <div class="ag-card ag-prayer-card" id="prayer-block">
+                  <div class="ag-card-head"><b>Jadwal sholat</b><span id="prayer-city"></span></div>
+                  <div class="ag-prayer-row" id="prayer-row"></div>
                 </div>
-                <!-- Kalender bulanan: titik = acara (biru), tenggat tugas (kuning), pengingat (ungu) -->
-                <div class="block cal-block" id="cal-block">
-                  <div class="cal-head">
+                <div class="ag-card" id="agenda-card">
+                  <div class="ag-card-head">
+                    <b id="agenda-kicker">Acara hari ini &amp; besok</b>
+                    <button type="button" class="ag-join" id="agenda-join" hidden>Gabung</button>
+                  </div>
+                  <div class="block" id="agenda-block" hidden><ul class="ag-list" id="agenda-list"></ul></div>
+                  <div class="ag-empty" id="ag-cal-off" hidden>
+                    <p>Kalender belum tersambung, jadi acaramu belum tampil di sini.</p>
+                    <button type="button" class="ag-link" id="ag-cal-connect">Sambungkan kalender</button>
+                  </div>
+                </div>
+                <div class="ag-card" id="reminder-block">
+                  <div class="ag-card-head"><b>Pengingat</b><button type="button" class="ag-link" id="next-reminder">Atur</button></div>
+                  <ul class="ag-list" id="ag-reminders"></ul>
+                </div>
+                <div class="ag-card" id="ag-timers">
+                  <div class="ag-card-head"><b>Timer<span class="ag-badge" id="timer-count" hidden></span></b><span class="ag-hint">Mulai cepat</span></div>
+                  <div class="ag-chips" id="ag-timer-presets"></div>
+                  <div class="block" id="timer-block" hidden><div class="ag-timer-list" id="timer-list"></div></div>
+                </div>
+              </div>
+
+              <div class="ag-panel" id="ag-panel-tasks" data-ag-panel="tasks" role="tabpanel" aria-labelledby="ag-tab-tasks" hidden>
+                <div class="ag-card todos" id="todos">
+                  <form class="ag-todo-form" id="todo-form">
+                    <input id="todo-input" maxlength="200" placeholder="Tulis tugas, lalu Enter" autocomplete="off" aria-label="Tugas baru" />
+                    <button type="button" class="due-chip todo-due" id="todo-due"></button>
+                  </form>
+                  <div class="todo-list ag-todo-list" id="todo-list"></div>
+                  <div class="ag-card-foot"><button type="button" class="ag-link" id="todo-clear" hidden>Hapus yang selesai</button></div>
+                </div>
+              </div>
+
+              <div class="ag-panel" id="ag-panel-calendar" data-ag-panel="calendar" role="tabpanel" aria-labelledby="ag-tab-calendar" hidden>
+                <!-- Kalender: titik = acara (biru), tenggat tugas (kuning), pengingat (ungu). Klik tanggal = isinya. -->
+                <div class="ag-card cal-block" id="cal-block">
+                  <div class="ag-card-head">
                     <b id="cal-title"></b>
-                    <button type="button" class="link" id="cal-today">Hari ini</button>
-                    <button type="button" class="link" id="cal-mode" aria-pressed="false">Bulan</button>
-                    <button type="button" class="cal-nav" id="cal-prev" title="Bulan sebelumnya" aria-label="Bulan sebelumnya"><svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
-                    <button type="button" class="cal-nav" id="cal-next" title="Bulan berikutnya" aria-label="Bulan berikutnya"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
+                    <div class="ag-mini-seg" role="group" aria-label="Rentang kalender" id="ag-cal-range">
+                      <button type="button" data-range="week" aria-pressed="true">Minggu ini</button>
+                      <button type="button" data-range="month" aria-pressed="false">Bulan ini</button>
+                      <button type="button" data-range="next" aria-pressed="false">Bulan depan</button>
+                    </div>
                   </div>
                   <div class="cal-grid" id="cal-grid" role="grid"></div>
                   <ul class="cal-day" id="cal-day" aria-live="polite"></ul>
                 </div>
-                <div class="block" id="agenda-block" hidden>
-                  <div class="pane-head">
-                    <span class="page-kicker" id="agenda-kicker">Agenda</span>
-                    <button type="button" class="agenda-join" id="agenda-join" hidden>Gabung</button>
-                  </div>
-                  <ul class="agenda-list" id="agenda-list"></ul>
-                </div>
-                <div class="block" id="reminder-block" hidden>
-                  <div class="pane-head"><span class="page-kicker">Pengingat</span></div>
-                  <button type="button" class="next-reminder" id="next-reminder" title="Buka pengingat">
-                    <svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5.2" /><path d="M8 6.4V9l1.8 1.2M3 3.2 4.6 2M13 3.2 11.4 2" /></svg>
-                    <span id="next-reminder-text"></span>
-                  </button>
-                </div>
-                <div class="block" id="habits-block" hidden>
-                  <div class="pane-head"><span class="page-kicker" id="habits-kicker">Kebiasaan hari ini</span></div>
-                  <div class="habit-chips" id="habit-chips"></div>
-                </div>
-                <div class="block todos" id="todos">
-                  <div class="pane-head">
-                    <span class="page-kicker">Catatan & tugas</span>
-                    <button type="button" class="link" id="todo-clear" hidden>Hapus yang selesai</button>
-                  </div>
-                  <form class="todo-form" id="todo-form">
-                    <input id="todo-input" maxlength="200" placeholder="Tulis catatan atau tugas, lalu Enter…" autocomplete="off" />
-                    <button type="button" class="due-chip todo-due" id="todo-due"></button>
-                  </form>
-                  <div class="todo-list" id="todo-list"></div>
-                </div>
-              </section>
+              </div>
             </section>
             <section class="pane scroll section-pane" data-pane="shelf" aria-label="Isi kantong">
               <section class="pane scroll" aria-label="Isi kantong">
