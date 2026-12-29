@@ -555,6 +555,10 @@ fn bluetooth_event(app: &AppHandle, event: &str, device: &Value) {
             "title": name,
             "body": if connected { format!("{}{battery}", lines[random_index(lines.len())]) } else { "Sampai jumpa lagi!".into() },
             "icon": bluetooth_icon(kind, connected),
+            // Untuk lencana bergerak di renderer (cincin baterai + ikon perangkat).
+            "device": kind,
+            "battery": device["battery"],
+            "connected": connected,
             "seconds": 5,
         }),
     );

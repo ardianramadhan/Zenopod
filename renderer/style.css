@@ -12804,45 +12804,66 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
   display: none !important;
 }
 
+/* Kapsul lirik melebar mengikuti baris lirik (--pill-w dari syncPillWidth di app.js). */
+.shell.lyric-live:not(.open, .peeking) {
+  width: var(--pill-w, 224px);
+}
+
 .shell.lyric-live .pill-notes {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-.pill-notes svg {
   width: 20px;
-  height: 20px;
-  overflow: visible;
-  fill: none;
-  stroke: #8cc2ff;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 3px rgba(57, 135, 229, 0.7));
+  height: 16px;
 }
 
-.pill-notes circle {
-  fill: #8cc2ff;
-  stroke: none;
+/* Batang membulat, tinggi dasar simetris; tiap batang berdenyut dengan tempo & fase sendiri. */
+.pill-notes i {
+  width: 2.2px;
+  height: 13px;
+  border-radius: 2px;
+  background: #f4f4f5;
+  scale: 1 var(--eq-base);
+  animation: eq-bar var(--eq-tempo) ease-in-out infinite alternate;
 }
 
-/* Dua nada naik-turun bergantian mengikuti ketukan pelan. */
-.pill-notes .n1 {
-  animation: note-bob 1.4s ease-in-out infinite;
+.pill-notes i:nth-child(1),
+.pill-notes i:nth-child(5) {
+  --eq-base: 0.35;
+  --eq-peak: 0.65;
+  --eq-tempo: 0.62s;
 }
 
-.pill-notes .n2 {
-  animation: note-bob 1.4s ease-in-out infinite;
-  animation-delay: -0.7s;
+.pill-notes i:nth-child(2),
+.pill-notes i:nth-child(4) {
+  --eq-base: 0.55;
+  --eq-peak: 0.95;
+  --eq-tempo: 0.5s;
 }
 
-@keyframes note-bob {
-  50% {
-    translate: 0 -2px;
-    opacity: 0.6;
+.pill-notes i:nth-child(3) {
+  --eq-base: 0.7;
+  --eq-peak: 1;
+  --eq-tempo: 0.44s;
+}
+
+.pill-notes i:nth-child(2) {
+  animation-delay: -0.2s;
+}
+
+.pill-notes i:nth-child(4) {
+  animation-delay: -0.35s;
+}
+
+.pill-notes i:nth-child(5) {
+  animation-delay: -0.3s;
+}
+
+@keyframes eq-bar {
+  to {
+    scale: 1 var(--eq-peak);
   }
 }
 
@@ -12873,8 +12894,7 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill-notes .n1,
-  .pill-notes .n2,
+  .pill-notes i,
   .shell.focus-live .pill-focus .pf-ring {
     animation: none;
   }
@@ -12990,4 +13010,402 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
   .pill-work .pw-core {
     animation: none;
   }
+}
+
+/* ---------- Retouch: tombol kartu peek, kartu izin Claude, OSD volume/kecerahan ----------
+   Tombol kotak membulat (bukan pil putih), aksi utama biru. Kartu izin: mata dalam bingkai kuning
+   (menunggu), detail alat bergaya kode. OSD: ikon dalam lingkaran biru, bar bergradasi biru. */
+.peek-btn {
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: #1b1b1f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: #e4e4e7;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    scale 0.15s var(--ease);
+}
+
+.peek-btn:hover {
+  background: #242429;
+  color: #fff;
+}
+
+.peek-btn:active {
+  scale: 0.97;
+}
+
+.peek-btn:focus-visible {
+  outline: 2px solid #7cb4f5;
+  outline-offset: 2px;
+}
+
+.peek-btn.primary {
+  background: #3987e5;
+  box-shadow: none;
+  color: #fff;
+}
+
+.peek-btn.primary:hover {
+  background: #4a94ec;
+}
+
+.peek-btn[data-action="deny"]:hover {
+  color: #ff8a80;
+}
+
+.peek[data-kind="permission"] {
+  gap: 12px;
+  padding: 0 14px 0 12px;
+}
+
+.peek[data-kind="permission"] .peek-slot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 179, 64, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 179, 64, 0.22);
+  overflow: hidden;
+}
+
+.peek[data-kind="permission"] .peek-slot .buddy {
+  scale: 0.72;
+  flex: none;
+}
+
+.peek[data-kind="permission"] .peek-main {
+  gap: 9px;
+}
+
+.peek[data-kind="permission"] .peek-app {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Titik kuning berdenyut: Claude sedang menunggu jawaban. */
+.peek[data-kind="permission"] .peek-app::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffb340;
+  box-shadow: 0 0 0 3px rgba(255, 179, 64, 0.16);
+  animation: perm-wait 1.6s ease-in-out infinite;
+}
+
+.peek[data-kind="permission"] .peek-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.peek[data-kind="permission"] .peek-body {
+  margin-top: 3px;
+  padding: 2px 7px;
+  align-self: flex-start;
+  max-width: 100%;
+  border-radius: 6px;
+  background: #151518;
+  font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+  font-size: 11px;
+  color: #a1a1aa;
+}
+
+@keyframes perm-wait {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.osd {
+  gap: 10px;
+  padding: 0 15px 0 7px;
+}
+
+.osd-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(57, 135, 229, 0.16);
+  transition: background 0.2s;
+}
+
+.osd-icon svg {
+  width: 15px;
+  height: 15px;
+  stroke: #cfe2fb;
+}
+
+.osd-icon .fill {
+  fill: #cfe2fb;
+}
+
+.osd-bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: visible;
+}
+
+.osd-bar i {
+  background: linear-gradient(90deg, #2d6dc2, #3987e5 55%, #7cb4f5);
+  box-shadow: 0 0 8px rgba(57, 135, 229, 0.45);
+}
+
+.osd-value {
+  min-width: 36px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #f4f4f5;
+}
+
+.osd-value small {
+  margin-left: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.osd.muted .osd-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.osd.muted .osd-icon svg {
+  stroke: #a1a1aa;
+}
+
+.osd.muted .osd-icon .fill {
+  fill: #a1a1aa;
+}
+
+.osd.muted .osd-value {
+  color: #a1a1aa;
+}
+
+.osd.on-state .osd-icon {
+  background: rgba(52, 199, 89, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek[data-kind="permission"] .peek-app::before {
+    animation: none;
+  }
+  .peek-btn {
+    transition: none;
+  }
+}
+
+/* ---------- Kartu Bluetooth tersambung: lencana bergerak ----------
+   Cincin baterai terisi sampai persen baterai, ikon perangkat muncul memantul, dua gelombang sinyal
+   memancar, teks masuk bertahap. Terputus: lencana redup, ikon turun pelan, tanpa gelombang. */
+.peek-dev {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  --pd-color: #3987e5;
+}
+
+.peek-dev[hidden] {
+  display: none;
+}
+
+.peek-dev.low {
+  --pd-color: #ff453a;
+}
+
+.peek-dev::before,
+.peek-dev::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--pd-color);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pd-ring {
+  position: absolute;
+  inset: 0;
+  width: 36px;
+  height: 36px;
+  rotate: -90deg;
+  overflow: visible;
+}
+
+.pd-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.pd-track {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.pd-fill {
+  stroke: var(--pd-color);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: var(--pd-off, 100);
+  filter: drop-shadow(0 0 3px rgba(57, 135, 229, 0.5));
+}
+
+.pd-glyph {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(57, 135, 229, 0.16);
+  color: #cfe2fb;
+}
+
+.pd-glyph svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.peek-dev.off .pd-glyph {
+  background: rgba(255, 255, 255, 0.06);
+  color: #a1a1aa;
+}
+
+.peek-dev.off .pd-fill {
+  stroke: #52525b;
+  filter: none;
+}
+
+/* Tersambung */
+.peek-dev.play:not(.off) .pd-fill {
+  animation: pd-fill 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.peek-dev.play:not(.off) .pd-glyph {
+  animation: pd-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+}
+
+.peek-dev.play:not(.off)::before {
+  animation: pd-wave 1.1s ease-out 0.35s 2;
+}
+
+.peek-dev.play:not(.off)::after {
+  animation: pd-wave 1.1s ease-out 0.7s 2;
+}
+
+/* Terputus */
+.peek-dev.play.off .pd-glyph {
+  animation: pd-drop 0.5s ease-out both;
+}
+
+.peek-dev.play.off .pd-ring {
+  animation: pd-fade 0.5s ease-out both;
+}
+
+/* Teks masuk bertahap */
+.peek[data-kind="bluetooth"].play .peek-app {
+  animation: pd-text 0.3s ease-out 0.05s both;
+}
+
+.peek[data-kind="bluetooth"].play .peek-title {
+  animation: pd-text 0.3s ease-out 0.12s both;
+}
+
+.peek[data-kind="bluetooth"].play .peek-body {
+  animation: pd-text 0.3s ease-out 0.2s both;
+}
+
+@keyframes pd-fill {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes pd-pop {
+  from {
+    scale: 0.3;
+    rotate: -18deg;
+    opacity: 0;
+  }
+}
+
+@keyframes pd-wave {
+  from {
+    scale: 1;
+    opacity: 0.55;
+  }
+  to {
+    scale: 1.75;
+    opacity: 0;
+  }
+}
+
+@keyframes pd-drop {
+  from {
+    translate: 0 -3px;
+    color: #cfe2fb;
+    background: rgba(57, 135, 229, 0.16);
+  }
+}
+
+@keyframes pd-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes pd-text {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek-dev *,
+  .peek-dev::before,
+  .peek-dev::after,
+  .peek[data-kind="bluetooth"] .peek-text > * {
+    animation: none !important;
+  }
+}
+
+/* Persen baterai di kiri cincin */
+.peek[data-kind="bluetooth"] .peek-time {
+  order: 1;
+  padding-left: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.peek[data-kind="bluetooth"] .peek-dev {
+  order: 2;
+  margin-left: 8px;
+}
+
+.peek[data-kind="bluetooth"].play .peek-time {
+  animation: pd-text 0.3s ease-out 0.5s both;
 }

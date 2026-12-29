@@ -1,10 +1,9 @@
 // Section home (Beranda): kode tambahan (dimuat setelah app.js, lihat renderer/DESIGN.md).
-// Kartu atas: sapaan + jam, cuaca, chip baterai, volume/kecerahan/Bluetooth.
+// Kartu atas: sapaan + tanggal & jam, chip cuaca, kartu Sholat berikutnya & Perangkat tersambung (earbuds diutamakan).
 // Detail: cari, Cuaca, Audio, Layar & Wi-Fi, Bluetooth, Perangkat terhubung, Laptop, Jam dunia,
 // Aplikasi, Maskot, Wallpaper. Semua isi dari state app.js; app.js memanggil hmRender() saat state berubah.
 'use strict';
 
-const HM_DATE = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
 const HM_ICON_OPEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" /></svg>';
 const HM_ICON_EJECT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 3.5 9h9z" /><path d="M3.5 12.5h9" /></svg>';
 const HM_BOLT ='<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M5 0.5 1 7h2.6L2.8 11.5 7 5H4.4z" /></svg>';
@@ -29,7 +28,6 @@ function hmRender() {
 function hmDraw() {
   hmRenderNow();
   hmRenderChips();
-  hmRenderControls();
   hmRenderAudioOut();
   hmRenderBluetooth();
   hmRenderDevices();
@@ -41,75 +39,114 @@ function hmDraw() {
     $('home-wx').dataset.kind = weatherNow.kind ?? '';
     $('home-wx').dataset.day = String(weatherNow.isDay !== false);
   }
-  for (const input of document.querySelectorAll('[data-pane="home"] .hm-range, .sec-home .hm-range')) hmFill(input);
+  for (const input of document.querySelectorAll('[data-pane="home"] .hm-range')) hmFill(input);
   if (detail && inSection('home')) hmLoadWallpapers();
 }
 
 // ---------- Kartu atas ----------
 
+const HM_DATE = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
+
 function hmRenderNow() {
   const now = new Date();
   $('hm-now').textContent = `${HM_DATE.format(now)} · ${timeFormat.format(now)}`;
+  hmRenderPrayer(now);
 }
 
-// Baterai laptop & perangkat Bluetooth yang melapor baterai (maks. 2), plus pengingat makan maskot.
-function hmRenderChips() {
-  const box = $('hw-devs');
-  const chips = [];
+// Kartu Sholat berikutnya: nama, jam, sisa waktu, busur matahari (sunArc dari app.js).
+// Jadwal mati = ajakan menyalakannya di Pengaturan.
+function hmRenderPrayer(now) {
+  const card = $('hm-prayer');
+  const next = prayerNow?.enabled ? prayerNow.next : null;
+  card.classList.toggle('is-empty', !next);
+  if (!next) {
+    $('hm-pr-name').textContent = 'Belum aktif';
+    $('hm-pr-at').textContent = '';
+    $('hm-pr-in').textContent = 'Nyalakan di Pengaturan';
+    $('hm-pr-arc').innerHTML = '';
+    card.title = '';
+    card.setAttribute('aria-label', 'Nyalakan jadwal sholat');
+    return;
+  }
+  $('hm-pr-name').textContent = next.name;
+  $('hm-pr-at').textContent = timeFormat.format(next.at);
+  $('hm-pr-in').textContent = untilText(next.at);
+  $('hm-pr-arc').innerHTML = sunArc(prayerNow.times, now.getTime());
+  card.title = prayerNow.city ? `Jadwal ${prayerNow.city}` : '';
+  card.setAttribute('aria-label', `${next.name} ${timeFormat.format(next.at)}, ${untilText(next.at)}. Lihat jadwal sholat`);
+}
+
+$('hm-prayer').addEventListener('click', () => {
+  if (prayerNow?.enabled && prayerNow.next) goToSection('agenda');
+  else window.kapsul.openSettings('weather');
+});
+
+// Kartu Perangkat tersambung: maks. 2 baris. Urutan: earbuds/headset ber-baterai, perangkat Bluetooth lain
+// ber-baterai, laptop, lalu perangkat tersambung tanpa info baterai.
+function hmDeviceRows() {
+  const rows = [];
+  const bt = connectedDevices.bluetooth;
+  const withBat = bt.filter((d) => d.battery != null);
+  for (const d of [...withBat.filter((d) => d.kind === 'audio'), ...withBat.filter((d) => d.kind !== 'audio')]) {
+    const kind = d.kind === 'input' ? 'mouse' : d.kind;
+    rows.push({ name: d.name, icon: DEVICE_ICONS[kind] ?? DEVICE_ICONS.other, pct: d.battery, low: d.battery <= 20 });
+  }
   if (battery && hasBattery) {
     const pct = Math.round(battery.level * 100);
-    chips.push({ name: 'Laptop', icon: LAPTOP_ICON, pct, low: pct <= 20 && !battery.charging, charging: battery.charging });
+    rows.push({ name: 'Laptop', icon: LAPTOP_ICON, pct, low: pct <= 20 && !battery.charging, charging: battery.charging });
   }
-  for (const d of connectedDevices.bluetooth.filter((x) => x.battery != null).slice(0, 2)) {
+  for (const d of [...bt.filter((d) => d.battery == null), ...connectedDevices.usb]) {
     const kind = d.kind === 'input' ? 'mouse' : d.kind;
-    chips.push({ name: d.name, icon: DEVICE_ICONS[kind] ?? DEVICE_ICONS.other, pct: d.battery, low: d.battery <= 20 });
+    rows.push({ name: d.name, icon: DEVICE_ICONS[kind] ?? DEVICE_ICONS.other, pct: null });
   }
-  const els = chips.map((c) => {
-    const chip = hmEl('span', `hm-chip${c.low ? ' low' : ''}${c.charging ? ' charging' : ''}`);
-    chip.title = `${c.name}: ${c.pct}%${c.charging ? ', mengisi' : ''}`;
-    chip.innerHTML = c.icon;
-    chip.append(`${c.pct}%`);
-    if (c.charging) chip.insertAdjacentHTML('beforeend', HM_BOLT);
-    return chip;
-  });
+  return rows;
+}
+
+function hmRenderChips() {
+  const rows = hmDeviceRows();
+  const box = $('hm-dev-rows');
+  const card = $('hm-devcard');
+  card.classList.toggle('is-empty', !rows.length);
+  card.dataset.count = String(Math.min(rows.length, 2));
+  if (!rows.length) {
+    box.replaceChildren(hmEl('span', 'hm-card-sub', 'Belum ada perangkat'), hmEl('small', 'hm-card-foot', 'Sambungkan lewat Bluetooth'));
+    card.setAttribute('aria-label', 'Belum ada perangkat tersambung. Lihat Bluetooth');
+  } else {
+    box.replaceChildren(
+      ...rows.slice(0, 2).map((r) => {
+        const row = hmEl('span', `hm-dev-row${r.low ? ' low' : ''}${r.charging ? ' charging' : ''}`);
+        const icon = hmEl('span', 'hm-dev-ico');
+        icon.innerHTML = r.icon;
+        row.append(icon, hmEl('span', 'hm-dev-name', r.name));
+        if (r.pct != null) {
+          const bat = hmEl('span', 'hm-dev-bat');
+          bat.style.setProperty('--hm-bat', String(r.pct));
+          bat.append(hmEl('i'));
+          row.append(hmEl('b', 'hm-dev-pct', `${r.pct}%`), bat);
+          if (r.charging) row.querySelector('.hm-dev-pct').insertAdjacentHTML('beforeend', HM_BOLT);
+        } else row.append(hmEl('small', 'hm-dev-pct off', 'Tersambung'));
+        return row;
+      }),
+    );
+    card.setAttribute('aria-label', `${rows.slice(0, 2).map((r) => (r.pct != null ? `${r.name} ${r.pct}%` : r.name)).join(', ')}. Lihat perangkat tersambung`);
+  }
+  card.title = rows.length > 2 ? `+${rows.length - 2} perangkat lain` : '';
+
+  // Pengingat makan maskot tetap berupa chip kecil di baris atas.
+  const chips = $('hw-devs');
   if (petState && petState.hunger < 25) {
     const feed = hmEl('button', 'hm-chip hm-chip-act', `${profile.buddyName || 'Zeno'} lapar`);
     feed.type = 'button';
     feed.title = 'Beri makan (apel)';
     feed.addEventListener('click', () => window.kapsul.pet('feed', 'apple'));
-    els.push(feed);
-  }
-  box.replaceChildren(...els);
+    chips.replaceChildren(feed);
+  } else chips.replaceChildren();
 }
 
-const hmDragging = { volume: false, brightness: false };
-
-function hmRenderControls() {
-  const q = quick;
-  const vol = $('hm-vol');
-  vol.disabled = q?.volume == null;
-  if (!hmDragging.volume && q?.volume != null) vol.value = String(q.volume);
-  $('hm-vol-val').textContent = q?.volume == null ? '–' : q.muted ? 'Bisu' : `${vol.value}%`;
-  const mute = $('hm-mute');
-  mute.disabled = q?.volume == null;
-  mute.classList.toggle('muted', Boolean(q?.muted));
-  mute.setAttribute('aria-pressed', String(Boolean(q?.muted)));
-  mute.title = q?.muted ? 'Nyalakan suara' : 'Bisukan';
-  mute.setAttribute('aria-label', mute.title);
-  $('hm-vol-wrap').classList.toggle('muted', Boolean(q?.muted));
-
-  // Monitor tanpa dukungan kecerahan: slider disembunyikan, volume mengisi barisnya.
-  $('hm-bri-wrap').hidden = q?.brightness == null;
-  if (!hmDragging.brightness && q?.brightness != null) $('hm-bri').value = String(q.brightness);
-  $('hm-bri-val').textContent = `${$('hm-bri').value}%`;
-
-  const bt = $('hm-bt');
-  bt.hidden = q?.bluetooth == null;
-  bt.disabled = q?.bluetooth === 'Disabled';
-  bt.setAttribute('aria-pressed', String(q?.bluetooth === 'On'));
-  bt.title = q?.bluetooth === 'On' ? 'Matikan Bluetooth' : 'Nyalakan Bluetooth';
-  bt.setAttribute('aria-label', bt.title);
-}
+$('hm-devcard').addEventListener('click', () => {
+  setDetail(true);
+  setTimeout(() => $('bt-list').closest('.hm-tile')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
+});
 
 // Isi bar slider mengikuti nilainya (CSS memakai --v).
 function hmFill(input) {
@@ -118,27 +155,7 @@ function hmFill(input) {
   input.style.setProperty('--v', `${((Number(input.value) - min) / (max - min || 1)) * 100}%`);
 }
 
-// Geser: kirim paling cepat tiap 120 ms, nilai akhir saat dilepas (sama dengan slider detail di app.js).
-for (const [id, what] of [['hm-vol', 'volume'], ['hm-bri', 'brightness']]) {
-  const input = $(id);
-  let last = 0;
-  input.addEventListener('input', () => {
-    hmDragging[what] = true;
-    hmFill(input);
-    $(`${id}-val`).textContent = `${input.value}%`;
-    if (Date.now() - last > 120) {
-      last = Date.now();
-      window.kapsul.quickSet(what, input.value);
-    }
-  });
-  input.addEventListener('change', () => {
-    hmDragging[what] = false;
-    window.kapsul.quickSet(what, input.value);
-  });
-}
 for (const id of ['quick-volume', 'quick-brightness']) $(id).addEventListener('input', () => hmFill($(id)));
-$('hm-mute').addEventListener('click', () => window.kapsul.quickSet('mute', 'toggle'));
-$('hm-bt').addEventListener('click', () => window.kapsul.quickSet('bluetooth', quick?.bluetooth === 'On' ? 'off' : 'on'));
 
 // ---------- Detail: perangkat ----------
 

@@ -29,33 +29,28 @@
   stroke-linejoin: round;
 }
 
-/* ---------- Kartu atas (414 × 84 di kanan mata) ---------- */
+/* ---------- Kartu atas (414 × 84 di kanan mata): sapaan + jam, lalu kartu Cuaca & Sholat ---------- */
 
 .sec-home .hm-hero {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 6px;
   height: 100%;
-  /* Bawah 8px: titik penanda section ada di pojok kanan bawah kartu */
-  padding: 0 0 10px;
+  min-width: 0;
+  /* Bawah: titik penanda section ada di pojok kanan bawah kartu */
+  padding: 0 0 15px;
 }
 
 .sec-home .hm-top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-}
-
-.sec-home .hm-greet {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  height: 22px;
 }
 
 .sec-home .hm-hello {
+  flex: 1;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -67,7 +62,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -77,27 +72,6 @@
   font-size: 12px;
   color: var(--hm-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.sec-home .hm-sub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  height: 20px;
-  white-space: nowrap;
-}
-
-.sec-home #hw-cond {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 12.5px;
-  color: var(--hm-muted);
-}
-
-.sec-home #hw-cond:empty {
-  display: none;
 }
 
 .sec-home .hm-chips {
@@ -145,51 +119,306 @@
   background: rgba(255, 179, 64, 0.14);
 }
 
-/* Cuaca: ikon + suhu besar, satu-satunya angka besar di kartu atas */
-.sec-home .hm-wx {
-  flex: none;
+/* Dua kartu berdampingan; Cuaca jadi satu-satunya gradasi (titik fokus) */
+.sec-home .hm-cards {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sec-home .hm-card {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 12px 0 8px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
+  gap: 10px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--hm-surface);
   box-shadow: inset 0 0 0 1px var(--hm-line);
+  text-align: left;
+  transition:
+    background-color 0.15s ease-out,
+    scale 0.15s ease-out;
+}
+
+.sec-home .hm-card:hover {
+  background: var(--hm-surface-2);
+}
+
+.sec-home .hm-card:active {
+  scale: 0.98;
+}
+
+.sec-home .hm-card:focus-visible {
+  outline: 2px solid var(--hm-accent-text);
+  outline-offset: 2px;
+}
+
+.sec-home .hm-card-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sec-home .hm-card-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.sec-home .hm-card-foot,
+.sec-home .hm-card-sub {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sec-home .hm-card-sub {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.sec-home .hm-card-foot {
+  font-size: 11px;
+  color: var(--hm-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sec-home .hm-card-foot:empty {
+  display: none;
+}
+
+/* Chip cuaca di baris atas: ikon + suhu + kondisi; klik = detail cuaca */
+.sec-home .hm-wx {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  color: var(--hm-muted);
   transition: background-color 0.15s ease-out;
 }
 
 .sec-home .hm-wx:hover {
-  background: var(--hm-surface-2);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.sec-home .hm-wx-icon {
-  width: 28px;
-  height: 28px;
+.sec-home .hm-wx:focus-visible {
+  outline: 2px solid var(--hm-accent-text);
+  outline-offset: 2px;
 }
 
+.sec-home .hm-wx[hidden] {
+  display: none;
+}
+
+.sec-home .hm-wx-icon,
 .sec-home .hm-wx-icon .ws.mini {
-  width: 28px;
-  height: 28px;
+  width: 18px;
+  height: 18px;
 }
 
 .sec-home #hw-temp {
-  font-size: 22px;
+  font-size: 12.5px;
   font-weight: 650;
   color: var(--hm-text);
   font-variant-numeric: tabular-nums;
 }
 
-/* Baris kontrol: volume, kecerahan, Bluetooth */
-.sec-home .hm-ctrl {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 28px;
-  padding-right: 4px;
+/* Sholat berikutnya: label kecil, nama + jam, sisa waktu (biru), busur matahari di kanan */
+.sec-home .hm-card-label {
+  font-size: 10.5px;
+  color: var(--hm-muted);
+  white-space: nowrap;
 }
 
-.sec-home .hm-ctrl .hm-slide {
+.sec-home .hm-pr-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.sec-home .hm-pr-at {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hm-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sec-home .hm-pr .hm-pr-in {
+  color: var(--hm-accent-text);
+}
+
+.sec-home .hm-pr-arc {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.sec-home .hm-pr-arc:empty {
+  display: none;
+}
+
+.sec-home .hm-pr-arc .wd-arc {
+  width: 62px;
+  height: 34px;
+}
+
+.sec-home .hm-pr.is-empty {
+  background: var(--hm-surface);
+}
+
+.sec-home .hm-pr.is-empty .hm-pr-name {
+  font-size: 13px;
+}
+
+/* Perangkat tersambung: maks. 2 baris, earbuds di atas */
+.sec-home .hm-dev-rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sec-home .hm-dev-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.sec-home .hm-devcard[data-count="1"] .hm-dev-row {
+  font-size: 13.5px;
+}
+
+.sec-home .hm-dev-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--hm-accent-text);
+}
+
+.sec-home .hm-dev-ico svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sec-home .hm-dev-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 550;
+  color: var(--hm-text);
+}
+
+.sec-home .hm-dev-pct {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--hm-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sec-home .hm-dev-pct.off {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--hm-muted);
+}
+
+.sec-home .hm-dev-pct svg {
+  width: 6px;
+  height: 10px;
+  fill: var(--hm-ok);
+}
+
+/* Baterai mini: isi mengikuti persen (--hm-bat, angka 0-100) */
+.sec-home .hm-dev-bat {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 9px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.sec-home .hm-dev-bat::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  right: -2.5px;
+  width: 1.5px;
+  height: 4px;
+  border-radius: 0 1px 1px 0;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.sec-home .hm-dev-bat i {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc(100% - 4px);
+  transform-origin: left center;
+  scale: calc(var(--hm-bat, 0) / 100) 1;
+  border-radius: 1.5px;
+  background: var(--hm-text);
+}
+
+.sec-home .hm-dev-row.charging .hm-dev-bat i {
+  background: var(--hm-ok);
+}
+
+.sec-home .hm-dev-row.low .hm-dev-pct {
+  color: var(--hm-bad);
+}
+
+.sec-home .hm-dev-row.low .hm-dev-bat i {
+  background: var(--hm-bad);
+}
+
+.sec-home .hm-devcard.is-empty .hm-dev-rows {
+  gap: 1px;
+}
+
+.sec-home .hm-devcard.is-empty .hm-card-sub {
+  font-size: 13px;
+  color: var(--hm-text);
+}
+
+.sec-home .hm-devcard.is-empty .hm-card-foot {
+  color: var(--hm-accent-text);
+}
+
+.hm-slide {
   flex: 1;
 }
 
@@ -1149,4 +1378,19 @@
   [data-pane="home"] * {
     transition: none !important;
   }
+}
+
+/* Tiga baris kartu Sholat muat rapi di tinggi kartu atas */
+.sec-home .hm-pr .hm-card-main {
+  gap: 0;
+}
+
+.sec-home .hm-pr .hm-card-label,
+.sec-home .hm-pr .hm-card-foot {
+  line-height: 1.2;
+}
+
+.sec-home .hm-pr .hm-pr-name {
+  font-size: 15px;
+  line-height: 1.15;
 }

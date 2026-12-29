@@ -1014,11 +1014,26 @@ function renderPeek(peek) {
   $('peek-time').textContent = peek.time || '';
   $('peek-app').textContent = peek.app || '';
   $('peek-title').textContent = peek.title || '';
-  $('peek-body').textContent = peek.body || '';
-  $('peek-body').hidden = !peek.body;
+  // Isi yang sama dengan judul (mis. alat Claude tanpa detail) tidak diulang.
+  const body = peek.body && peek.body !== peek.title ? peek.body : '';
+  $('peek-body').textContent = body;
+  $('peek-body').hidden = !body;
   const icon = $('peek-icon');
-  icon.hidden = !peek.icon;
-  if (peek.icon) icon.src = peek.icon;
+  const dev = $('peek-dev');
+  // Bluetooth dengan info perangkat: lencana bergerak menggantikan ikon gambar.
+  const animated = peek.kind === 'bluetooth' && peek.device != null;
+  icon.hidden = !peek.icon || animated;
+  if (peek.icon && !animated) icon.src = peek.icon;
+  dev.hidden = !animated;
+  if (animated) {
+    renderPeekDevice(dev, peek);
+    // Persen baterai pindah ke samping cincin supaya kalimatnya tidak terpotong.
+    if (peek.connected && Number.isFinite(peek.battery)) {
+      $('peek-body').textContent = (peek.body || '').replace(/ · baterai [\d.]+%$/, '');
+      $('peek-time').hidden = false;
+      $('peek-time').textContent = `${Math.round(peek.battery)}%`;
+    }
+  } else dev.replaceChildren();
 
   const actions = $('peek-actions');
   actions.replaceChildren();
@@ -1027,6 +1042,7 @@ function renderPeek(peek) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = action.primary ? 'peek-btn primary' : 'peek-btn';
+    button.dataset.action = action.id;
     button.textContent = action.label;
     button.addEventListener('click', () => window.kapsul.peekAction(peek.id, action.id));
     actions.append(button);
@@ -1036,6 +1052,24 @@ function renderPeek(peek) {
   peekBuddy.setCostume(peek.costume ?? seasonalCostume);
   if (peek.mood === 'surprised') setTimeout(() => peekState === peek && peekBuddy.setMood('happy'), 1300);
   if (peek.sound) sfx(peek.sound);
+}
+
+// Lencana perangkat: cincin baterai (pathLength 100) terisi sampai persen baterai, ikon perangkat di tengah.
+// Animasi diulang tiap kartu muncul (kelas .play dipasang ulang).
+function renderPeekDevice(box, peek) {
+  const kind = peek.device === 'input' ? 'mouse' : peek.device;
+  const pct = Number.isFinite(peek.battery) ? Math.max(0, Math.min(100, Math.round(peek.battery))) : null;
+  box.innerHTML = `<svg class="pd-ring" viewBox="0 0 36 36"><circle class="pd-track" cx="18" cy="18" r="16" pathLength="100" />${
+    pct == null ? '' : `<circle class="pd-fill" cx="18" cy="18" r="16" pathLength="100" />`
+  }</svg><span class="pd-glyph">${DEVICE_ICONS[kind] ?? DEVICE_ICONS.other}</span>`;
+  box.style.setProperty('--pd-off', String(100 - (pct ?? 0)));
+  box.classList.toggle('off', !peek.connected);
+  box.classList.toggle('low', pct != null && pct <= 20);
+  const card = $('peek');
+  for (const el of [box, card]) el.classList.remove('play');
+  void box.offsetWidth;
+  box.classList.add('play');
+  card.classList.add('play');
 }
 
 window.kapsul.onPeek((peek) => {
@@ -1882,20 +1916,19 @@ function weatherLine(w) {
 function renderWeather() {
   const w = weatherNow;
   $('home-wx').hidden = !w;
-  $('home-wx-badge').hidden = !w;
-  if (!w) {
-    $('hw-cond').textContent = '';
-    return;
-  }
-  // Kartu atas Beranda: ikon + suhu + kondisi singkat.
+  // Chip cuaca di baris atas Beranda (ikon + suhu + kondisi); tanpa kota = chip disembunyikan.
+  const badge = $('home-wx-badge');
+  badge.hidden = !w;
+  if (!w) return;
   const badgeKey = `${w.kind}|${w.isDay}`;
   if ($('hw-icon').dataset.key !== badgeKey) {
     $('hw-icon').dataset.key = badgeKey;
     $('hw-icon').innerHTML = weatherSvg(w.kind, { day: w.isDay !== false, mini: true });
   }
   $('hw-temp').textContent = `${w.temperature}°`;
-  $('hw-cond').textContent = weatherLine(w);
-  $('home-wx-badge').title = [w.text, w.city, w.max != null ? `${w.min}°–${w.max}°` : '', w.advice?.[0]?.text].filter(Boolean).join(' · ');
+  $('hw-cond').textContent = w.text;
+  badge.title = [w.city, w.max != null ? `${w.max}° / ${w.min}°` : '', weatherLine(w)].filter(Boolean).join(' · ');
+  badge.setAttribute('aria-label', `Cuaca ${w.temperature}°, ${w.text}. Lihat detail`);
   const scene = $('weather-scene');
   const sceneKey = `${w.kind}|${w.code}|${w.isDay}`;
   // Gambar ulang hanya saat cuaca berganti, supaya animasinya tidak mulai dari awal.
@@ -3765,8 +3798,11 @@ function showOsd(kind, value, muted = false) {
   $('osd-label').textContent = lock ? (kind === 'caps' ? 'Caps Lock' : 'Num Lock') : '';
   $('osd-bar').hidden = lock;
   $('osd-fill').style.width = `${muted ? 0 : value}%`;
-  $('osd-value').textContent = lock ? (value ? 'Nyala' : 'Mati') : muted ? 'Bisu' : `${value}%`;
+  const valueEl = $('osd-value');
+  if (lock || muted) valueEl.textContent = lock ? (value ? 'Nyala' : 'Mati') : 'Bisu';
+  else valueEl.replaceChildren(String(value), Object.assign(document.createElement('small'), { textContent: '%' }));
   osd.classList.toggle('on-state', lock && value);
+  osd.classList.toggle('muted', !lock && (muted || value === 0));
   // Mulai ulang animasi ikon tiap kali muncul lagi.
   osd.classList.remove('show');
   void osd.offsetWidth;
@@ -3786,6 +3822,7 @@ function renderPrayer() {
 window.kapsul.onPrayer?.((state) => {
   prayerNow = state;
   renderPrayer();
+  window.hmRender?.();
   renderPillText();
 });
 
@@ -4748,6 +4785,33 @@ function syncLyricLive() {
   shell.classList.toggle('lyric-live', on);
   // Slide musik hanya ada bila lagunya berjudul; tanpa judul jangan render ulang (cegah putaran tanpa akhir).
   if (on && tickKey !== 'music' && media.title) renderPillText();
+  syncPillWidth();
+}
+
+// Kapsul lirik melebar mengikuti panjang baris lirik (jendela 236–460 px; lebih panjang = elipsis).
+// Lebar jendela = kapsul + 12 (bayangan). Kapsul = garis 2 + kiri 4 + equalizer 20 + jarak 8 + teks + kanan 20.
+const PILL_MIN = 236;
+const PILL_MAX = 460;
+let pillWidthSent = 0;
+let pillMeasure = null;
+function lyricTextWidth(line) {
+  const el = document.querySelector('#pill-text .lyric-text');
+  if (!el || !line) return 0;
+  pillMeasure ??= document.createElement('canvas').getContext('2d');
+  const cs = getComputedStyle(el);
+  pillMeasure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return Math.ceil(pillMeasure.measureText(line).width);
+}
+function syncPillWidth() {
+  const live = shell.classList.contains('lyric-live') && tickKey === 'music' && pillLyric;
+  const need = live ? 2 + 4 + 20 + 8 + lyricTextWidth(pillLyric) + 20 + 12 : 0;
+  // Dibulatkan per 8 px supaya jendela tidak berubah untuk selisih kecil.
+  const want = need > PILL_MIN ? Math.min(PILL_MAX, Math.ceil(need / 8) * 8) : 0;
+  if (want === pillWidthSent) return;
+  pillWidthSent = want;
+  window.kapsul.pillWidth?.(want);
+  if (want) shell.style.setProperty('--pill-w', `${want - 12}px`);
+  else shell.style.removeProperty('--pill-w');
 }
 
 // Kapsul Claude: cincin kerja + langkah + lama kerja saja (bersih, tanpa mata, baterai, ikon lain).
@@ -4767,6 +4831,7 @@ function lyricSlide(line) {
     slideContent('music', text)(el);
     if (line !== pillLyric) el.classList.add('lyric-in');
     pillLyric = line;
+    syncPillWidth();
   };
 }
 

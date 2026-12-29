@@ -10,7 +10,7 @@
 //   node tools/island-preview/preview.js --section home --eval "setDetail(true)" --log
 // Pilihan: --state pill|open (bawaan open) · --section <id> · --detail · --eval "<js>" (dijalankan setelah siap)
 //          --fixtures <file> (bawaan fixtures.json di folder ini, ditambah fixtures-<section>.json) ·
-//          --port <cdp> (bawaan 9452) · --log (cetak error konsol)
+//          --port <cdp> (bawaan 9452) · --size <lebar>x<tinggi> (mis. kartu peek 376x110) · --log (cetak error konsol)
 
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -33,7 +33,7 @@ for (const file of fs.readdirSync(__dirname).filter((f) => /^fixtures-[a-z]+\.js
 }
 const state = opt('state', 'open');
 const detail = flag('detail');
-const size = state === 'pill' ? [236, 40] : detail ? [580, 468] : [580, 152];
+const size = opt('size')?.split('x').map(Number) ?? (state === 'pill' ? [236, 40] : detail ? [580, 468] : [580, 152]);
 const out = path.resolve(opt('out', `island-${opt('section', state)}.png`));
 const port = Number(opt('port', '9452'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

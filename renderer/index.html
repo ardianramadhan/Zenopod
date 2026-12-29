@@ -27,7 +27,8 @@
         </span>
         <!-- Lirik berjalan: nada musik beranimasi menggantikan mata (lihat .lyric-live) -->
         <span class="pill-notes" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path class="n1" d="M8 16.5V6.5l6-1.5" /><circle class="n1" cx="6.2" cy="16.5" r="2" /><path class="n2" d="M17 14V8" /><circle class="n2" cx="15.4" cy="14.2" r="1.7" /></svg>
+          <!-- Equalizer: lima batang simetris (pendek di tepi, tinggi di tengah) naik-turun mengikuti ketukan -->
+          <i></i><i></i><i></i><i></i><i></i>
         </span>
         <span class="pill-text" id="pill-text"></span>
         <!-- Mode jam: tanpa aktivitas 30 dtk, Zeno tidur & kapsul hanya menampilkan jam -->
@@ -77,6 +78,8 @@
               <span class="peek-body" id="peek-body"></span>
             </span>
             <img class="peek-icon" id="peek-icon" alt="" hidden />
+            <!-- Perangkat Bluetooth tersambung: cincin baterai terisi, ikon muncul, gelombang sinyal -->
+            <span class="peek-dev" id="peek-dev" aria-hidden="true" hidden></span>
             <b class="peek-time" id="peek-time" hidden></b>
           </button>
           <div class="peek-actions" id="peek-actions" hidden></div>
@@ -145,33 +148,30 @@
           <div class="hero-view" id="hero-view" aria-roledescription="carousel">
             <div class="hero-track" id="hero-track">
               <div class="page section sec-home" data-page="home" aria-label="Beranda">
-                <!-- Sekilas tanpa geser: sapaan & jam, cuaca di kanan, baterai perangkat, lalu volume, kecerahan, Bluetooth -->
+                <!-- Sekilas tanpa geser: sapaan + tanggal, chip cuaca, lalu dua kartu (Waktu, Perangkat tersambung;
+                     earbuds diutamakan). Volume, kecerahan, Bluetooth & detail cuaca ada di detail Beranda. -->
                 <div class="hm-hero">
                   <div class="hm-top">
-                    <div class="hm-greet">
-                      <p class="hm-hello"><b id="greet-name"></b><span class="hm-now" id="hm-now"></span></p>
-                      <p class="hm-sub"><span class="hm-line" id="hw-cond"></span><span class="hm-chips" id="hw-devs"></span></p>
-                    </div>
-                    <button type="button" class="hm-wx" id="home-wx-badge" aria-label="Lihat detail cuaca" hidden>
+                    <p class="hm-hello"><b id="greet-name"></b><span class="hm-now" id="hm-now"></span></p>
+                    <span class="hm-chips" id="hw-devs"></span>
+                    <button type="button" class="hm-wx" id="home-wx-badge" aria-label="Lihat detail cuaca">
                       <span class="hm-wx-icon" id="hw-icon" aria-hidden="true"></span>
                       <b class="hm-wx-temp" id="hw-temp"></b>
+                      <span class="hm-wx-cond" id="hw-cond"></span>
                     </button>
                   </div>
-                  <div class="hm-ctrl">
-                    <div class="hm-slide" id="hm-vol-wrap">
-                      <button type="button" class="hm-ibtn hm-mute" id="hm-mute" title="Bisukan" aria-label="Bisukan" aria-pressed="false">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path class="waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /><path class="slash" d="M10.5 6l4 4M14.5 6l-4 4" /></svg>
-                      </button>
-                      <input type="range" class="hm-range" min="0" max="100" step="1" id="hm-vol" aria-label="Volume" />
-                      <span class="hm-val" id="hm-vol-val"></span>
-                    </div>
-                    <div class="hm-slide" id="hm-bri-wrap">
-                      <span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" /></svg></span>
-                      <input type="range" class="hm-range" min="0" max="100" step="5" id="hm-bri" aria-label="Kecerahan" />
-                      <span class="hm-val" id="hm-bri-val"></span>
-                    </div>
-                    <button type="button" class="hm-ibtn hm-toggle" id="hm-bt" aria-pressed="false" title="Bluetooth" aria-label="Bluetooth">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 5l7 6-3.5 3V2l3.5 3-7 6" /></svg>
+                  <div class="hm-cards">
+                    <!-- Sholat berikutnya: nama, jam, sisa waktu, busur matahari (terbit → terbenam) di kanan -->
+                    <button type="button" class="hm-card hm-pr" id="hm-prayer" aria-label="Lihat jadwal sholat">
+                      <span class="hm-card-main">
+                        <small class="hm-card-label">Sholat berikutnya</small>
+                        <span class="hm-card-row"><b class="hm-pr-name" id="hm-pr-name"></b><span class="hm-pr-at" id="hm-pr-at"></span></span>
+                        <small class="hm-card-foot hm-pr-in" id="hm-pr-in"></small>
+                      </span>
+                      <span class="hm-pr-arc" id="hm-pr-arc" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="hm-card hm-devcard" id="hm-devcard" aria-label="Lihat perangkat tersambung">
+                      <span class="hm-dev-rows" id="hm-dev-rows"></span>
                     </button>
                   </div>
                 </div>

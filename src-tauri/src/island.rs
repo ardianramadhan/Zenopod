@@ -4,6 +4,7 @@
 use crate::Core;
 use serde_json::{json, Value};
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
@@ -39,8 +40,19 @@ pub struct Drag {
     snapped: Option<bool>,
 }
 
+// Lebar kapsul tertutup yang diminta renderer (baris lirik panjang); 0 = lebar biasa.
+static PILL_WIDTH: AtomicU32 = AtomicU32::new(0);
+const PILL_MAX: f64 = 460.0;
+
+// Renderer meminta kapsul tertutup selebar `width` (dibatasi 236–460). true = berubah.
+pub fn set_pill_width(width: f64) -> bool {
+    let w = if width.is_finite() && width > size("collapsed").0 { width.min(PILL_MAX).round() as u32 } else { 0 };
+    PILL_WIDTH.swap(w, Ordering::Relaxed) != w
+}
+
 fn size(state: &str) -> (f64, f64) {
     match state {
+        "wide" => (f64::from(PILL_WIDTH.load(Ordering::Relaxed)), 40.0),
         "peek" => (388.0, 84.0),
         "peekTall" => (388.0, 122.0),
         "compact" => (580.0, 152.0),
@@ -63,6 +75,7 @@ pub fn current_state(ui: &Ui) -> &'static str {
     match &ui.peek {
         Some(p) if p["actions"].as_array().is_some_and(|a| !a.is_empty()) => "peekTall",
         Some(_) => "peek",
+        None if PILL_WIDTH.load(Ordering::Relaxed) > 0 => "wide",
         None => "collapsed",
     }
 }

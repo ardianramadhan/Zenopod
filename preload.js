@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('kapsul', {
   ready: () => ipcRenderer.send('kapsul:ready'),
   expand: (next, focus = false) => ipcRenderer.send('kapsul:expand', next, focus),
   pin: (on) => ipcRenderer.send('kapsul:pin', on),
+  // Kapsul lirik: lebar jendela yang dibutuhkan baris lirik (versi Rust saja; Electron mengabaikannya).
+  pillWidth: (width) => ipcRenderer.send('kapsul:pill-width', width),
   onPinned: on('kapsul:pinned'),
   launch: (index) => ipcRenderer.send('kapsul:launch', index),
   media: (command) => ipcRenderer.send('kapsul:media', command),

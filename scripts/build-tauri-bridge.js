@@ -43,12 +43,19 @@ const bridge = `'use strict';
 (() => {
   const T = window.__TAURI__;
   if (!T || window.kapsul || window.settings) return;
+  // listen() di Tauri async: sinyal "siap" (*:ready) ditahan sampai semua listener terpasang, supaya keadaan
+  // awal yang dikirim Rust saat itu (mis. jadwal sholat) tidak lewat sebelum ada yang mendengar.
+  const listening = [];
   const send = (channel, ...args) => {
-    T.core.invoke('ipc_send', { channel, args }).catch((error) => console.warn(channel, error));
+    const go = () => T.core.invoke('ipc_send', { channel, args }).catch((error) => console.warn(channel, error));
+    if (!channel.endsWith(':ready')) return go();
+    // Skrip yang dimuat setelahnya (renderer/sections/*.js) ikut ditunggu: tunggu halaman selesai diurai dulu.
+    const parsed = document.readyState === 'loading' ? new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+    parsed.then(() => Promise.allSettled(listening)).then(go);
   };
   const invoke = (channel, ...args) => T.core.invoke('ipc_invoke', { channel, args });
   const on = (channel) => (callback) => {
-    T.event.listen(channel, (event) => callback(event.payload));
+    listening.push(T.event.listen(channel, (event) => callback(event.payload)));
   };
   const shelfAdd = (items) => {
     const files = items.filter((item) => item instanceof File);

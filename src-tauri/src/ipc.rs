@@ -44,6 +44,12 @@ fn core_send(app: &AppHandle, channel: &str, args: &[Value]) -> bool {
                 island::resize(app);
             }
         }
+        // Kapsul lirik: lebar mengikuti panjang baris lirik (lihat island::set_pill_width).
+        "kapsul:pill-width" => {
+            if island::set_pill_width(arg_num(args, 0)) && !core.ui.lock().unwrap().expanded {
+                island::resize(app);
+            }
+        }
         "kapsul:pin" => {
             let pinned = arg_bool(args, 0);
             core::save_config(app, json!({ "panelPinned": pinned }));
