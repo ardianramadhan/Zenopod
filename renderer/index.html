@@ -6,12 +6,29 @@
     <title>Zenopod</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="buddy.css" />
+    <link rel="stylesheet" href="eyes.css" />
+    <link rel="stylesheet" href="sections/home.css" />
+    <link rel="stylesheet" href="sections/media.css" />
+    <link rel="stylesheet" href="sections/focus.css" />
+    <link rel="stylesheet" href="sections/agenda.css" />
+    <link rel="stylesheet" href="sections/shelf.css" />
+    <link rel="stylesheet" href="sections/vault.css" />
+    <link rel="stylesheet" href="sections/chat.css" />
+    <link rel="stylesheet" href="sections/inbox.css" />
   </head>
   <body>
     <div id="shell" class="shell">
       <!-- Tampilan kecil (kapsul) -->
       <div class="pill" id="pill">
         <span class="buddy-slot" id="buddy-slot"></span>
+        <!-- Claude Code bekerja: cincin berputar menggantikan mata (lihat .claude-live); kuning = menunggu kamu -->
+        <span class="pill-work" aria-hidden="true">
+          <svg viewBox="0 0 20 20"><circle class="pw-track" cx="10" cy="10" r="7" /><circle class="pw-arc" cx="10" cy="10" r="7" pathLength="100" /><circle class="pw-core" cx="10" cy="10" r="2.2" /></svg>
+        </span>
+        <!-- Lirik berjalan: nada musik beranimasi menggantikan mata (lihat .lyric-live) -->
+        <span class="pill-notes" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path class="n1" d="M8 16.5V6.5l6-1.5" /><circle class="n1" cx="6.2" cy="16.5" r="2" /><path class="n2" d="M17 14V8" /><circle class="n2" cx="15.4" cy="14.2" r="1.7" /></svg>
+        </span>
         <span class="pill-text" id="pill-text"></span>
         <!-- Mode jam: tanpa aktivitas 30 dtk, Zeno tidur & kapsul hanya menampilkan jam -->
         <span class="pill-clock" id="pill-clock" aria-hidden="true"></span>
@@ -80,37 +97,31 @@
             <button type="button" role="tab" data-section="home" aria-label="Beranda" title="Beranda">
               <svg class="ti ti-home" viewBox="0 0 16 16" aria-hidden="true"><path class="roof" d="M2.5 7.5 8 3l5.5 4.5" /><path d="M4 6.5V13h3V10h2v3h3V6.5" /></svg>
             </button>
-            <button type="button" role="tab" data-section="time" aria-label="Waktu & jadwal" title="Waktu & jadwal">
-              <svg class="ti ti-time" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path class="hand" d="M8 8V4.8" /><path d="M8 8l2.2 1.4" /></svg>
-              <span class="count corner" id="todo-count" hidden></span>
-            </button>
-            <button type="button" role="tab" data-section="widget" id="tab-focus" aria-label="Widget" title="Widget (sholat, jam dunia, cuaca, minum, fokus, perangkat)">
-              <svg class="ti ti-widget" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="5.2" height="5.2" rx="1.5" /><rect x="8.8" y="2.5" width="5.2" height="5.2" rx="1.5" /><rect x="2" y="8.3" width="5.2" height="5.2" rx="1.5" /><rect x="8.8" y="8.3" width="5.2" height="5.2" rx="2.6" /></svg>
-              <span class="count live-count" id="focus-count" hidden></span>
-            </button>
-            <button type="button" role="tab" data-section="music" aria-label="Musik" title="Musik">
+            <button type="button" role="tab" data-section="media" id="tab-media" aria-label="Musik & video" title="Musik & video">
               <svg class="ti ti-music" viewBox="0 0 16 16" aria-hidden="true"><g class="note"><path d="M6 12V3.5l7-1.5V10.5" /><circle cx="4.5" cy="12" r="1.6" /><circle cx="11.5" cy="10.5" r="1.6" /></g></svg>
             </button>
-            <button type="button" role="tab" data-section="video" aria-label="Video" title="Video YouTube">
-              <svg class="ti ti-video" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="2.5" /><path d="M6.8 6v4l3.4-2z" /></svg>
+            <button type="button" role="tab" data-section="focus" id="tab-focus" aria-label="Fokus & minum" title="Fokus & minum">
+              <svg class="ti ti-focus" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.5h7M4.5 13.5h7" /><path d="M5.5 2.5c0 3 5 3.2 5 5.5s-5 2.5-5 5.5M10.5 2.5c0 3-5 3.2-5 5.5s5 2.5 5 5.5" /></svg>
+              <span class="count live-count" id="focus-count" hidden></span>
             </button>
-            <button type="button" role="tab" data-section="inbox" id="tab-notifs" aria-label="Kotak masuk" title="Kotak masuk (notifikasi & klip)">
-              <svg class="ti ti-bell" viewBox="0 0 16 16" aria-hidden="true"><g class="bell"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3z" /></g><path class="clapper" d="M6.5 14h3" /></svg>
-              <span class="count corner" id="notif-count" hidden></span>
+            <button type="button" role="tab" data-section="agenda" aria-label="Agenda (kalender, tugas, sholat)" title="Agenda (kalender, tugas, sholat)">
+              <svg class="ti ti-agenda" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="2" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" /><path d="M5.5 9.3h.01M8 9.3h.01M10.5 9.3h.01M5.5 11.3h.01M8 11.3h.01" /></svg>
+              <span class="count corner" id="todo-count" hidden></span>
             </button>
             <button type="button" role="tab" data-section="shelf" aria-label="Kantong file" title="Kantong file">
               <svg class="ti ti-shelf" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 6.5h12l-1.2 6.2a1 1 0 0 1-1 .8H4.2a1 1 0 0 1-1-.8z" /><path d="M5 6.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M6.5 9.5h3" /></svg>
               <span class="count corner" id="shelf-count" hidden></span>
             </button>
-            <button type="button" role="tab" data-section="chat" id="tab-chat" aria-label="Chat dengan Zeno" title="Chat dengan Zeno">
+            <button type="button" role="tab" data-section="vault" id="tab-dev" aria-label="Brankas & kerja" title="Brankas & kerja">
+              <svg class="ti ti-vault" aria-hidden="true" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.8" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /><path d="M8 9.8v1.6" /></svg>
+              <span class="dev-alert corner" id="dev-alert" hidden></span>
+            </button>
+            <button type="button" role="tab" data-section="chat" id="tab-chat" aria-label="Tanya Zeno" title="Tanya Zeno">
               <svg class="ti ti-chat" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V5A1.5 1.5 0 0 1 3 3.5z" /><path class="dot" d="M5.5 7.5h.01" /><path class="dot" d="M8 7.5h.01" /><path class="dot" d="M10.5 7.5h.01" /></svg>
             </button>
-            <button type="button" role="tab" data-section="vault" aria-label="Brankas credential" title="Brankas credential">
-              <svg class="ti ti-vault" aria-hidden="true" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.8" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /><path d="M8 9.8v1.6" /></svg>
-            </button>
-            <button type="button" role="tab" data-section="work" id="tab-dev" aria-label="Kerja" title="Kerja (Claude Code & Dev)" hidden>
-              <svg class="ti ti-dev" viewBox="0 0 16 16" aria-hidden="true"><path class="left" d="M5.5 4.5 2 8l3.5 3.5" /><path class="slash" d="M9 3.5 7 12.5" /><path class="right" d="M10.5 4.5 14 8l-3.5 3.5" /></svg>
-              <span class="dev-alert corner" id="dev-alert" hidden></span>
+            <button type="button" role="tab" data-section="inbox" id="tab-notifs" aria-label="Notifikasi & klip" title="Notifikasi & klip">
+              <svg class="ti ti-bell" viewBox="0 0 16 16" aria-hidden="true"><g class="bell"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3z" /></g><path class="clapper" d="M6.5 14h3" /></svg>
+              <span class="count corner" id="notif-count" hidden></span>
             </button>
           </div>
           <div class="nav-actions">
@@ -133,271 +144,281 @@
           <span class="buddy-say" id="buddy-say" role="status" hidden></span>
           <div class="hero-view" id="hero-view" aria-roledescription="carousel">
             <div class="hero-track" id="hero-track">
-              <!-- Island = aksi langsung; detail di bawah = daftar / laporan -->
-              <!-- Beranda: sapaan + 4 aplikasi (dadu berputar), lalu kasih makan · progres Zeno · main -->
-              <div class="page home-page" data-page="home" aria-label="Beranda">
-                <div class="home-top">
-                  <!-- "Selamat Pagi Kang", lalu ikon cuaca + kalimat singkat (klik = detail cuaca) -->
-                  <div class="home-greet" id="greet-title">
-                    <b id="greet-name"></b>
-                    <div class="greet-sub">
-                      <button type="button" class="home-wx-badge" id="home-wx-badge" hidden><span class="hw-icon" id="hw-icon" aria-hidden="true"></span><span id="hw-cond"></span><b id="hw-temp"></b></button>
-                      <!-- Baterai laptop & perangkat tersambung, ringkas (detail di Overview) -->
-                      <span class="hw-devs" id="hw-devs"></span>
+              <div class="page section sec-home" data-page="home" aria-label="Beranda">
+                <div class="page home-page" aria-label="Beranda">
+                  <div class="home-top">
+                    <!-- "Selamat Pagi Kang", lalu ikon cuaca + kalimat singkat (klik = detail cuaca) -->
+                    <div class="home-greet" id="greet-title">
+                      <b id="greet-name"></b>
+                      <div class="greet-sub">
+                        <button type="button" class="home-wx-badge" id="home-wx-badge" hidden><span class="hw-icon" id="hw-icon" aria-hidden="true"></span><span id="hw-cond"></span><b id="hw-temp"></b></button>
+                        <!-- Baterai laptop & perangkat tersambung, ringkas (detail di Overview) -->
+                        <span class="hw-devs" id="hw-devs"></span>
+                      </div>
                     </div>
+                    <div class="home-dice" id="quick-apps"></div>
                   </div>
-                  <div class="home-dice" id="quick-apps"></div>
-                </div>
-                <div class="home-bottom">
-                  <button type="button" class="home-chip" id="home-feed" title="Beri makan Zeno (apel, kenyang +25)">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 5.2c-1.2-1-4.6-1-4.9 2.3-.3 3 1.7 6 3.3 6 .7 0 1-.3 1.6-.3s.9.3 1.6.3c1.6 0 3.6-3 3.3-6C12.6 4.2 9.2 4.2 8 5.2z" /><path d="M8 5.2c0-1.4.6-2.6 1.9-3" /></svg>
-                    <span>Kasih makan</span><small id="home-hunger"></small>
-                  </button>
-                  <button type="button" class="home-chip progress" id="home-progress" title="Lihat Zeno">
-                    <svg class="home-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="7.5" /><circle class="bar" id="home-xpring" cx="10" cy="10" r="7.5" pathLength="100" /></svg>
-                    <span id="home-level"></span>
-                  </button>
-                  <button type="button" class="home-chip" id="home-play" title="Ajak Zeno main">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 5h6.8a2.8 2.8 0 0 1 2.7 3.4l-.5 2.4a1.6 1.6 0 0 1-2.8.7L9.6 10H6.4l-1.2 1.5a1.6 1.6 0 0 1-2.8-.7l-.5-2.4A2.8 2.8 0 0 1 4.6 5z" /><path d="M5 7v2M4 8h2" /><circle cx="10.6" cy="7.4" r=".5" /><circle cx="11.6" cy="8.6" r=".5" /></svg>
-                    <span>Main</span>
-                  </button>
+                  <div class="home-bottom">
+                    <button type="button" class="home-chip" id="home-feed" title="Beri makan Zeno (apel, kenyang +25)">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 5.2c-1.2-1-4.6-1-4.9 2.3-.3 3 1.7 6 3.3 6 .7 0 1-.3 1.6-.3s.9.3 1.6.3c1.6 0 3.6-3 3.3-6C12.6 4.2 9.2 4.2 8 5.2z" /><path d="M8 5.2c0-1.4.6-2.6 1.9-3" /></svg>
+                      <span>Kasih makan</span><small id="home-hunger"></small>
+                    </button>
+                    <button type="button" class="home-chip progress" id="home-progress" title="Lihat Zeno">
+                      <svg class="home-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="7.5" /><circle class="bar" id="home-xpring" cx="10" cy="10" r="7.5" pathLength="100" /></svg>
+                      <span id="home-level"></span>
+                    </button>
+                    <button type="button" class="home-chip" id="home-play" title="Ajak Zeno main">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 5h6.8a2.8 2.8 0 0 1 2.7 3.4l-.5 2.4a1.6 1.6 0 0 1-2.8.7L9.6 10H6.4l-1.2 1.5a1.6 1.6 0 0 1-2.8-.7l-.5-2.4A2.8 2.8 0 0 1 4.6 5z" /><path d="M5 7v2M4 8h2" /><circle cx="10.6" cy="7.4" r=".5" /><circle cx="11.6" cy="8.6" r=".5" /></svg>
+                      <span>Main</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-              <!-- Tugas hari ini: progres + tombol di kiri, daftar centang di kanan -->
-              <div class="page time-page" data-page="time" aria-label="Tugas & jadwal">
-                <!-- Tiga kolom: ringkasan & tombol · daftar tugas · tanggal + kalender minggu ini -->
-                <div class="ti-stats">
-                  <div class="ti-big">
-                    <b id="ti-done">0</b><span id="ti-total">/0</span>
-                    <svg class="ti-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="7.5" /><circle class="bar" id="ti-ring-bar" cx="10" cy="10" r="7.5" pathLength="100" /></svg>
+              <div class="page section sec-media" data-page="media" aria-label="Musik & video">
+                <div class="page media-main np" aria-label="Musik">
+                  <div class="np-art">
+                    <img class="art" id="art-img" alt="" hidden />
+                    <svg class="np-art-empty" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l10-2v11" /><circle cx="6.5" cy="17" r="2.5" /><circle cx="16.5" cy="15" r="2.5" /></svg>
                   </div>
-                  <span class="ti-caption">Tugas selesai hari ini</span>
-                  <div class="ti-actions">
-                    <button type="button" class="ti-chip" id="time-add-todo" title="Tambah tugas"><svg viewBox="0 0 12 12"><path d="M6 2.5v7M2.5 6h7" /></svg>Tambah</button>
-                    <button type="button" class="ti-chip" id="ti-edit" title="Semua tugas"><svg viewBox="0 0 12 12"><path d="M2.5 3.5h7M2.5 6h7M2.5 8.5h4.5" /></svg>Semua</button>
-                  </div>
-                </div>
-                <ul class="ti-list" id="ti-list" aria-label="Tugas"></ul>
-                <div class="ti-cal">
-                  <div class="ti-cal-head"><button type="button" class="ti-date" id="ti-date"></button><b class="ti-time" id="ti-time"></b></div>
-                  <div class="ti-week" id="ti-week" aria-label="Minggu ini"></div>
-                </div>
-                <!-- Elemen jam lama (dipakai pembaruan per detik) -->
-                <span class="clock-time" id="clock-time" hidden></span>
-                <span id="clock-date" hidden></span><span id="clock-hijri" hidden></span>
-                <button type="button" id="time-next" hidden></button>
-              </div>
-              <!-- Widget: kartu sholat, jam dunia, cuaca, minum, fokus, perangkat (digeser kiri-kanan) -->
-              <div class="page widget-page" data-page="widget" aria-label="Widget">
-                <button type="button" class="wd-nav prev" id="wd-prev" aria-label="Widget sebelumnya" hidden><svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
-                <div class="wd-strip" id="wd-strip"></div>
-                <button type="button" class="wd-nav next" id="wd-next" aria-label="Widget berikutnya"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
-              </div>
-              <!-- Musik: sampul + judul + tombol sejajar, bar progres selebar kartu -->
-              <div class="page media-main np" data-page="music" aria-label="Musik">
-                <div class="np-art">
-                  <img class="art" id="art-img" alt="" hidden />
-                  <svg class="np-art-empty" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l10-2v11" /><circle cx="6.5" cy="17" r="2.5" /><circle cx="16.5" cy="15" r="2.5" /></svg>
-                </div>
-                <div class="np-main">
-                  <div class="np-top">
-                    <div class="meta">
-                      <div class="title" id="title">Tidak ada yang diputar</div>
-                      <div class="artist" id="artist">Putar lagu di Spotify atau Chrome</div>
+                  <div class="np-main">
+                    <div class="np-top">
+                      <div class="meta">
+                        <div class="title" id="title">Tidak ada yang diputar</div>
+                        <div class="artist" id="artist">Putar lagu di Spotify atau Chrome</div>
+                      </div>
+                      <div class="controls">
+                        <button type="button" class="ctl ctl-lyrics" id="np-lyrics-btn" title="Lirik lengkap" aria-label="Lirik lengkap">
+                          <svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /><path class="dash" d="M7.5 9h9M7.5 13h6" /></svg>
+                        </button>
+                        <button type="button" class="ctl" data-cmd="prev" title="Sebelumnya" aria-label="Sebelumnya">
+                          <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
+                        </button>
+                        <button type="button" class="ctl ctl-main" data-cmd="toggle" title="Putar / jeda" aria-label="Putar / jeda">
+                          <svg viewBox="0 0 24 24" id="icon-play"><path d="M7 4.5v15L19.5 12z" /></svg>
+                          <svg viewBox="0 0 24 24" id="icon-pause" hidden><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></svg>
+                        </button>
+                        <button type="button" class="ctl" data-cmd="next" title="Berikutnya" aria-label="Berikutnya">
+                          <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
+                        </button>
+                      </div>
                     </div>
-                    <div class="controls">
-                      <button type="button" class="ctl ctl-lyrics" id="np-lyrics-btn" title="Lirik lengkap" aria-label="Lirik lengkap">
-                        <svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /><path class="dash" d="M7.5 9h9M7.5 13h6" /></svg>
-                      </button>
-                      <button type="button" class="ctl" data-cmd="prev" title="Sebelumnya" aria-label="Sebelumnya">
-                        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
-                      </button>
-                      <button type="button" class="ctl ctl-main" data-cmd="toggle" title="Putar / jeda" aria-label="Putar / jeda">
-                        <svg viewBox="0 0 24 24" id="icon-play"><path d="M7 4.5v15L19.5 12z" /></svg>
-                        <svg viewBox="0 0 24 24" id="icon-pause" hidden><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></svg>
-                      </button>
-                      <button type="button" class="ctl" data-cmd="next" title="Berikutnya" aria-label="Berikutnya">
-                        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
-                      </button>
+                    <div class="np-progress" id="np-progress" hidden>
+                      <span id="np-elapsed">0:00</span>
+                      <i><b id="np-bar"></b></i>
+                      <span id="np-total">0:00</span>
                     </div>
                   </div>
-                  <div class="np-progress" id="np-progress" hidden>
-                    <span id="np-elapsed">0:00</span>
-                    <i><b id="np-bar"></b></i>
-                    <span id="np-total">0:00</span>
-                  </div>
+                  <!-- Lirik berjalan di island (hanya lagu dengan lirik tersinkron) -->
+                  <div class="np-lyrics" id="np-lyrics" aria-hidden="true"><ol id="np-lyric-list"></ol></div>
                 </div>
-                <!-- Lirik berjalan di island (hanya lagu dengan lirik tersinkron) -->
-                <div class="np-lyrics" id="np-lyrics" aria-hidden="true"><ol id="np-lyric-list"></ol></div>
-              </div>
-              <!-- Video YouTube: pemutar kecil, atau kolom tempel link kalau belum ada video -->
-              <div class="page video-page" data-page="video" aria-label="Video">
-                <form class="yt-empty" id="yt-empty" autocomplete="off">
-                  <span class="page-kicker">Tonton YouTube di sini</span>
-                  <div class="yt-empty-row">
-                    <input id="yt-url-island" placeholder="Tempel link YouTube…" spellcheck="false" />
-                    <button type="submit" class="yt-btn main" title="Putar" aria-label="Putar"><svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
-                  </div>
-                  <button type="button" class="yt-clip" id="yt-clip-island" hidden>Putar link dari clipboard</button>
-                </form>
-                <!-- Pemutar: video di kiri (iframe di #yt-box mengikuti slot ini), judul & tombol di kanan -->
-                <div class="yt-mini" id="yt-mini" hidden>
-                  <div class="yt-slot" id="yt-slot-small"></div>
-                  <div class="yt-info">
-                    <b class="yt-title" id="yt-title"></b>
-                    <!-- Channel & waktu satu baris supaya kartu island tidak terlalu tinggi -->
-                    <span class="yt-sub"><span class="yt-author" id="yt-author"></span><span class="yt-time" id="yt-time"></span></span>
-                    <!-- Jalur putar: klik / seret untuk lompat; ±10 detik di kiri-kanan -->
-                    <div class="yt-seek">
-                      <button type="button" class="yt-skip" id="yt-back-btn" title="Mundur 10 detik" aria-label="Mundur 10 detik">−10</button>
-                      <span class="yt-track" id="yt-track"><b id="yt-fill"></b><em id="yt-tip"></em></span>
-                      <button type="button" class="yt-skip" id="yt-fwd-btn" title="Maju 10 detik" aria-label="Maju 10 detik">+10</button>
+                <div class="page video-page" aria-label="Video">
+                  <form class="yt-empty" id="yt-empty" autocomplete="off">
+                    <span class="page-kicker">Tonton YouTube di sini</span>
+                    <div class="yt-empty-row">
+                      <input id="yt-url-island" placeholder="Tempel link YouTube…" spellcheck="false" />
+                      <button type="submit" class="yt-btn main" title="Putar" aria-label="Putar"><svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
                     </div>
-                    <div class="yt-actions">
-                      <button type="button" class="yt-btn yt-list-only" id="yt-prev-btn" title="Video sebelumnya" aria-label="Video sebelumnya"><svg viewBox="0 0 16 16"><path d="M4 3.5v9M12.5 3.5v9L6 8z" /></svg></button>
-                      <button type="button" class="yt-btn main" id="yt-play-btn" title="Jeda" aria-label="Jeda"><svg viewBox="0 0 16 16" class="i-pause"><path d="M5 3.5v9M11 3.5v9" /></svg><svg viewBox="0 0 16 16" class="i-play"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
-                      <button type="button" class="yt-btn yt-list-only" id="yt-next-btn" title="Video berikutnya" aria-label="Video berikutnya"><svg viewBox="0 0 16 16"><path d="M12 3.5v9M3.5 3.5v9L10 8z" /></svg></button>
-                      <button type="button" class="yt-btn" id="yt-mute-btn" title="Bisukan" aria-label="Bisukan"><svg viewBox="0 0 16 16" class="i-sound"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5" /></svg><svg viewBox="0 0 16 16" class="i-muted"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M10.8 6.2l3.4 3.6M14.2 6.2l-3.4 3.6" /></svg></button>
-                      <button type="button" class="yt-btn" id="yt-big-btn" title="Perbesar (mode bioskop)" aria-label="Perbesar (mode bioskop)"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></svg></button>
-                      <button type="button" class="yt-btn" id="yt-open-btn" title="Buka di browser" aria-label="Buka di browser"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" /></svg></button>
-                      <button type="button" class="yt-btn" id="yt-close-btn" title="Tutup video" aria-label="Tutup video"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+                    <button type="button" class="yt-clip" id="yt-clip-island" hidden>Putar link dari clipboard</button>
+                  </form>
+                  <!-- Pemutar: video di kiri (iframe di #yt-box mengikuti slot ini), judul & tombol di kanan -->
+                  <div class="yt-mini" id="yt-mini" hidden>
+                    <div class="yt-slot" id="yt-slot-small"></div>
+                    <div class="yt-info">
+                      <b class="yt-title" id="yt-title"></b>
+                      <!-- Channel & waktu satu baris supaya kartu island tidak terlalu tinggi -->
+                      <span class="yt-sub"><span class="yt-author" id="yt-author"></span><span class="yt-time" id="yt-time"></span></span>
+                      <!-- Jalur putar: klik / seret untuk lompat; ±10 detik di kiri-kanan -->
+                      <div class="yt-seek">
+                        <button type="button" class="yt-skip" id="yt-back-btn" title="Mundur 10 detik" aria-label="Mundur 10 detik">−10</button>
+                        <span class="yt-track" id="yt-track"><b id="yt-fill"></b><em id="yt-tip"></em></span>
+                        <button type="button" class="yt-skip" id="yt-fwd-btn" title="Maju 10 detik" aria-label="Maju 10 detik">+10</button>
+                      </div>
+                      <div class="yt-actions">
+                        <button type="button" class="yt-btn yt-list-only" id="yt-prev-btn" title="Video sebelumnya" aria-label="Video sebelumnya"><svg viewBox="0 0 16 16"><path d="M4 3.5v9M12.5 3.5v9L6 8z" /></svg></button>
+                        <button type="button" class="yt-btn main" id="yt-play-btn" title="Jeda" aria-label="Jeda"><svg viewBox="0 0 16 16" class="i-pause"><path d="M5 3.5v9M11 3.5v9" /></svg><svg viewBox="0 0 16 16" class="i-play"><path d="M5 3.2v9.6L12.8 8z" /></svg></button>
+                        <button type="button" class="yt-btn yt-list-only" id="yt-next-btn" title="Video berikutnya" aria-label="Video berikutnya"><svg viewBox="0 0 16 16"><path d="M12 3.5v9M3.5 3.5v9L10 8z" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-mute-btn" title="Bisukan" aria-label="Bisukan"><svg viewBox="0 0 16 16" class="i-sound"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5" /></svg><svg viewBox="0 0 16 16" class="i-muted"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M10.8 6.2l3.4 3.6M14.2 6.2l-3.4 3.6" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-big-btn" title="Perbesar (mode bioskop)" aria-label="Perbesar (mode bioskop)"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-open-btn" title="Buka di browser" aria-label="Buka di browser"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" /></svg></button>
+                        <button type="button" class="yt-btn" id="yt-close-btn" title="Tutup video" aria-label="Tutup video"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-              <div class="page inbox-page" data-page="inbox" aria-label="Kotak masuk">
-                <div class="page-kicker" id="inbox-title"></div>
-                <div class="inbox-latest" id="inbox-latest"></div>
-                <div class="action-row" id="inbox-card-actions"></div>
-              </div>
-              <!-- Kantong: titip file sementara, seret keluar ke folder / aplikasi lain -->
-              <div class="page shelf-page" data-page="shelf" aria-label="Kantong file">
-                <div class="sh-main">
-                  <div class="sh-top"><b id="sh-count">Kantong kosong</b><span id="sh-sub">Seret file ke sini untuk dititip</span></div>
-                  <!-- Satu baris: ikon file (seret satu-satu) + seret semua -->
-                  <div class="sh-row" id="sh-actions" hidden>
-                    <div class="sh-strip" id="sh-strip"></div>
-                    <span class="action-chip primary sh-drag-all" id="shelf-drag-all" draggable="true" title="Seret semua file sekaligus ke folder atau aplikasi">Seret semua</span>
+              <div class="page section sec-focus" data-page="focus" aria-label="Fokus & minum">
+                <div class="page focus-page" aria-label="Fokus">
+                  <div class="focus-island idle" id="focus-island">
+                    <!-- Angka besar seperti jam + garis progres tipis yang terisi selama sesi berjalan -->
+                    <div class="focus-clock">
+                      <b id="focus-sum-time"></b>
+                      <i class="focus-line" aria-hidden="true"><span id="focus-line-bar"></span></i>
+                    </div>
+                    <div class="focus-island-info">
+                      <div class="focus-top-title"><span class="live-dot" aria-hidden="true"></span><span id="focus-sum-title"></span></div>
+                      <div class="focus-island-sub" id="focus-sum-sub"></div>
+                      <div class="action-row" id="focus-card-actions"></div>
+                    </div>
+                    <!-- Kanan: cincin menit fokus hari ini vs target + segmen sesi dalam satu siklus -->
+                    <div class="focus-stats" aria-label="Progres fokus hari ini">
+                      <svg class="fs-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <circle class="fs-track" cx="22" cy="22" r="18" />
+                        <circle class="fs-bar" id="fs-bar" cx="22" cy="22" r="18" pathLength="100" />
+                      </svg>
+                      <b class="fs-pct"><span id="fs-pct">0</span><small>mnt</small></b>
+                      <div class="fs-text"><b id="fs-min">0</b><span id="fs-goal">/ 100 mnt</span></div>
+                      <div class="fs-cycle" id="fs-cycle"></div>
+                      <span class="fs-label" id="fs-label"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="page water-page" aria-label="Minum air">
+                  <div class="wt-main">
+                    <div class="wt-big"><b id="wt-now">0</b><span id="wt-goal">/ 2 L</span><button type="button" class="wt-bell" id="wt-remind" role="switch" aria-checked="true" title="Pengingat minum" aria-label="Pengingat minum"><svg viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3z" /><path d="M6.5 14h3" /></svg></button></div>
+                    <div class="wt-sub" id="wt-sub"></div>
+                    <i class="wt-bar"><span id="wt-fill"></span></i>
+                  </div>
+                  <!-- Air ada di layar Zeno; kolom kanan = tombol catat minum -->
+                  <div class="wt-actions">
+                    <button type="button" class="wt-drink" id="wt-drink"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.3c2.1 2.7 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.9-4.5 4-7.2z" /></svg><span id="wt-drink-text">Minum</span></button>
+                    <button type="button" class="wt-gear" id="wt-settings" title="Atur minum" aria-label="Atur minum"><svg viewBox="0 0 16 16"><path d="M2.5 5h7M12 5h1.5M2.5 11h2M7 11h6.5" /><circle cx="10.5" cy="5" r="1.5" /><circle cx="5.5" cy="11" r="1.5" /></svg></button>
                   </div>
                 </div>
               </div>
-              <!-- Minum air: total hari ini + target, tombol minum, pengingat; kanan = ml per jam -->
-              <!-- Chat: kolom tanya, mikrofon, lampirkan file (bisa juga diseret ke island) -->
-              <div class="page chat-page" data-page="chat" aria-label="Chat dengan Zeno">
-                <div class="chat-last" id="chat-last"></div>
-                <div class="chat-files" id="chat-files" hidden></div>
-                <form class="chat-bar" id="chat-form" autocomplete="off">
-                  <button type="button" class="chat-icon" id="chat-attach" title="Lampirkan file (gambar, PDF, teks)" aria-label="Lampirkan file">
-                    <svg viewBox="0 0 16 16"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L3.6 7.4a4.2 4.2 0 0 0 6 6l4.2-4.2" /></svg>
-                  </button>
-                  <input id="chat-input" placeholder="Tanya Zeno…" spellcheck="false" aria-label="Pesan untuk Zeno" />
-                  <button type="button" class="chat-icon" id="chat-mic" title="Bicara (perintah suara)" aria-label="Bicara">
-                    <svg viewBox="0 0 16 16"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /></svg>
-                  </button>
-                  <button type="submit" class="chat-send" id="chat-send" title="Kirim" aria-label="Kirim">
-                    <svg viewBox="0 0 16 16"><path d="M8 13V3M3.8 7.2 8 3l4.2 4.2" /></svg>
-                  </button>
-                </form>
-                <input type="file" id="chat-file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.py,.java,.go,.rs,.php,.rb,.c,.cpp,.cs,.html,.css,.xml,.yml,.yaml,.sql,.log,.ini,.env" />
-              </div>
-              <!-- Brankas: credential programmer, terenkripsi dengan akun Windows (tanpa kata sandi) -->
-              <div class="page vault-page" data-page="vault" aria-label="Brankas credential">
-                <div class="vt-main">
-                  <div class="vt-top"><b id="vt-title">Brankas credential</b><span id="vt-sub">API key, password, .env — terenkripsi</span></div>
-                  <div class="vt-bar" id="vt-bar">
-                    <input type="search" id="vt-search" placeholder="Cari credential…" aria-label="Cari credential" spellcheck="false" />
-                    <button type="button" class="action-chip primary" id="vt-add">+ Tambah</button>
+              <div class="page section sec-agenda" data-page="agenda" aria-label="Agenda">
+                <div class="page time-page" aria-label="Tugas & jadwal">
+                  <!-- Tiga kolom: ringkasan & tombol · daftar tugas · tanggal + kalender minggu ini -->
+                  <div class="ti-stats">
+                    <div class="ti-big">
+                      <b id="ti-done">0</b><span id="ti-total">/0</span>
+                      <svg class="ti-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="7.5" /><circle class="bar" id="ti-ring-bar" cx="10" cy="10" r="7.5" pathLength="100" /></svg>
+                    </div>
+                    <span class="ti-caption">Tugas selesai hari ini</span>
+                    <div class="ti-actions">
+                      <button type="button" class="ti-chip" id="time-add-todo" title="Tambah tugas"><svg viewBox="0 0 12 12"><path d="M6 2.5v7M2.5 6h7" /></svg>Tambah</button>
+                      <button type="button" class="ti-chip" id="ti-edit" title="Semua tugas"><svg viewBox="0 0 12 12"><path d="M2.5 3.5h7M2.5 6h7M2.5 8.5h4.5" /></svg>Semua</button>
+                    </div>
                   </div>
-                  <span class="vt-error" id="vt-error" role="alert"></span>
+                  <ul class="ti-list" id="ti-list" aria-label="Tugas"></ul>
+                  <div class="ti-cal">
+                    <div class="ti-cal-head"><button type="button" class="ti-date" id="ti-date"></button><b class="ti-time" id="ti-time"></b></div>
+                    <div class="ti-week" id="ti-week" aria-label="Minggu ini"></div>
+                  </div>
+                  <!-- Elemen jam lama (dipakai pembaruan per detik) -->
+                  <span class="clock-time" id="clock-time" hidden></span>
+                  <span id="clock-date" hidden></span><span id="clock-hijri" hidden></span>
+                  <button type="button" id="time-next" hidden></button>
                 </div>
               </div>
-              <div class="page claude-page" data-page="work" aria-label="Kerja">
-                <div class="claude-head">
-                  <span class="live" id="claude-live"></span>
-                  <span class="claude-project" id="claude-project"></span>
+              <div class="page section sec-shelf" data-page="shelf" aria-label="Kantong file">
+                <div class="page shelf-page" aria-label="Kantong file">
+                  <div class="sh-main">
+                    <div class="sh-top"><b id="sh-count">Kantong kosong</b><span id="sh-sub">Seret file ke sini untuk dititip</span></div>
+                    <!-- Satu baris: ikon file (seret satu-satu) + seret semua -->
+                    <div class="sh-row" id="sh-actions" hidden>
+                      <div class="sh-strip" id="sh-strip"></div>
+                      <span class="action-chip primary sh-drag-all" id="shelf-drag-all" draggable="true" title="Seret semua file sekaligus ke folder atau aplikasi">Seret semua</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="claude-meta" id="claude-meta"></div>
-                <ul class="claude-activity" id="claude-activity"></ul>
-                <!-- Saat Claude diam: ringkasan kerja hari ini -->
-                <div class="work-stats" id="work-stats" hidden></div>
-                <div class="action-row" id="work-card-actions"></div>
               </div>
-              <!-- Perangkat: 4 kotak "dadu" (baterai, CPU, RAM, disk) + tombol mic / Wi-Fi / Bluetooth -->
+              <div class="page section sec-vault" data-page="vault" aria-label="Brankas & kerja">
+                <div class="page vault-page" aria-label="Brankas credential">
+                  <div class="vt-main">
+                    <div class="vt-top"><b id="vt-title">Brankas credential</b><span id="vt-sub">API key, password, .env — terenkripsi</span></div>
+                    <div class="vt-bar" id="vt-bar">
+                      <input type="search" id="vt-search" placeholder="Cari credential…" aria-label="Cari credential" spellcheck="false" />
+                      <button type="button" class="action-chip primary" id="vt-add">+ Tambah</button>
+                    </div>
+                    <span class="vt-error" id="vt-error" role="alert"></span>
+                  </div>
+                </div>
+                <div class="page claude-page" aria-label="Kerja">
+                  <div class="claude-head">
+                    <span class="live" id="claude-live"></span>
+                    <span class="claude-project" id="claude-project"></span>
+                  </div>
+                  <div class="claude-meta" id="claude-meta"></div>
+                  <ul class="claude-activity" id="claude-activity"></ul>
+                  <!-- Saat Claude diam: ringkasan kerja hari ini -->
+                  <div class="work-stats" id="work-stats" hidden></div>
+                  <div class="action-row" id="work-card-actions"></div>
+                </div>
+              </div>
+              <div class="page section sec-chat" data-page="chat" aria-label="Tanya Zeno">
+                <div class="page chat-page" aria-label="Chat dengan Zeno">
+                  <div class="chat-last" id="chat-last"></div>
+                  <div class="chat-files" id="chat-files" hidden></div>
+                  <form class="chat-bar" id="chat-form" autocomplete="off">
+                    <button type="button" class="chat-icon" id="chat-attach" title="Lampirkan file (gambar, PDF, teks)" aria-label="Lampirkan file">
+                      <svg viewBox="0 0 16 16"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L3.6 7.4a4.2 4.2 0 0 0 6 6l4.2-4.2" /></svg>
+                    </button>
+                    <input id="chat-input" placeholder="Tanya Zeno…" spellcheck="false" aria-label="Pesan untuk Zeno" />
+                    <button type="button" class="chat-icon" id="chat-mic" title="Bicara (perintah suara)" aria-label="Bicara">
+                      <svg viewBox="0 0 16 16"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /></svg>
+                    </button>
+                    <button type="submit" class="chat-send" id="chat-send" title="Kirim" aria-label="Kirim">
+                      <svg viewBox="0 0 16 16"><path d="M8 13V3M3.8 7.2 8 3l4.2 4.2" /></svg>
+                    </button>
+                  </form>
+                  <input type="file" id="chat-file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.txt,.md,.csv,.json,.js,.ts,.jsx,.tsx,.py,.java,.go,.rs,.php,.rb,.c,.cpp,.cs,.html,.css,.xml,.yml,.yaml,.sql,.log,.ini,.env" />
+                </div>
+              </div>
+              <div class="page section sec-inbox" data-page="inbox" aria-label="Notifikasi & klip">
+                <div class="page inbox-page" aria-label="Kotak masuk">
+                  <div class="page-kicker" id="inbox-title"></div>
+                  <div class="inbox-latest" id="inbox-latest"></div>
+                  <div class="action-row" id="inbox-card-actions"></div>
+                </div>
+              </div>
+              <div class="retired-pages" hidden>
+                <div class="page widget-page" aria-label="Widget">
+                  <button type="button" class="wd-nav prev" id="wd-prev" aria-label="Widget sebelumnya" hidden><svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
+                  <div class="wd-strip" id="wd-strip"></div>
+                  <button type="button" class="wd-nav next" id="wd-next" aria-label="Widget berikutnya"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
+                </div>
+                <div class="page device-page" aria-label="Perangkat">
+                  <div class="dev-grid">
+                    <div class="dev-tile device-battery" id="device-battery">
+                      <span class="bat big dev-bat" aria-hidden="true"><i id="device-bat-fill"></i></span>
+                      <span class="sys-label">Baterai<span id="device-bat-state"></span></span>
+                      <b class="sys-value" id="device-bat-percent">–</b>
+                    </div>
+                    <div class="dev-tile">
+                      <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-cpu" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                      <span class="sys-label">CPU</span>
+                      <b class="sys-value" id="system-cpu-text">–</b>
+                    </div>
+                    <div class="dev-tile">
+                      <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-ram" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                      <span class="sys-label">RAM</span>
+                      <b class="sys-value" id="system-ram-text">–</b>
+                    </div>
+                    <div class="dev-tile">
+                      <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-disk" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                      <span class="sys-label" id="system-disk-label">Disk</span>
+                      <b class="sys-value" id="system-disk-text">–</b>
+                    </div>
+                  </div>
+                  <div class="dev-toggles">
+                    <button type="button" class="quick-toggle mini mic-toggle" id="quick-mic" aria-pressed="false" title="Bisukan mikrofon" aria-label="Bisukan mikrofon">
+                      <svg viewBox="0 0 16 16"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /><path class="slash" d="M2.5 2.5l11 11" /></svg>
+                    </button>
+                    <button type="button" class="quick-toggle mini" id="quick-wifi" aria-pressed="false" title="Wi-Fi" aria-label="Wi-Fi">
+                      <svg viewBox="0 0 16 16"><path d="M1.8 6a9 9 0 0 1 12.4 0M4 8.4a6 6 0 0 1 8 0M6.2 10.8a3 3 0 0 1 3.6 0" /><circle cx="8" cy="13" r="0.8" /></svg>
+                    </button>
+                    <button type="button" class="quick-toggle mini" id="quick-bluetooth" aria-pressed="false" title="Bluetooth" aria-label="Bluetooth">
+                      <svg viewBox="0 0 16 16"><path d="M4.5 5l7 6-3.5 3V2l3.5 3-7 6" /></svg>
+                    </button>
+                  </div>
+                  <span class="system-net" id="system-net" hidden></span>
+                </div>
+              </div>
             </div>
           <div class="retired-pages" hidden aria-hidden="true">
-              <div class="page focus-page" data-retired="focus" aria-label="Fokus">
-                <div class="focus-island idle" id="focus-island">
-                  <!-- Angka besar seperti jam + garis progres tipis yang terisi selama sesi berjalan -->
-                  <div class="focus-clock">
-                    <b id="focus-sum-time"></b>
-                    <i class="focus-line" aria-hidden="true"><span id="focus-line-bar"></span></i>
-                  </div>
-                  <div class="focus-island-info">
-                    <div class="focus-top-title"><span class="live-dot" aria-hidden="true"></span><span id="focus-sum-title"></span></div>
-                    <div class="focus-island-sub" id="focus-sum-sub"></div>
-                    <div class="action-row" id="focus-card-actions"></div>
-                  </div>
-                  <!-- Kanan: cincin menit fokus hari ini vs target + segmen sesi dalam satu siklus -->
-                  <div class="focus-stats" aria-label="Progres fokus hari ini">
-                    <svg class="fs-ring" viewBox="0 0 44 44" aria-hidden="true">
-                      <circle class="fs-track" cx="22" cy="22" r="18" />
-                      <circle class="fs-bar" id="fs-bar" cx="22" cy="22" r="18" pathLength="100" />
-                    </svg>
-                    <b class="fs-pct"><span id="fs-pct">0</span><small>mnt</small></b>
-                    <div class="fs-text"><b id="fs-min">0</b><span id="fs-goal">/ 100 mnt</span></div>
-                    <div class="fs-cycle" id="fs-cycle"></div>
-                    <span class="fs-label" id="fs-label"></span>
-                  </div>
-                </div>
-              </div>
-              <div class="page water-page" data-retired="water" aria-label="Minum air">
-                <div class="wt-main">
-                  <div class="wt-big"><b id="wt-now">0</b><span id="wt-goal">/ 2 L</span><button type="button" class="wt-bell" id="wt-remind" role="switch" aria-checked="true" title="Pengingat minum" aria-label="Pengingat minum"><svg viewBox="0 0 16 16"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3z" /><path d="M6.5 14h3" /></svg></button></div>
-                  <div class="wt-sub" id="wt-sub"></div>
-                  <i class="wt-bar"><span id="wt-fill"></span></i>
-                </div>
-                <!-- Air ada di layar Zeno; kolom kanan = tombol catat minum -->
-                <div class="wt-actions">
-                  <button type="button" class="wt-drink" id="wt-drink"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.3c2.1 2.7 4 4.9 4 7.2a4 4 0 0 1-8 0c0-2.3 1.9-4.5 4-7.2z" /></svg><span id="wt-drink-text">Minum</span></button>
-                  <button type="button" class="wt-gear" id="wt-settings" title="Atur minum" aria-label="Atur minum"><svg viewBox="0 0 16 16"><path d="M2.5 5h7M12 5h1.5M2.5 11h2M7 11h6.5" /><circle cx="10.5" cy="5" r="1.5" /><circle cx="5.5" cy="11" r="1.5" /></svg></button>
-                </div>
-              </div>
-              <div class="page device-page" data-retired="device" aria-label="Perangkat">
-                <div class="dev-grid">
-                  <div class="dev-tile device-battery" id="device-battery">
-                    <span class="bat big dev-bat" aria-hidden="true"><i id="device-bat-fill"></i></span>
-                    <span class="sys-label">Baterai<span id="device-bat-state"></span></span>
-                    <b class="sys-value" id="device-bat-percent">–</b>
-                  </div>
-                  <div class="dev-tile">
-                    <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-cpu" cx="20" cy="20" r="16" pathLength="100" /></svg>
-                    <span class="sys-label">CPU</span>
-                    <b class="sys-value" id="system-cpu-text">–</b>
-                  </div>
-                  <div class="dev-tile">
-                    <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-ram" cx="20" cy="20" r="16" pathLength="100" /></svg>
-                    <span class="sys-label">RAM</span>
-                    <b class="sys-value" id="system-ram-text">–</b>
-                  </div>
-                  <div class="dev-tile">
-                    <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-disk" cx="20" cy="20" r="16" pathLength="100" /></svg>
-                    <span class="sys-label" id="system-disk-label">Disk</span>
-                    <b class="sys-value" id="system-disk-text">–</b>
-                  </div>
-                </div>
-                <div class="dev-toggles">
-                  <button type="button" class="quick-toggle mini mic-toggle" id="quick-mic" aria-pressed="false" title="Bisukan mikrofon" aria-label="Bisukan mikrofon">
-                    <svg viewBox="0 0 16 16"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /><path class="slash" d="M2.5 2.5l11 11" /></svg>
-                  </button>
-                  <button type="button" class="quick-toggle mini" id="quick-wifi" aria-pressed="false" title="Wi-Fi" aria-label="Wi-Fi">
-                    <svg viewBox="0 0 16 16"><path d="M1.8 6a9 9 0 0 1 12.4 0M4 8.4a6 6 0 0 1 8 0M6.2 10.8a3 3 0 0 1 3.6 0" /><circle cx="8" cy="13" r="0.8" /></svg>
-                  </button>
-                  <button type="button" class="quick-toggle mini" id="quick-bluetooth" aria-pressed="false" title="Bluetooth" aria-label="Bluetooth">
-                    <svg viewBox="0 0 16 16"><path d="M4.5 5l7 6-3.5 3V2l3.5 3-7 6" /></svg>
-                  </button>
-                </div>
-                <span class="system-net" id="system-net" hidden></span>
-              </div>
+
+
+
           </div>
           </div>
           <div class="hero-dots" id="hero-dots" role="tablist" aria-label="Section"></div>
@@ -406,314 +427,317 @@
         <!-- Isi bawah, satu per section (urutan sama dengan kartu atas) -->
         <div class="deck-view" id="deck-view">
           <div class="deck-track" id="deck-track">
-            <section class="pane scroll" data-pane="home" aria-label="Aplikasi">
-              <div class="apps-tab" id="apps-tab">
-                <div class="search-box">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
-                  <input id="app-search" placeholder="Cari aplikasi, credential, file, tugas…" autocomplete="off" spellcheck="false" aria-label="Cari apa saja" />
-                  <span class="hint" id="shortcut"></span>
-                </div>
-                <!-- Overview: KPI hari ini, tren 7 hari (pilih ukuran), waktu layar, perangkat, cuaca -->
-                <div class="ov-kpis" id="ov-kpis"></div>
-                <div class="an-card ov-trend">
-                  <div class="an-head">
-                    <span class="page-kicker">Tren 7 hari</span>
-                    <div class="ov-seg" id="ov-seg" role="radiogroup" aria-label="Ukuran tren">
-                      <button type="button" role="radio" data-metric="focus" aria-checked="true">Fokus</button>
-                      <button type="button" role="radio" data-metric="screen" aria-checked="false">Layar</button>
-                      <button type="button" role="radio" data-metric="water" aria-checked="false">Minum</button>
+            <section class="pane scroll section-pane" data-pane="home" aria-label="Beranda">
+              <section class="pane scroll" aria-label="Aplikasi">
+                <div class="apps-tab" id="apps-tab">
+                  <div class="search-box">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
+                    <input id="app-search" placeholder="Cari aplikasi, credential, file, tugas…" autocomplete="off" spellcheck="false" aria-label="Cari apa saja" />
+                    <span class="hint" id="shortcut"></span>
+                  </div>
+                  <!-- Overview: KPI hari ini, tren 7 hari (pilih ukuran), waktu layar, perangkat, cuaca -->
+                  <div class="ov-kpis" id="ov-kpis"></div>
+                  <div class="an-card ov-trend">
+                    <div class="an-head">
+                      <span class="page-kicker">Tren 7 hari</span>
+                      <div class="ov-seg" id="ov-seg" role="radiogroup" aria-label="Ukuran tren">
+                        <button type="button" role="radio" data-metric="focus" aria-checked="true">Fokus</button>
+                        <button type="button" role="radio" data-metric="screen" aria-checked="false">Layar</button>
+                        <button type="button" role="radio" data-metric="water" aria-checked="false">Minum</button>
+                      </div>
+                    </div>
+                    <div class="an-bars" id="ov-bars"></div>
+                    <p class="kpi-note" id="ov-note"></p>
+                  </div>
+                  <div class="an-card ov-screen" id="ov-screen">
+                    <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="ov-screen-total"></span></div>
+                    <div class="an-rings screen-share">
+                      <div class="rings-wrap small">
+                        <svg class="rings" id="ov-donut" viewBox="0 0 120 120" role="img"></svg>
+                      </div>
+                      <ul class="ring-legend" id="ov-legend"></ul>
                     </div>
                   </div>
-                  <div class="an-bars" id="ov-bars"></div>
-                  <p class="kpi-note" id="ov-note"></p>
+                  <!-- Baterai laptop & perangkat yang tersambung (Bluetooth, USB, flashdisk), seperti widget baterai -->
+                  <div class="pane-head home-dev-head"><span class="page-kicker">Perangkat</span><span class="page-kicker" id="home-dev-count"></span></div>
+                  <div class="home-devs" id="home-devs"></div>
+                  <!-- Cuaca (dulu section sendiri): kondisi sekarang + saran utama, grafik 12 jam, fakta singkat -->
+                  <div class="home-wx" id="home-wx" hidden>
+                    <div class="weather-main">
+                      <span class="weather-scene" id="weather-scene" aria-hidden="true"></span>
+                      <span class="weather-temp" id="weather-temp"></span>
+                      <span class="weather-text">
+                        <span class="weather-cond" id="weather-cond"></span>
+                        <span class="page-sub dim" id="weather-feels"></span>
+                      </span>
+                      <span class="page-kicker wx-peak" id="wx-peak"></span>
+                    </div>
+                    <div class="weather-tip" id="weather-tip"></div>
+                    <div class="wx-chart" id="wx-chart" tabindex="0" role="img" aria-label="Grafik suhu dan peluang hujan 12 jam ke depan"></div>
+                    <table class="sr-only" id="wx-table"></table>
+                    <div class="wx-facts" id="weather-details"></div>
+                  </div>
+                  <div class="pane-head" id="apps-head">
+                    <span class="page-kicker">Aplikasi lain</span>
+                    <button type="button" class="link" id="apps-manage">Atur</button>
+                  </div>
+                  <div class="apps" id="apps"></div>
+                  <div class="search-results" id="search-results" role="listbox" hidden></div>
                 </div>
-                <div class="an-card ov-screen" id="ov-screen">
-                  <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="ov-screen-total"></span></div>
+              </section>
+  <div class="wd-block" aria-label="Detail perangkat">
+                <div class="setting-card quick-sheet" id="quick-sheet">
+                  <div class="quick-row" id="quick-volume-row">
+                    <span class="setting-label">
+                      <button type="button" class="quick-icon" id="quick-mute" title="Bisukan" aria-label="Bisukan">
+                        <svg viewBox="0 0 16 16"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path class="waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /><path class="slash" d="M10.5 6l4 4M14.5 6l-4 4" /></svg>
+                      </button>
+                      Volume
+                    </span>
+                    <input type="range" min="0" max="100" step="1" id="quick-volume" aria-label="Volume" />
+                    <span class="quick-value" id="quick-volume-value"></span>
+                  </div>
+                  <div class="quick-row" id="quick-brightness-row">
+                    <span class="setting-label">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" /></svg>
+                      Kecerahan
+                    </span>
+                    <input type="range" min="0" max="100" step="5" id="quick-brightness" aria-label="Kecerahan" />
+                    <span class="quick-value" id="quick-brightness-value"></span>
+                  </div>
+                </div>
+                <!-- Waktu layar: aplikasi terlama hari ini, 7 hari terakhir, dan ringkasan minggu lalu -->
+                <div class="an-card screen-card" id="screen-block">
+                  <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="screen-week-total"></span></div>
                   <div class="an-rings screen-share">
                     <div class="rings-wrap small">
-                      <svg class="rings" id="ov-donut" viewBox="0 0 120 120" role="img"></svg>
+                      <svg class="rings" id="screen-donut" viewBox="0 0 120 120" role="img"></svg>
+                      <div class="rings-center"><b id="screen-total"></b></div>
                     </div>
-                    <ul class="ring-legend" id="ov-legend"></ul>
+                    <ul class="ring-legend" id="screen-legend"></ul>
                   </div>
+                  <div class="an-bars mini" id="screen-week"></div>
                 </div>
-                <!-- Baterai laptop & perangkat yang tersambung (Bluetooth, USB, flashdisk), seperti widget baterai -->
-                <div class="pane-head home-dev-head"><span class="page-kicker">Perangkat</span><span class="page-kicker" id="home-dev-count"></span></div>
-                <div class="home-devs" id="home-devs"></div>
-                <!-- Cuaca (dulu section sendiri): kondisi sekarang + saran utama, grafik 12 jam, fakta singkat -->
-                <div class="home-wx" id="home-wx" hidden>
-                  <div class="weather-main">
-                    <span class="weather-scene" id="weather-scene" aria-hidden="true"></span>
-                    <span class="weather-temp" id="weather-temp"></span>
-                    <span class="weather-text">
-                      <span class="weather-cond" id="weather-cond"></span>
-                      <span class="page-sub dim" id="weather-feels"></span>
-                    </span>
-                    <span class="page-kicker wx-peak" id="wx-peak"></span>
+                <div class="block" id="screen-week-block">
+                  <div class="screen-weekly" id="screen-weekly" hidden>
+                    <div class="screen-weekly-head"><b>Minggu lalu</b><span id="screen-weekly-range"></span></div>
+                    <div class="screen-weekly-stats" id="screen-weekly-stats"></div>
+                    <p id="screen-weekly-change"></p>
                   </div>
-                  <div class="weather-tip" id="weather-tip"></div>
-                  <div class="wx-chart" id="wx-chart" tabindex="0" role="img" aria-label="Grafik suhu dan peluang hujan 12 jam ke depan"></div>
-                  <table class="sr-only" id="wx-table"></table>
-                  <div class="wx-facts" id="weather-details"></div>
-                </div>
-                <div class="pane-head" id="apps-head">
-                  <span class="page-kicker">Aplikasi lain</span>
-                  <button type="button" class="link" id="apps-manage">Atur</button>
-                </div>
-                <div class="apps" id="apps"></div>
-                <div class="search-results" id="search-results" role="listbox" hidden></div>
-              </div>
-            </section>
-
-            <section class="pane scroll" data-pane="time" aria-label="Jadwal & tugas">
-              <!-- Jadwal sholat hari ini (lokasi dari kota cuaca), sholat berikutnya disorot -->
-              <div class="block prayer-block" id="prayer-block" hidden>
-                <div class="prayer-head"><b>Jadwal sholat</b><span id="prayer-city"></span></div>
-                <div class="prayer-row" id="prayer-row"></div>
-              </div>
-              <!-- Kalender bulanan: titik = acara (biru), tenggat tugas (kuning), pengingat (ungu) -->
-              <div class="block cal-block" id="cal-block">
-                <div class="cal-head">
-                  <b id="cal-title"></b>
-                  <button type="button" class="link" id="cal-today">Hari ini</button>
-                  <button type="button" class="link" id="cal-mode" aria-pressed="false">Bulan</button>
-                  <button type="button" class="cal-nav" id="cal-prev" title="Bulan sebelumnya" aria-label="Bulan sebelumnya"><svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
-                  <button type="button" class="cal-nav" id="cal-next" title="Bulan berikutnya" aria-label="Bulan berikutnya"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
-                </div>
-                <div class="cal-grid" id="cal-grid" role="grid"></div>
-                <ul class="cal-day" id="cal-day" aria-live="polite"></ul>
-              </div>
-              <div class="block" id="agenda-block" hidden>
-                <div class="pane-head">
-                  <span class="page-kicker" id="agenda-kicker">Agenda</span>
-                  <button type="button" class="agenda-join" id="agenda-join" hidden>Gabung</button>
-                </div>
-                <ul class="agenda-list" id="agenda-list"></ul>
-              </div>
-              <div class="block" id="reminder-block" hidden>
-                <div class="pane-head"><span class="page-kicker">Pengingat</span></div>
-                <button type="button" class="next-reminder" id="next-reminder" title="Buka pengingat">
-                  <svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5.2" /><path d="M8 6.4V9l1.8 1.2M3 3.2 4.6 2M13 3.2 11.4 2" /></svg>
-                  <span id="next-reminder-text"></span>
-                </button>
-              </div>
-              <div class="block" id="habits-block" hidden>
-                <div class="pane-head"><span class="page-kicker" id="habits-kicker">Kebiasaan hari ini</span></div>
-                <div class="habit-chips" id="habit-chips"></div>
-              </div>
-              <div class="block todos" id="todos">
-                <div class="pane-head">
-                  <span class="page-kicker">Catatan & tugas</span>
-                  <button type="button" class="link" id="todo-clear" hidden>Hapus yang selesai</button>
-                </div>
-                <form class="todo-form" id="todo-form">
-                  <input id="todo-input" maxlength="200" placeholder="Tulis catatan atau tugas, lalu Enter…" autocomplete="off" />
-                  <button type="button" class="due-chip todo-due" id="todo-due"></button>
-                </form>
-                <div class="todo-list" id="todo-list"></div>
-              </div>
-            </section>
-            <section class="pane scroll widget-pane" data-pane="widget" aria-label="Detail widget">
-              <h2 class="wd-heading" id="wd-h-focus">Fokus</h2>
-            <div class="wd-block focus-tab" data-pane="focus" id="focus-tab" aria-label="Ringkasan fokus">
-              <!-- Ringkas: cincin menit fokus vs target + angka utama + satu kesimpulan -->
-              <div class="an-card an-kpi">
-                <div class="rings-wrap small">
-                  <svg class="rings" id="focus-rings" viewBox="0 0 120 120" role="img"></svg>
-                  <div class="rings-center"><b id="rings-pct">0%</b></div>
-                </div>
-                <div class="kpi-grid">
-                  <div><b id="kpi-min">0</b><span>menit hari ini</span></div>
-                  <div><b id="kpi-sessions">0</b><span>sesi hari ini</span></div>
-                  <div><b id="kpi-week">0</b><span>sesi 7 hari</span></div>
-                </div>
-                <p class="kpi-note" id="focus-insight"></p>
-              </div>
-              <div class="an-card">
-                <div class="an-head"><span class="page-kicker">Menit fokus · 7 hari</span><span class="an-total" id="focus-week-total"></span></div>
-                <div class="an-bars" id="focus-bars"></div>
-              </div>
-              <div class="cycle-card slim">
-                <div class="pane-head"><span class="page-kicker">Siklus Pomodoro</span><span class="page-kicker" id="focus-cycle-text"></span></div>
-                <div class="focus-dots big" id="focus-dots" aria-hidden="true"></div>
-                <div class="focus-sub" id="focus-sub" hidden></div>
-              </div>
-              <div class="block" id="timer-block" hidden>
-                <div class="pane-head"><span class="page-kicker">Timer berjalan <span class="count" id="timer-count" hidden></span></span></div>
-                <div class="timer-list" id="timer-list"></div>
-              </div>
-            </div>
-              <h2 class="wd-heading" id="wd-h-water">Minum</h2>
-            <div class="wd-block" data-pane="water" aria-label="Minum 7 hari & pengaturan">
-              <div class="an-card">
-                <div class="an-head"><span class="page-kicker">Minum · 7 hari</span><span class="an-total" id="water-week-total"></span></div>
-                <div class="an-bars" id="water-bars"></div>
-              </div>
-              <div class="an-card wt-settings">
-                <label><span>Sekali minum</span><select id="wt-ml"><option value="150">150 ml</option><option value="200">200 ml</option><option value="250">250 ml</option><option value="330">330 ml</option><option value="500">500 ml</option><option value="600">600 ml</option><option value="750">750 ml</option><option value="1000">1 L</option></select></label>
-                <label><span>Target harian</span><select id="wt-target"><option value="1500">1,5 L</option><option value="2000">2 L</option><option value="2500">2,5 L</option><option value="3000">3 L</option><option value="3500">3,5 L</option></select></label>
-                <label><span>Ingatkan</span><select id="wt-every"><option value="0">Mati</option><option value="30">Tiap 30 m</option><option value="45">Tiap 45 m</option><option value="60">Tiap 1 jam</option><option value="90">Tiap 1,5 jam</option><option value="120">Tiap 2 jam</option></select></label>
-              </div>
-            </div>
-              <h2 class="wd-heading" id="wd-h-device">Perangkat</h2>
-            <div class="wd-block" data-pane="device" aria-label="Detail perangkat">
-              <div class="setting-card quick-sheet" id="quick-sheet">
-                <div class="quick-row" id="quick-volume-row">
-                  <span class="setting-label">
-                    <button type="button" class="quick-icon" id="quick-mute" title="Bisukan" aria-label="Bisukan">
-                      <svg viewBox="0 0 16 16"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path class="waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /><path class="slash" d="M10.5 6l4 4M14.5 6l-4 4" /></svg>
-                    </button>
-                    Volume
-                  </span>
-                  <input type="range" min="0" max="100" step="1" id="quick-volume" aria-label="Volume" />
-                  <span class="quick-value" id="quick-volume-value"></span>
-                </div>
-                <div class="quick-row" id="quick-brightness-row">
-                  <span class="setting-label">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" /></svg>
-                    Kecerahan
-                  </span>
-                  <input type="range" min="0" max="100" step="5" id="quick-brightness" aria-label="Kecerahan" />
-                  <span class="quick-value" id="quick-brightness-value"></span>
-                </div>
-              </div>
-              <!-- Waktu layar: aplikasi terlama hari ini, 7 hari terakhir, dan ringkasan minggu lalu -->
-              <div class="an-card screen-card" id="screen-block">
-                <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="screen-week-total"></span></div>
-                <div class="an-rings screen-share">
-                  <div class="rings-wrap small">
-                    <svg class="rings" id="screen-donut" viewBox="0 0 120 120" role="img"></svg>
-                    <div class="rings-center"><b id="screen-total"></b></div>
-                  </div>
-                  <ul class="ring-legend" id="screen-legend"></ul>
-                </div>
-                <div class="an-bars mini" id="screen-week"></div>
-              </div>
-              <div class="block" id="screen-week-block">
-                <div class="screen-weekly" id="screen-weekly" hidden>
-                  <div class="screen-weekly-head"><b>Minggu lalu</b><span id="screen-weekly-range"></span></div>
-                  <div class="screen-weekly-stats" id="screen-weekly-stats"></div>
-                  <p id="screen-weekly-change"></p>
-                </div>
-              </div>
-              <div class="block">
-                <div class="pane-head"><span class="page-kicker">Tersambung</span><span class="page-kicker" id="device-count"></span></div>
-                <div class="device-list" id="device-list"></div>
-              </div>
-            </div>
-            </section>
-
-            <section class="pane lyrics-pane" data-pane="music" aria-label="Lirik & ringkasan musik">
-              <!-- Lirik: latar dari warna sampul, baris aktif terisi seperti karaoke -->
-              <div class="lyrics-view" id="lyrics-view">
-                <div class="lyrics-head">
-                  <span class="lyrics-kicker" id="lyrics-kicker">Lirik</span>
-                  <span class="lyrics-time" id="lyrics-time"></span>
-                </div>
-                <div class="lyrics-progress" aria-hidden="true"><i id="lyrics-progress"></i></div>
-                <ol class="lyrics-lines" id="lyrics-lines"></ol>
-              </div>
-              <!-- Tanpa lirik: ringkasan dengar musik hari ini -->
-              <div class="music-report" id="music-report" hidden>
-                <div class="focus-stats">
-                  <div><b id="music-listen">0</b><span>menit dengar hari ini</span></div>
-                  <div><b id="music-count">0</b><span>lagu diputar</span></div>
-                </div>
-                <div class="block" id="music-top-block">
-                  <div class="pane-head"><span class="page-kicker">Paling sering hari ini</span><span class="page-kicker" id="music-note"></span></div>
-                  <ol class="music-top" id="music-top"></ol>
                 </div>
                 <div class="block">
-                  <div class="pane-head"><span class="page-kicker">7 hari terakhir</span><span class="page-kicker" id="music-week-total"></span></div>
-                  <div class="week-chart" id="music-week"></div>
+                  <div class="pane-head"><span class="page-kicker">Tersambung</span><span class="page-kicker" id="device-count"></span></div>
+                  <div class="device-list" id="device-list"></div>
                 </div>
               </div>
             </section>
-
-            <section class="pane scroll" data-pane="video" aria-label="Video YouTube">
-              <!-- Tempel / seret link YouTube untuk memutar videonya di sini -->
-              <form class="yt-form" id="yt-form" autocomplete="off">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="2.5" /><path d="M6.8 6v4l3.4-2z" /></svg>
-                <input id="yt-url" placeholder="Tempel link YouTube untuk diputar di sini…" spellcheck="false" />
-                <button type="button" class="yt-clip" id="yt-clip" hidden></button>
-              </form>
-              <!-- Playlist: semua video (judul dari oEmbed), yang diputar disorot; klik = lompat ke video itu -->
-              <div class="yt-queue-block" id="yt-queue-block" hidden>
-                <div class="pane-head"><span class="page-kicker" id="yt-queue-kicker">Daftar putar</span></div>
-                <ol class="yt-queue" id="yt-queue"></ol>
-              </div>
-              <div class="pane-head"><span class="page-kicker">Terakhir ditonton</span><button type="button" class="link" id="yt-history-clear" hidden>Hapus</button></div>
-              <div class="yt-history" id="yt-history"></div>
-              <p class="wall-hint yt-hint">Seret link YouTube dari browser ke island, atau salin link-nya lalu buka section ini. Tombol perbesar membuka video di jendela mengambang yang bisa diseret dan diubah ukurannya.</p>
-            </section>
-            <section class="pane" data-pane="inbox" aria-label="Notifikasi & klip">
-              <div class="pane-head">
-                <div class="focus-modes" role="tablist" aria-label="Kotak masuk">
-                  <button type="button" role="tab" data-inbox="notifs" id="inbox-notifs-tab" aria-selected="true">Notifikasi</button>
-                  <button type="button" role="tab" data-inbox="clips" aria-selected="false">Klip</button>
+            <section class="pane scroll section-pane" data-pane="media" aria-label="Lirik, ringkasan musik & video">
+              <section class="pane lyrics-pane" aria-label="Lirik & ringkasan musik">
+                <!-- Lirik: latar dari warna sampul, baris aktif terisi seperti karaoke -->
+                <div class="lyrics-view" id="lyrics-view">
+                  <div class="lyrics-head">
+                    <span class="lyrics-kicker" id="lyrics-kicker">Lirik</span>
+                    <span class="lyrics-time" id="lyrics-time"></span>
+                  </div>
+                  <div class="lyrics-progress" aria-hidden="true"><i id="lyrics-progress"></i></div>
+                  <ol class="lyrics-lines" id="lyrics-lines"></ol>
                 </div>
-                <button type="button" class="link" id="inbox-action" hidden></button>
-              </div>
-              <section class="notifs" id="notifs"></section>
-              <section class="list-tab" id="clips" hidden></section>
-            </section>
-
-            <!-- Detail Fokus: ringkasan saja (semua tombol ada di island) -->
-            <section class="pane scroll" data-pane="shelf" aria-label="Isi kantong">
-              <div class="pane-head"><span class="page-kicker" id="shelf-title">Kantong</span><button type="button" class="link" id="shelf-clear" hidden>Kosongkan</button></div>
-              <ul class="shelf-list" id="shelf-list"></ul>
-              <p class="shelf-hint" id="shelf-hint">Seret file dari Explorer ke island, pilih "Simpan di kantong". Seret dari sini untuk memindahkannya ke folder, email, atau chat. Yang disimpan hanya alamat filenya, bukan salinan.</p>
-            </section>
-
-            <section class="pane chat-pane" data-pane="chat" aria-label="Percakapan">
-              <div class="pane-head">
-                <span class="page-kicker" id="chat-head">Obrolan dengan Zeno</span>
-                <button type="button" class="link" id="chat-new">Obrolan baru</button>
-              </div>
-              <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
-            </section>
-
-            <section class="pane scroll vault-pane" data-pane="vault" aria-label="Isi brankas">
-              <!-- Tambah / ubah credential -->
-              <form class="vt-editor" id="vt-editor" autocomplete="off" hidden>
-                <div class="vt-row2">
-                  <input id="vt-e-title" placeholder="Nama (mis. Stripe produksi)" aria-label="Nama credential" maxlength="80" />
-                  <select id="vt-e-kind" aria-label="Jenis">
-                    <option value="api">API key / token</option>
-                    <option value="login">Login</option>
-                    <option value="db">Database</option>
-                    <option value="server">Server / SSH</option>
-                    <option value="env">File .env</option>
-                    <option value="other">Lainnya</option>
-                  </select>
+                <!-- Tanpa lirik: ringkasan dengar musik hari ini -->
+                <div class="music-report" id="music-report" hidden>
+                  <div class="focus-stats">
+                    <div><b id="music-listen">0</b><span>menit dengar hari ini</span></div>
+                    <div><b id="music-count">0</b><span>lagu diputar</span></div>
+                  </div>
+                  <div class="block" id="music-top-block">
+                    <div class="pane-head"><span class="page-kicker">Paling sering hari ini</span><span class="page-kicker" id="music-note"></span></div>
+                    <ol class="music-top" id="music-top"></ol>
+                  </div>
+                  <div class="block">
+                    <div class="pane-head"><span class="page-kicker">7 hari terakhir</span><span class="page-kicker" id="music-week-total"></span></div>
+                    <div class="week-chart" id="music-week"></div>
+                  </div>
                 </div>
-                <input id="vt-e-url" placeholder="URL / host (opsional)" aria-label="URL" maxlength="300" />
-                <div class="vt-fields" id="vt-e-fields"></div>
-                <textarea id="vt-e-env" rows="4" placeholder="Tempel isi .env di sini (KEY=VALUE per baris)" aria-label="Isi .env" spellcheck="false" hidden></textarea>
-                <button type="button" class="link" id="vt-e-addfield">+ Tambah baris</button>
-                <textarea id="vt-e-note" rows="2" placeholder="Catatan (opsional)" aria-label="Catatan" maxlength="2000"></textarea>
-                <div class="vt-actions">
-                  <button type="button" class="action-chip" id="vt-e-cancel">Batal</button>
-                  <button type="submit" class="action-chip primary" id="vt-e-save">Simpan</button>
+              </section>
+              <section class="pane scroll" aria-label="Video YouTube">
+                <!-- Tempel / seret link YouTube untuk memutar videonya di sini -->
+                <form class="yt-form" id="yt-form" autocomplete="off">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="2.5" /><path d="M6.8 6v4l3.4-2z" /></svg>
+                  <input id="yt-url" placeholder="Tempel link YouTube untuk diputar di sini…" spellcheck="false" />
+                  <button type="button" class="yt-clip" id="yt-clip" hidden></button>
+                </form>
+                <!-- Playlist: semua video (judul dari oEmbed), yang diputar disorot; klik = lompat ke video itu -->
+                <div class="yt-queue-block" id="yt-queue-block" hidden>
+                  <div class="pane-head"><span class="page-kicker" id="yt-queue-kicker">Daftar putar</span></div>
+                  <ol class="yt-queue" id="yt-queue"></ol>
                 </div>
-              </form>
-              <ul class="vt-list" id="vt-list"></ul>
-              <p class="vt-hint" id="vt-empty" hidden>Belum ada credential. Klik "+ Tambah" untuk menyimpan API key, password, atau isi .env.</p>
+                <div class="pane-head"><span class="page-kicker">Terakhir ditonton</span><button type="button" class="link" id="yt-history-clear" hidden>Hapus</button></div>
+                <div class="yt-history" id="yt-history"></div>
+                <p class="wall-hint yt-hint">Seret link YouTube dari browser ke island, atau salin link-nya lalu buka section ini. Tombol perbesar membuka video di jendela mengambang yang bisa diseret dan diubah ukurannya.</p>
+              </section>
             </section>
-            <section class="pane scroll" data-pane="work" aria-label="Aktivitas & server">
-              <div class="block" id="claude-block" hidden>
-                <div class="pane-head"><span class="page-kicker">Aktivitas Claude</span></div>
-                <ul class="claude-log" id="claude-log"></ul>
+            <section class="pane scroll section-pane" data-pane="focus" aria-label="Fokus, minum & waktu layar">
+  <div class="wd-block focus-tab" id="focus-tab" aria-label="Ringkasan fokus">
+                <!-- Ringkas: cincin menit fokus vs target + angka utama + satu kesimpulan -->
+                <div class="an-card an-kpi">
+                  <div class="rings-wrap small">
+                    <svg class="rings" id="focus-rings" viewBox="0 0 120 120" role="img"></svg>
+                    <div class="rings-center"><b id="rings-pct">0%</b></div>
+                  </div>
+                  <div class="kpi-grid">
+                    <div><b id="kpi-min">0</b><span>menit hari ini</span></div>
+                    <div><b id="kpi-sessions">0</b><span>sesi hari ini</span></div>
+                    <div><b id="kpi-week">0</b><span>sesi 7 hari</span></div>
+                  </div>
+                  <p class="kpi-note" id="focus-insight"></p>
+                </div>
+                <div class="an-card">
+                  <div class="an-head"><span class="page-kicker">Menit fokus · 7 hari</span><span class="an-total" id="focus-week-total"></span></div>
+                  <div class="an-bars" id="focus-bars"></div>
+                </div>
+                <div class="cycle-card slim">
+                  <div class="pane-head"><span class="page-kicker">Siklus Pomodoro</span><span class="page-kicker" id="focus-cycle-text"></span></div>
+                  <div class="focus-dots big" id="focus-dots" aria-hidden="true"></div>
+                  <div class="focus-sub" id="focus-sub" hidden></div>
+                </div>
+                <div class="block" id="timer-block" hidden>
+                  <div class="pane-head"><span class="page-kicker">Timer berjalan <span class="count" id="timer-count" hidden></span></span></div>
+                  <div class="timer-list" id="timer-list"></div>
+                </div>
               </div>
-              <div class="pane-head">
-                <span class="page-kicker">Server & project</span>
-                <button type="button" class="link" id="dev-refresh">Periksa sekarang</button>
-              </div>
-              <div class="list-tab dev-tab" id="dev">
-                <div class="dev-group" id="dev-services"></div>
-                <div class="dev-group" id="dev-projects"></div>
+  <div class="wd-block" aria-label="Minum 7 hari & pengaturan">
+                <div class="an-card">
+                  <div class="an-head"><span class="page-kicker">Minum · 7 hari</span><span class="an-total" id="water-week-total"></span></div>
+                  <div class="an-bars" id="water-bars"></div>
+                </div>
+                <div class="an-card wt-settings">
+                  <label><span>Sekali minum</span><select id="wt-ml"><option value="150">150 ml</option><option value="200">200 ml</option><option value="250">250 ml</option><option value="330">330 ml</option><option value="500">500 ml</option><option value="600">600 ml</option><option value="750">750 ml</option><option value="1000">1 L</option></select></label>
+                  <label><span>Target harian</span><select id="wt-target"><option value="1500">1,5 L</option><option value="2000">2 L</option><option value="2500">2,5 L</option><option value="3000">3 L</option><option value="3500">3,5 L</option></select></label>
+                  <label><span>Ingatkan</span><select id="wt-every"><option value="0">Mati</option><option value="30">Tiap 30 m</option><option value="45">Tiap 45 m</option><option value="60">Tiap 1 jam</option><option value="90">Tiap 1,5 jam</option><option value="120">Tiap 2 jam</option></select></label>
+                </div>
               </div>
             </section>
-
+            <section class="pane scroll section-pane" data-pane="agenda" aria-label="Jadwal & tugas">
+              <section class="pane scroll" aria-label="Jadwal & tugas">
+                <!-- Jadwal sholat hari ini (lokasi dari kota cuaca), sholat berikutnya disorot -->
+                <div class="block prayer-block" id="prayer-block" hidden>
+                  <div class="prayer-head"><b>Jadwal sholat</b><span id="prayer-city"></span></div>
+                  <div class="prayer-row" id="prayer-row"></div>
+                </div>
+                <!-- Kalender bulanan: titik = acara (biru), tenggat tugas (kuning), pengingat (ungu) -->
+                <div class="block cal-block" id="cal-block">
+                  <div class="cal-head">
+                    <b id="cal-title"></b>
+                    <button type="button" class="link" id="cal-today">Hari ini</button>
+                    <button type="button" class="link" id="cal-mode" aria-pressed="false">Bulan</button>
+                    <button type="button" class="cal-nav" id="cal-prev" title="Bulan sebelumnya" aria-label="Bulan sebelumnya"><svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
+                    <button type="button" class="cal-nav" id="cal-next" title="Bulan berikutnya" aria-label="Bulan berikutnya"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
+                  </div>
+                  <div class="cal-grid" id="cal-grid" role="grid"></div>
+                  <ul class="cal-day" id="cal-day" aria-live="polite"></ul>
+                </div>
+                <div class="block" id="agenda-block" hidden>
+                  <div class="pane-head">
+                    <span class="page-kicker" id="agenda-kicker">Agenda</span>
+                    <button type="button" class="agenda-join" id="agenda-join" hidden>Gabung</button>
+                  </div>
+                  <ul class="agenda-list" id="agenda-list"></ul>
+                </div>
+                <div class="block" id="reminder-block" hidden>
+                  <div class="pane-head"><span class="page-kicker">Pengingat</span></div>
+                  <button type="button" class="next-reminder" id="next-reminder" title="Buka pengingat">
+                    <svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5.2" /><path d="M8 6.4V9l1.8 1.2M3 3.2 4.6 2M13 3.2 11.4 2" /></svg>
+                    <span id="next-reminder-text"></span>
+                  </button>
+                </div>
+                <div class="block" id="habits-block" hidden>
+                  <div class="pane-head"><span class="page-kicker" id="habits-kicker">Kebiasaan hari ini</span></div>
+                  <div class="habit-chips" id="habit-chips"></div>
+                </div>
+                <div class="block todos" id="todos">
+                  <div class="pane-head">
+                    <span class="page-kicker">Catatan & tugas</span>
+                    <button type="button" class="link" id="todo-clear" hidden>Hapus yang selesai</button>
+                  </div>
+                  <form class="todo-form" id="todo-form">
+                    <input id="todo-input" maxlength="200" placeholder="Tulis catatan atau tugas, lalu Enter…" autocomplete="off" />
+                    <button type="button" class="due-chip todo-due" id="todo-due"></button>
+                  </form>
+                  <div class="todo-list" id="todo-list"></div>
+                </div>
+              </section>
+            </section>
+            <section class="pane scroll section-pane" data-pane="shelf" aria-label="Isi kantong">
+              <section class="pane scroll" aria-label="Isi kantong">
+                <div class="pane-head"><span class="page-kicker" id="shelf-title">Kantong</span><button type="button" class="link" id="shelf-clear" hidden>Kosongkan</button></div>
+                <ul class="shelf-list" id="shelf-list"></ul>
+                <p class="shelf-hint" id="shelf-hint">Seret file dari Explorer ke island, pilih "Simpan di kantong". Seret dari sini untuk memindahkannya ke folder, email, atau chat. Yang disimpan hanya alamat filenya, bukan salinan.</p>
+              </section>
+            </section>
+            <section class="pane scroll section-pane" data-pane="vault" aria-label="Brankas, aktivitas & server">
+              <section class="pane scroll vault-pane" aria-label="Isi brankas">
+                <!-- Tambah / ubah credential -->
+                <form class="vt-editor" id="vt-editor" autocomplete="off" hidden>
+                  <div class="vt-row2">
+                    <input id="vt-e-title" placeholder="Nama (mis. Stripe produksi)" aria-label="Nama credential" maxlength="80" />
+                    <select id="vt-e-kind" aria-label="Jenis">
+                      <option value="api">API key / token</option>
+                      <option value="login">Login</option>
+                      <option value="db">Database</option>
+                      <option value="server">Server / SSH</option>
+                      <option value="env">File .env</option>
+                      <option value="other">Lainnya</option>
+                    </select>
+                  </div>
+                  <input id="vt-e-url" placeholder="URL / host (opsional)" aria-label="URL" maxlength="300" />
+                  <div class="vt-fields" id="vt-e-fields"></div>
+                  <textarea id="vt-e-env" rows="4" placeholder="Tempel isi .env di sini (KEY=VALUE per baris)" aria-label="Isi .env" spellcheck="false" hidden></textarea>
+                  <button type="button" class="link" id="vt-e-addfield">+ Tambah baris</button>
+                  <textarea id="vt-e-note" rows="2" placeholder="Catatan (opsional)" aria-label="Catatan" maxlength="2000"></textarea>
+                  <div class="vt-actions">
+                    <button type="button" class="action-chip" id="vt-e-cancel">Batal</button>
+                    <button type="submit" class="action-chip primary" id="vt-e-save">Simpan</button>
+                  </div>
+                </form>
+                <ul class="vt-list" id="vt-list"></ul>
+                <p class="vt-hint" id="vt-empty" hidden>Belum ada credential. Klik "+ Tambah" untuk menyimpan API key, password, atau isi .env.</p>
+              </section>
+              <section class="pane scroll" aria-label="Aktivitas & server">
+                <div class="block" id="claude-block" hidden>
+                  <div class="pane-head"><span class="page-kicker">Aktivitas Claude</span></div>
+                  <ul class="claude-log" id="claude-log"></ul>
+                </div>
+                <div class="pane-head">
+                  <span class="page-kicker">Server & project</span>
+                  <button type="button" class="link" id="dev-refresh">Periksa sekarang</button>
+                </div>
+                <div class="list-tab dev-tab" id="dev">
+                  <div class="dev-group" id="dev-services"></div>
+                  <div class="dev-group" id="dev-projects"></div>
+                </div>
+              </section>
+            </section>
+            <section class="pane scroll section-pane" data-pane="chat" aria-label="Percakapan">
+              <section class="pane chat-pane" aria-label="Percakapan">
+                <div class="pane-head">
+                  <span class="page-kicker" id="chat-head">Obrolan dengan Zeno</span>
+                  <button type="button" class="link" id="chat-new">Obrolan baru</button>
+                </div>
+                <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+              </section>
+            </section>
+            <section class="pane scroll section-pane" data-pane="inbox" aria-label="Notifikasi & klip">
+              <section class="pane" aria-label="Notifikasi & klip">
+                <div class="pane-head">
+                  <div class="focus-modes" role="tablist" aria-label="Kotak masuk">
+                    <button type="button" role="tab" data-inbox="notifs" id="inbox-notifs-tab" aria-selected="true">Notifikasi</button>
+                    <button type="button" role="tab" data-inbox="clips" aria-selected="false">Klip</button>
+                  </div>
+                  <button type="button" class="link" id="inbox-action" hidden></button>
+                </div>
+                <section class="notifs" id="notifs"></section>
+                <section class="list-tab" id="clips" hidden></section>
+              </section>
+            </section>
           </div>
         </div>
 
@@ -792,7 +816,16 @@
     </div>
     <script src="tauri-bridge.js"></script>
     <script src="buddy.js"></script>
+    <script src="eyes.js"></script>
     <script src="sounds.js"></script>
     <script src="app.js"></script>
+    <script src="sections/home.js"></script>
+    <script src="sections/media.js"></script>
+    <script src="sections/focus.js"></script>
+    <script src="sections/agenda.js"></script>
+    <script src="sections/shelf.js"></script>
+    <script src="sections/vault.js"></script>
+    <script src="sections/chat.js"></script>
+    <script src="sections/inbox.js"></script>
   </body>
 </html>

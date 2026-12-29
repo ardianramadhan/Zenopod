@@ -12746,3 +12746,248 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
   gap: 4px;
   padding: 5px;
 }
+
+/* ---------- Kartu island elegan (bersama mata robot, lihat eyes.css) ----------
+   Kartu solid gelap dengan garis tipis; Cuaca & Sholat diberi gradasi supaya jadi titik fokus halaman Widget. */
+.wd-card {
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: #151518;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.wd-card.link:hover {
+  background: #1b1b1f;
+}
+
+.wd-card.wd-weather {
+  background: linear-gradient(180deg, #0c1424 0%, #12305e 58%, #2c6cc9 100%);
+  box-shadow: inset 0 0 0 1px rgba(140, 194, 255, 0.16);
+}
+
+.wd-card.wd-weather.link:hover {
+  background: linear-gradient(180deg, #0f182b 0%, #163a70 58%, #3477d6 100%);
+}
+
+.wd-card.wd-weather .wd-label,
+.wd-card.wd-weather .wd-sub,
+.wd-card.wd-weather .wd-foot {
+  color: rgba(232, 240, 255, 0.82);
+}
+
+.wd-card.wd-prayer {
+  background: linear-gradient(160deg, #161c2e 0%, #121318 70%);
+}
+
+.wd-card.wd-prayer.link:hover {
+  background: linear-gradient(160deg, #1a2236 0%, #16171d 70%);
+}
+
+/* Daftar tugas island Waktu: senada dengan kartu widget. */
+.time-page .ti-list {
+  background: #151518;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+/* Mata robot di panel: ruang Zeno lama terasa kosong tanpa badan; beri layar gelap halus sebagai wajah. */
+.buddy-big .eyes {
+  border-radius: 22px;
+  background: radial-gradient(70% 60% at 50% 45%, rgba(140, 194, 255, 0.07), transparent 70%);
+}
+
+/* ---------- Kapsul lirik: nada musik beranimasi + baris lirik saja (mode jangan ganggu) ---------- */
+.pill-notes {
+  display: none;
+}
+
+.shell.lyric-live .pill > :not(.pill-notes, .pill-text, .osd, .privacy-dots) {
+  display: none !important;
+}
+
+.shell.lyric-live .pill-notes {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.pill-notes svg {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+  fill: none;
+  stroke: #8cc2ff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(57, 135, 229, 0.7));
+}
+
+.pill-notes circle {
+  fill: #8cc2ff;
+  stroke: none;
+}
+
+/* Dua nada naik-turun bergantian mengikuti ketukan pelan. */
+.pill-notes .n1 {
+  animation: note-bob 1.4s ease-in-out infinite;
+}
+
+.pill-notes .n2 {
+  animation: note-bob 1.4s ease-in-out infinite;
+  animation-delay: -0.7s;
+}
+
+@keyframes note-bob {
+  50% {
+    translate: 0 -2px;
+    opacity: 0.6;
+  }
+}
+
+.shell.lyric-live .pill-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tata letak "tengah" menyembunyikan teks slide; di mode lirik barisnya justru yang ditampilkan. */
+.shell.lyric-live:not(.resting) .pill .pill-text {
+  opacity: 1 !important;
+}
+
+.shell.lyric-live .pill-text .tick-icon {
+  display: none;
+}
+
+/* Kapsul fokus: cincin "bernapas" pelan, suasana tenang (hanya saat berjalan). */
+.shell.focus-live .pill-focus:not(.paused) .pf-ring {
+  animation: focus-breathe 4s ease-in-out infinite;
+}
+
+@keyframes focus-breathe {
+  50% {
+    filter: drop-shadow(0 0 4px rgba(57, 135, 229, 0.75));
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-notes .n1,
+  .pill-notes .n2,
+  .shell.focus-live .pill-focus .pf-ring {
+    animation: none;
+  }
+}
+
+/* ---------- Kapsul Claude Code: cincin kerja + langkah + lama kerja (bersih) ---------- */
+.pill-work {
+  display: none;
+}
+
+.shell.claude-live .pill > :not(.pill-work, .pill-text, .osd, .privacy-dots) {
+  display: none !important;
+}
+
+.shell.claude-live:not(.resting) .pill .pill-text {
+  opacity: 1 !important;
+  flex: 1;
+  min-width: 0;
+}
+
+.shell.claude-live .pill-work {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.pill-work svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.pill-work .pw-track {
+  fill: none;
+  stroke: rgba(57, 135, 229, 0.22);
+  stroke-width: 2.2;
+}
+
+.pill-work .pw-arc {
+  fill: none;
+  stroke: #5ba8f5;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 28 100;
+  transform-origin: 10px 10px;
+  animation: work-spin 1.1s linear infinite;
+  filter: drop-shadow(0 0 2px rgba(57, 135, 229, 0.8));
+}
+
+.pill-work .pw-core {
+  fill: #8cc2ff;
+  animation: work-core 1.6s ease-in-out infinite;
+}
+
+@keyframes work-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes work-core {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Menunggu izin: cincin penuh kuning berdenyut, inti ikut kuning. */
+.shell.claude-waiting .pill-work .pw-arc {
+  stroke: #ffb340;
+  stroke-dasharray: 100 100;
+  animation: work-wait 1.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 3px rgba(255, 179, 64, 0.8));
+}
+
+.shell.claude-waiting .pill-work .pw-core {
+  fill: #ffd27a;
+}
+
+@keyframes work-wait {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Label satu baris dengan ellipsis; lama kerja rata kanan dengan angka tabular. */
+.shell.claude-live .pill-text .tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.shell.claude-live .claude-shimmer {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shell.claude-live .claude-elapsed {
+  flex: none;
+  margin-left: auto;
+  /* Jauhkan dari lengkung kanan kapsul supaya angka tidak terpotong. */
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-work .pw-arc,
+  .pill-work .pw-core {
+    animation: none;
+  }
+}

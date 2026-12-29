@@ -96,6 +96,9 @@ function makeDraggable(handle, { clickToOpen = false } = {}) {
   };
   handle.addEventListener('pointerup', release);
   handle.addEventListener('pointercancel', release);
+  // Pindah ke monitor dengan skala lain bisa membuat WebView kehilangan tangkapan mouse (tanpa pointerup):
+  // anggap selesai supaya status geser tidak tersangkut.
+  handle.addEventListener('lostpointercapture', release);
 }
 
 // Panel dibuka = hanya kartu atas; isi bawah (detail) dibuka lewat kartu, gagang ⌄, atau panah bawah.
@@ -445,18 +448,22 @@ setInterval(() => {
   updateResting();
   updateCentered();
   renderPillFocus();
+  syncClaudeLive();
+  // Lama kerja Claude berjalan tiap detik.
+  if (shell.classList.contains('claude-live') && tickKey === 'claude') renderPillText();
 }, 1000);
 
 // ---------- Maskot ----------
 
-// Dua maskot: kecil di kapsul, besar di panel (komponen dari buddy.js).
-const buddy = window.createBuddy();
-const bigBuddy = window.createBuddy();
-const peekBuddy = window.createBuddy();
+// Zeno di island = sepasang mata robot (eyes.js): kecil di kapsul, besar di panel, di kartu peek,
+// dan di kotak sampul musik. Zeno badan penuh (buddy.js) tetap dipakai di Pengaturan & landing page.
+const buddy = window.createEyes();
+const bigBuddy = window.createEyes();
+const peekBuddy = window.createEyes();
 $('buddy-slot').replaceWith(buddy.el);
 $('buddy-big').append(bigBuddy.el);
 // Section Musik: Zeno kecil di kotak sampul (Zeno besar disembunyikan supaya lirik dapat ruang).
-const artBuddy = window.createBuddy();
+const artBuddy = window.createEyes();
 document.querySelector('.np-art').append(artBuddy.el);
 $('peek-slot').append(peekBuddy.el);
 
@@ -1337,7 +1344,7 @@ function startFocusLoop() {
   const step = () => {
     focusFrame = null;
     if (!focusState.phase || !focusState.running) return;
-    if (open && PAGES[pageIndex].id === 'widget') {
+    if (open && inSection('widget')) {
       tickFocusIsland();
       if (detail) tickFocus();
     }
@@ -1909,20 +1916,17 @@ window.kapsul.onDev(renderDev);
 
 const PAGES = [
   { id: 'home', label: 'Beranda', sound: 'hello' },
-  { id: 'time', label: 'Waktu & jadwal', sound: 'ticktock' },
-  { id: 'widget', label: 'Widget', sound: 'pop' },
-  { id: 'music', label: 'Musik', sound: 'note' },
-  { id: 'video', label: 'Video', sound: 'pop' },
-  { id: 'inbox', label: 'Kotak masuk', sound: 'pop' },
-  { id: 'shelf', label: 'Kantong', sound: 'pop' },
-  { id: 'chat', label: 'Chat', sound: 'pop' },
-  { id: 'vault', label: 'Brankas', sound: 'tick' },
-  { id: 'work', label: 'Kerja', sound: 'tick' },
+  { id: 'media', label: 'Musik & video', sound: 'note' },
+  { id: 'focus', label: 'Fokus & minum', sound: 'pop' },
+  { id: 'agenda', label: 'Agenda', sound: 'ticktock' },
+  { id: 'shelf', label: 'Kantong file', sound: 'pop' },
+  { id: 'vault', label: 'Brankas & kerja', sound: 'tick' },
+  { id: 'chat', label: 'Tanya Zeno', sound: 'pop' },
+  { id: 'inbox', label: 'Notifikasi & klip', sound: 'pop' },
 ];
 
-// Cuaca hanya kalau kota sudah dipilih; Kerja saat Claude bekerja atau ada server/project dipantau.
-function pageAvailable(page) {
-  if (page.id === 'work') return claudeState.active.length > 0 || devEnabled;
+// Semua section selalu tersedia (Brankas & kerja selalu ada; isi Kerja muncul bila dipakai).
+function pageAvailable() {
   return true;
 }
 
@@ -1937,21 +1941,35 @@ try {
 function pageMood() {
   const page = PAGES[pageIndex].id;
   if (page === 'home') return (petState?.hunger ?? 100) < 25 ? 'hungry' : 'greet';
-  if (page === 'chat') return chatState.busy ? 'think' : pendingFiles.length ? 'hungry' : 'happy';
-  if (page === 'music') return media.playing ? 'music' : 'listen';
-  if (page === 'time') return 'clock';
+  if (page === 'media') return media.playing ? 'music' : 'listen';
+  if (page === 'focus') return focusState.phase === 'focus' && focusState.running ? 'focus' : 'happy';
+  if (page === 'agenda') return 'clock';
   if (page === 'shelf') return shelfItems.length ? 'happy' : 'hungry';
-  if (page === 'vault') return 'smug';
-  if (page === 'widget') return 'happy';
+  if (page === 'vault') return claudeWaiting() ? 'surprised' : claudeBusy() ? (claudeState.active[0]?.state === 'thinking' ? 'think' : 'work') : 'smug';
+  if (page === 'chat') return chatState.busy ? 'think' : pendingFiles.length ? 'hungry' : 'happy';
   if (page === 'inbox') return notifs.items.length ? 'surprised' : 'happy';
-  if (page === 'work') return claudeWaiting() ? 'surprised' : claudeBusy() ? (claudeState.active[0]?.state === 'thinking' ? 'think' : 'work') : 'focus';
   return 'idle';
 }
 
 // Fokus, Minum, Perangkat dulu section sendiri; kini kartu & detail di section Widget.
-const SECTION_ALIAS = { focus: 'widget', water: 'widget', device: 'widget' };
+const SECTION_ALIAS = {
+  music: 'media',
+  video: 'media',
+  water: 'focus',
+  widget: 'focus',
+  time: 'agenda',
+  todo: 'agenda',
+  prayer: 'agenda',
+  device: 'home',
+  weather: 'home',
+  work: 'vault',
+  dev: 'vault',
+  clips: 'inbox',
+};
 const sectionIndex = (id) => PAGES.findIndex((p) => p.id === (SECTION_ALIAS[id] ?? id));
 const goToSection = (id, options) => goToPage(sectionIndex(id), options);
+// Section yang sedang dibuka sama dengan id (nama lama ikut dipetakan, mis. 'music' → 'media').
+const inSection = (id) => PAGES[pageIndex]?.id === (SECTION_ALIAS[id] ?? id);
 
 // Section yang tidak sedang dibuka "tidur": tidak di-layout, digambar, atau dianimasikan (content-visibility,
 // lihat style.css .asleep). Section lama baru tidur setelah animasi geser selesai.
@@ -2242,7 +2260,7 @@ function placeDice(animate = true) {
 }
 
 setInterval(() => {
-  if (!open || PAGES[pageIndex]?.id !== 'home' || diceTiles.length < 2) return;
+  if (!open || !inSection('home') || diceTiles.length < 2) return;
   if ($('quick-apps').matches(':hover, :focus-within')) return;
   diceTurn = (diceTurn + 1) % Math.max(4, diceTiles.length);
   placeDice(true);
@@ -2902,40 +2920,36 @@ function renderClaudeLog(activity) {
 function renderPage() {
   const page = PAGES[pageIndex].id;
   const now = new Date();
-  if (page === 'home') renderHome(now);
-  else if (page === 'chat') renderChat();
-  else if (page === 'music') {
+  if (page === 'home') {
+    renderHome(now);
+    renderDeviceTop();
+  } else if (page === 'media') {
     renderLyrics();
     queueMicrotask(renderIslandLyrics);
-  }
-  else if (page === 'time') {
+  } else if (page === 'focus') {
+    renderFocusSummary();
+    renderWaterPage();
+  } else if (page === 'agenda') {
     renderClock(now);
     renderTimeCard();
     queueMicrotask(renderTodoIsland);
     renderAgenda();
     renderHabits();
-  }
-  else if (page === 'widget') {
-    renderWidgets();
-    // Detail Widget memuat isi lama Fokus, Minum, Perangkat.
-    renderFocusSummary();
-    renderWaterPage();
-    renderDeviceTop();
-  }
+  } else if (page === 'vault') renderClaudeCard();
+  else if (page === 'chat') renderChat();
   else if (page === 'inbox') renderInboxSummary();
-  else if (page === 'work') renderClaudeCard();
 }
 
 setInterval(() => {
-  if (open && PAGES[pageIndex].id === 'music') renderMusicProgress();
-  if (open && PAGES[pageIndex].id === 'time') {
+  if (open && inSection('music')) renderMusicProgress();
+  if (open && inSection('time')) {
     renderClock(new Date());
     if (new Date().getSeconds() === 0) {
       renderTimeCard();
       renderTodoIsland();
     }
   }
-  if (open && PAGES[pageIndex].id === 'widget' && !focusState.running) renderFocusSummary();
+  if (open && inSection('widget') && !focusState.running) renderFocusSummary();
 }, 1000);
 
 // ---------- Kostum, cuaca & baterai ----------
@@ -3024,7 +3038,7 @@ function renderBattery() {
     badge.classList.toggle('thin', percent < 45);
     badge.title = `Baterai ${percent}%${battery.charging ? ' · mengisi daya' : ''}`;
   }
-  if (PAGES[pageIndex].id === 'widget') renderDeviceTop();
+  if (inSection('widget')) renderDeviceTop();
   renderBuddy();
 }
 
@@ -3696,7 +3710,7 @@ function renderChatLog() {
 function renderChat() {
   renderChatCard();
   renderChatLog();
-  if (PAGES[pageIndex].id === 'chat') renderBuddy();
+  if (inSection('chat')) renderBuddy();
 }
 
 window.kapsul.onChat((state) => {
@@ -3772,7 +3786,7 @@ $('chat-last').addEventListener('click', () => {
     const files = [...event.dataTransfer.files];
     const point = { x: event.clientX, y: event.clientY };
     if (!files.length) return;
-    if (open && PAGES[pageIndex]?.id === 'shelf') window.kapsul.shelfAdd(window.kapsul.filePaths(files));
+    if (open && inSection('shelf')) window.kapsul.shelfAdd(window.kapsul.filePaths(files));
     else askDropTarget(files, point);
   });
 })();
@@ -4523,7 +4537,7 @@ function renderScreen() {
 window.kapsul.onScreen((data) => {
   screenState = data;
   renderScreen();
-  if (PAGES[pageIndex]?.id === 'home') renderOverview();
+  if (inSection('home')) renderOverview();
 });
 
 window.kapsul.onStats((data) => {
@@ -4535,7 +4549,7 @@ window.kapsul.onStats((data) => {
   renderFocusReport();
   renderMusicReport();
   if (!claudeState.active.length) renderWorkStats();
-  if (['home', 'focus'].includes(PAGES[pageIndex].id)) renderPage();
+  if (['home', 'focus'].some(inSection)) renderPage();
 });
 
 // ---------- Agenda (kalender) ----------
@@ -4592,7 +4606,7 @@ window.kapsul.onCalendar((data) => {
 });
 
 setInterval(() => {
-  if (open && PAGES[pageIndex].id === 'time') renderAgenda();
+  if (open && inSection('time')) renderAgenda();
 }, 30_000);
 
 // ---------- Kebiasaan ----------
@@ -4664,7 +4678,7 @@ function bytesText(n) {
 window.kapsul.onSystem((state) => {
   const was = systemNow?.online;
   systemNow = state;
-  if (PAGES[pageIndex].id === 'widget') renderPage();
+  if (inSection('widget')) renderPage();
   if (was !== state?.online) renderPillText();
 });
 
@@ -4805,7 +4819,7 @@ function renderPet() {
   $('home-level').textContent = `Lv ${petState.level}`;
   $('home-progress').title = `${profile.buddyName || 'Zeno'} level ${petState.level} · ${Math.floor(petState.xp)}/${petState.needed} XP ke level ${petState.level + 1}`;
   $('home-xpring').style.strokeDasharray = `${Math.min(100, (petState.xp / petState.needed) * 100)} 100`;
-  if (PAGES[pageIndex].id === 'home') renderBuddy();
+  if (inSection('home')) renderBuddy();
 }
 
 for (const button of document.querySelectorAll('[data-food]')) {
@@ -4993,7 +5007,7 @@ function renderVault() {
   const shown = entries.filter((e) => !query || [e.title, e.url, VAULT_KINDS[e.kind], ...e.fields.map((f) => f.label)].join(' ').toLowerCase().includes(query));
   $('vt-empty').hidden = !ready || entries.length > 0;
   $('vt-list').replaceChildren(...shown.map(vaultCard));
-  if (PAGES[pageIndex]?.id === 'vault') renderBuddy();
+  if (inSection('vault')) renderBuddy();
 }
 
 function vaultButton(icon, title, onClick) {
@@ -5322,7 +5336,7 @@ function renderWidgets() {
   {
     const drank = statsToday?.waterMl ?? 0;
     const ratio = Math.min(1, drank / (waterSettings.target || 2000));
-    const card = wdCard('water', 'Minum', () => revealInSection('widget', '#wd-h-water'));
+    const card = wdCard('water', 'Minum', () => goToSection('focus'));
     const row = document.createElement('div');
     row.className = 'wd-row';
     row.innerHTML = `<div class="wd-main"><b class="wd-big"></b><span class="wd-sub"></span></div><svg class="wd-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="wd-ring-track" cx="20" cy="20" r="16" /><circle class="wd-ring-fill" cx="20" cy="20" r="16" pathLength="100" /></svg>`;
@@ -5344,7 +5358,7 @@ function renderWidgets() {
   {
     const { phase, running } = focusState;
     const timer = activeTimer();
-    const card = wdCard('focus', timer ? timer.label : phase ? PHASE[phase] : 'Fokus', () => revealInSection('widget', '#wd-h-focus'));
+    const card = wdCard('focus', timer ? timer.label : phase ? PHASE[phase] : 'Fokus', () => goToSection('focus'));
     const row = document.createElement('div');
     row.className = 'wd-row';
     const remaining = timer ? Math.max(0, timer.endsAt - Date.now()) : phase ? Math.max(0, focusRemaining()) : pickedMinutes() * 60_000;
@@ -5365,7 +5379,7 @@ function renderWidgets() {
 
   // Perangkat: baterai, CPU, RAM.
   {
-    const card = wdCard('device', 'Perangkat', () => revealInSection('widget', '#wd-h-device'));
+    const card = wdCard('device', 'Perangkat', () => goToSection('home'));
     const bars = document.createElement('div');
     bars.className = 'wd-bars';
     const rows = [];
@@ -5423,7 +5437,7 @@ $('wd-strip').addEventListener(
 for (const type of ['pointerdown', 'wheel']) $('wd-strip').addEventListener(type, (event) => event.stopPropagation(), { passive: true });
 
 setInterval(() => {
-  if (open && PAGES[pageIndex]?.id === 'widget') renderWidgets();
+  if (open && inSection('widget')) renderWidgets();
 }, 1000);
 
 // ---------- Kantong file ----------
@@ -5534,7 +5548,7 @@ function renderShelf() {
     more.textContent = `+${count - SHELF_STRIP}`;
     strip.append(more);
   }
-  if (PAGES[pageIndex]?.id === 'shelf') renderBuddy();
+  if (inSection('shelf')) renderBuddy();
 }
 
 window.kapsul.onShelf?.((list) => {
@@ -5631,11 +5645,11 @@ function renderIslandLyrics() {
   const np = document.querySelector('.np');
   np.classList.toggle('with-lyrics', on);
   // Zeno besar disembunyikan di section Musik supaya lirik dapat ruang (Zeno tetap di kapsul).
-  $('media').classList.toggle('lyric-mode', on && PAGES[pageIndex]?.id === 'music');
-  $('media').classList.toggle('music-mode', PAGES[pageIndex]?.id === 'music');
+  $('media').classList.toggle('lyric-mode', on && inSection('music'));
+  $('media').classList.toggle('music-mode', inSection('music'));
   // Widget: tanpa Zeno besar supaya dua kartu muat berdampingan.
-  $('media').classList.toggle('widget-mode', ['widget', 'time'].includes(PAGES[pageIndex]?.id));
-  $('media').classList.toggle('todo-mode', PAGES[pageIndex]?.id === 'time');
+  $('media').classList.toggle('widget-mode', ['widget', 'time'].some(inSection));
+  $('media').classList.toggle('todo-mode', inSection('time'));
   if (on !== npLyricMode) {
     npLyricMode = on;
     renderMusicProgress();
@@ -5669,7 +5683,7 @@ function renderIslandLyrics() {
 }
 
 setInterval(() => {
-  if (open && PAGES[pageIndex]?.id === 'music' && media.playing) renderIslandLyrics();
+  if (open && inSection('music') && media.playing) renderIslandLyrics();
 }, 250);
 
 $('np-lyrics-btn').addEventListener('click', () => setDetail(true));
@@ -5872,9 +5886,9 @@ function pinnedSlides() {
       render: (el) => {
         const label = document.createElement('span');
         label.className = 'claude-shimmer';
-        // Kapsul sempit: label panjang ("Menjalankan perintah") cukup kata pertamanya.
+        // Kapsul Claude punya ruang sendiri: label utuh, terpotong rapi (ellipsis) bila terlalu panjang.
         const full = session.label || 'Berpikir';
-        label.textContent = full.length > 13 ? full.split(/\s+/)[0] : full;
+        label.textContent = full;
         label.title = full;
         el.append(label);
         if (session.started) {
@@ -5987,6 +6001,11 @@ function renderPillText(animate = false) {
   let slide = override;
   // Presentasi / berbagi layar: kapsul hanya jam (tanpa lirik, notifikasi, dsb).
   if (!slide && presentingNow.on) slide = pillSlides()[0];
+  // Jangan ganggu: sesi fokus = hanya hitung mundur; lagu dengan lirik = hanya baris lirik (tanpa giliran slide).
+  if (!slide && focusState.phase === 'focus' && focusState.running) slide = pinnedSlides().find((s) => s.key === 'focus');
+  if (!slide && lyricQuiet()) slide = pillSlides().find((s) => s.key === 'music');
+  // Claude Code bekerja: kapsul hanya langkah + lama kerja (tanpa giliran slide).
+  if (!slide && claudeBusy()) slide = pinnedSlides().find((s) => s.key === 'claude');
   if (!slide && !tickerSettings.enabled) {
     // Putaran dimatikan: tersemat (fokus/Claude) > lagu > jam.
     const slides = pillSlides();
@@ -6020,6 +6039,8 @@ function renderPillText(animate = false) {
   }
 
   $('eq').hidden = !(slide.eq && !override);
+  syncLyricLive();
+  syncClaudeLive();
   $('typing').hidden = !override?.typing;
   if (changed) {
     applyCostume();
@@ -6073,6 +6094,30 @@ const lyricsReady = () => lyricsNow.status === 'ready' && lyricsNow.key === medi
 function currentLyric() {
   if (!lyricsReady() || !lyricsNow.synced || lyricIndex < 0) return '';
   return lyricsNow.lines[lyricIndex]?.text ?? '';
+}
+
+// Lagu diputar & liriknya tersinkron: mode jangan ganggu (kapsul hanya lirik). Tidak bergantung pada baris
+// saat ini, supaya jeda antarbaris tidak memutus mode (saat jeda kapsul menampilkan judul lagu).
+function lyricQuiet() {
+  return media.playing && lyricsReady() && lyricsNow.synced && lyricsNow.lines.length > 0;
+}
+
+// Kapsul lirik: nada beranimasi + baris lirik saja (tanpa mata, baterai, ikon lain). Dipanggil tiap render
+// kapsul dan tiap 200 ms dari jam lirik, jadi status tidak pernah tertinggal (mis. setelah panel ditutup).
+function syncLyricLive() {
+  const on = !open && lyricQuiet() && !pillOverride() && !shell.classList.contains('focus-live');
+  shell.classList.toggle('lyric-live', on);
+  // Slide musik hanya ada bila lagunya berjudul; tanpa judul jangan render ulang (cegah putaran tanpa akhir).
+  if (on && tickKey !== 'music' && media.title) renderPillText();
+}
+
+// Kapsul Claude: cincin kerja + langkah + lama kerja saja (bersih, tanpa mata, baterai, ikon lain).
+// Prioritas di bawah fokus & lirik. Menunggu izin = cincin kuning berdenyut.
+function syncClaudeLive() {
+  const on = !open && (claudeBusy() || claudeWaiting()) && !shell.classList.contains('focus-live') && !shell.classList.contains('lyric-live') && !voiceState && !saying;
+  shell.classList.toggle('claude-live', on);
+  shell.classList.toggle('claude-waiting', on && claudeWaiting());
+  if (on && !['claude', 'claude-wait'].includes(tickKey)) renderPillText();
 }
 
 function lyricSlide(line) {
@@ -6208,16 +6253,17 @@ function applyArtTint(src) {
 
 // Baris lirik berganti: perbarui kapsul (kalau sedang menampilkan lagu) dan halaman Lirik.
 setInterval(() => {
+  syncLyricLive();
   if (!lyricsReady() || !lyricsNow.synced) return;
   const ms = trackPosition();
   const next = ms === null ? -1 : lyricLineAt(ms);
-  const showing = open && detail && PAGES[pageIndex].id === 'music';
+  const showing = open && detail && inSection('music');
   if (next === lyricIndex) {
     if (showing) tickLyrics();
     return;
   }
   lyricIndex = next;
-  if (tickKey === 'music') renderPillText();
+  if (tickKey === 'music' || lyricQuiet()) renderPillText();
   if (showing) renderLyrics();
 }, 200);
 
@@ -6779,7 +6825,7 @@ function renderYouTube() {
 function placeYouTube() {
   const box = $('yt-box');
   if (!yt) return;
-  const onMusic = open && (theater || PAGES[pageIndex]?.id === 'video');
+  const onMusic = open && (theater || inSection('video'));
   const r = (theater ? shell : $('yt-slot-small')).getBoundingClientRect();
   const visible = onMusic && r.width > 0 && r.height > 0;
   // Tidak terlihat (section lain / panel tertutup): suara tetap jalan, kotaknya disembunyikan.

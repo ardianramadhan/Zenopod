@@ -22,6 +22,8 @@ pub struct Ui {
     pub peek_gen: u64,
     pub resize_gen: u64,
     pub bounds: Rect,
+    // Skala DPI monitor tempat island berada (bounds dalam satuan logis monitor itu).
+    pub scale: f64,
     // Dialog pilih file dari panel: jangan tutup panel saat fokus berpindah.
     pub keep_open: bool,
     // Sedang digeser (lihat drag_start).
@@ -30,6 +32,8 @@ pub struct Ui {
 
 pub struct Drag {
     bounds: Rect,
+    // Semua hitungan selama digeser memakai skala monitor awal (fisik = logis × scale).
+    scale: f64,
     align: &'static str,
     valign: &'static str,
     snapped: Option<bool>,
@@ -71,23 +75,90 @@ pub fn emit(app: &AppHandle, channel: &str, payload: Value) {
 
 pub struct Screen {
     pub scale: f64,
+    // Area kerja (tanpa taskbar) dalam satuan logis monitor ini (fisik / scale).
     work: Rect,
     top: f64,
+    // Batas monitor dalam piksel fisik (koordinat global Windows), untuk mencari monitor sebuah titik.
+    phys: Rect,
+    primary: bool,
 }
 
+impl Screen {
+    fn of(m: &tauri::Monitor, primary: bool) -> Screen {
+        let s = m.scale_factor();
+        let wa = m.work_area();
+        let (pos, size) = (m.position(), m.size());
+        Screen {
+            scale: s,
+            work: (wa.position.x as f64 / s, wa.position.y as f64 / s, wa.size.width as f64 / s, wa.size.height as f64 / s),
+            top: pos.y as f64 / s,
+            phys: (pos.x as f64, pos.y as f64, size.width as f64, size.height as f64),
+            primary,
+        }
+    }
+
+    fn fallback() -> Screen {
+        Screen { scale: 1.0, work: (0.0, 0.0, 1920.0, 1040.0), top: 0.0, phys: (0.0, 0.0, 1920.0, 1080.0), primary: true }
+    }
+
+    fn contains(&self, x: f64, y: f64) -> bool {
+        x >= self.phys.0 && x < self.phys.0 + self.phys.2 && y >= self.phys.1 && y < self.phys.1 + self.phys.3
+    }
+
+    // Jarak (fisik) dari titik ke monitor ini; 0 bila di dalamnya.
+    fn distance(&self, x: f64, y: f64) -> f64 {
+        let dx = (self.phys.0 - x).max(0.0).max(x - (self.phys.0 + self.phys.2));
+        let dy = (self.phys.1 - y).max(0.0).max(y - (self.phys.1 + self.phys.3));
+        dx.hypot(dy)
+    }
+}
+
+// Monitor utama (posisi preset kiri/tengah/kanan atas selalu di sini, seperti versi Electron).
 pub fn screen(app: &AppHandle) -> Screen {
     match app.primary_monitor().ok().flatten() {
-        Some(m) => {
-            let s = m.scale_factor();
-            let wa = m.work_area();
-            Screen {
-                scale: s,
-                work: (wa.position.x as f64 / s, wa.position.y as f64 / s, wa.size.width as f64 / s, wa.size.height as f64 / s),
-                top: m.position().y as f64 / s,
-            }
-        }
-        None => Screen { scale: 1.0, work: (0.0, 0.0, 1920.0, 1040.0), top: 0.0 },
+        Some(m) => Screen::of(&m, true),
+        None => Screen::fallback(),
     }
+}
+
+fn screens(app: &AppHandle) -> Vec<Screen> {
+    let primary = app.primary_monitor().ok().flatten().map(|m| (*m.position(), *m.size()));
+    let list: Vec<Screen> = app
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| Screen::of(m, primary == Some((*m.position(), *m.size()))))
+        .collect();
+    if list.is_empty() {
+        vec![screen(app)]
+    } else {
+        list
+    }
+}
+
+// Monitor yang memuat titik fisik (x, y), atau yang terdekat (titik di sela monitor / di luar layar).
+fn screen_at(app: &AppHandle, x: f64, y: f64) -> Screen {
+    let mut list = screens(app);
+    if let Some(i) = list.iter().position(|s| s.contains(x, y)) {
+        return list.swap_remove(i);
+    }
+    list.sort_by(|a, b| a.distance(x, y).total_cmp(&b.distance(x, y)));
+    list.into_iter().next().unwrap_or_else(Screen::fallback)
+}
+
+// Monitor tempat island berada: posisi bebas (config.custom, satuan logis monitornya) di monitor yang
+// memuatnya; posisi preset di monitor utama.
+pub fn screen_for(app: &AppHandle, c: &Value) -> Screen {
+    if !is_custom(c) {
+        return screen(app);
+    }
+    let (x, y) = (c["custom"]["x"].as_f64().unwrap_or(0.0), c["custom"]["y"].as_f64().unwrap_or(0.0));
+    let mut list = screens(app);
+    if let Some(i) = list.iter().position(|s| s.contains(x * s.scale + 1.0, y * s.scale + 1.0)) {
+        return list.swap_remove(i);
+    }
+    let primary_scale = list.iter().find(|s| s.primary).map_or(1.0, |s| s.scale);
+    screen_at(app, x * primary_scale, y * primary_scale)
 }
 
 fn is_custom(c: &Value) -> bool {
@@ -196,8 +267,25 @@ pub fn memory_level(app: &AppHandle, low: bool) {
     });
 }
 
+// Seperti place(), tapi semua nilai sudah dalam piksel fisik.
+fn place_phys(win: &WebviewWindow, p: Rect) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = win.hwnd() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE};
+        let r = |v: f64| v.round() as i32;
+        unsafe {
+            SetWindowPos(hwnd.0 as _, HWND_TOPMOST, r(p.0), r(p.1), r(p.2), r(p.3), SWP_NOACTIVATE);
+        }
+    }
+}
+
 fn apply(app: &AppHandle, b: Rect, scale: f64) {
-    app.state::<Core>().ui.lock().unwrap().bounds = b;
+    {
+        let core = app.state::<Core>();
+        let mut ui = core.ui.lock().unwrap();
+        ui.bounds = b;
+        ui.scale = scale;
+    }
     if let Some(win) = app.get_webview_window(ISLAND) {
         place(&win, b, scale);
     }
@@ -205,8 +293,8 @@ fn apply(app: &AppHandle, b: Rect, scale: f64) {
 
 pub fn target_bounds(app: &AppHandle) -> (Rect, f64) {
     let core = app.state::<Core>();
-    let sc = screen(app);
-    let config = core.config.lock().unwrap();
+    let config = core.config.lock().unwrap().clone();
+    let sc = screen_for(app, &config);
     let ui = core.ui.lock().unwrap();
     (bounds_for(&config, &sc, current_state(&ui)), sc.scale)
 }
@@ -315,12 +403,23 @@ fn new_id() -> String {
 // Selama presentasi: kartu penting ditahan sampai selesai, sisanya tidak muncul.
 const PRESENTING_KEEP: [&str; 8] = ["permission", "reminder", "prayer", "timer", "todo", "focus", "meeting", "battery"];
 
+// Jangan ganggu: saat lagu diputar dengan lirik atau sesi fokus berjalan, hanya kartu yang perlu
+// segera dijawab / tepat waktu yang muncul. Sisanya tidak ditampilkan (notifikasi tetap di Kotak masuk).
+const QUIET_KEEP: [&str; 7] = ["permission", "reminder", "prayer", "timer", "focus", "meeting", "battery"];
+
+pub fn quiet(app: &AppHandle) -> bool {
+    crate::features::focus::focusing() || crate::features::lyrics::showing(app)
+}
+
 pub fn show_peek(app: &AppHandle, mut peek: Value) {
     let kind = peek["kind"].as_str().unwrap_or("").to_string();
     if crate::features::live::presenting() && !PRESENTING_KEEP.contains(&kind.as_str()) {
         if kind == "notification" {
             crate::features::live::hold_notification();
         }
+        return;
+    }
+    if quiet(app) && !QUIET_KEEP.contains(&kind.as_str()) {
         return;
     }
     if peek["id"].is_null() {
@@ -397,8 +496,8 @@ pub fn current_peek(app: &AppHandle) -> Option<Value> {
 
 pub fn public_state(app: &AppHandle) -> Value {
     let core = app.state::<Core>();
-    let sc = screen(app);
     let c = core.config.lock().unwrap().clone();
+    let sc = screen_for(app, &c);
     let shortcut: Vec<String> = c["shortcut"]
         .as_str()
         .unwrap_or("")
@@ -443,27 +542,46 @@ pub fn public_state(app: &AppHandle) -> Value {
 // tiap detik. Panel terbuka lewat hover (tanpa fokus) ditutup ±0,4 dtk setelah kursor keluar.
 const CURSOR_NEAR: f64 = 360.0;
 
+fn left_button_down() -> bool {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+        return GetAsyncKeyState(VK_LBUTTON as i32) < 0;
+    }
+    #[allow(unreachable_code)]
+    false
+}
+
 pub fn start_cursor_loop(app: AppHandle) {
     thread::spawn(move || {
         let mut last = (i32::MIN, i32::MIN);
         let mut far_sent = Instant::now() - Duration::from_secs(2);
         let mut outside = 0;
         let mut tick: u64 = 0;
-        let mut scale = screen(&app).scale;
+        let mut released = 0;
+
         loop {
             thread::sleep(Duration::from_millis(60));
             tick += 1;
-            if tick % 100 == 0 {
-                scale = screen(&app).scale;
-            }
             let Some(win) = app.get_webview_window(ISLAND) else { continue };
             let Ok(pos) = app.cursor_position() else { continue };
-            let (x, y) = (pos.x / scale, pos.y / scale);
-            let (b, expanded) = {
+            let (b, expanded, scale, dragging) = {
                 let core = app.state::<Core>();
                 let ui = core.ui.lock().unwrap();
-                (ui.bounds, ui.expanded)
+                (ui.bounds, ui.expanded, ui.scale, ui.drag.is_some())
             };
+            // Pengaman: tombol kiri sudah dilepas tapi island masih dianggap digeser (pesan "lepas" dari
+            // halaman hilang) = selesaikan, supaya ukuran & posisi dirapikan lagi.
+            if dragging && !left_button_down() {
+                released += 1;
+                if released >= 5 {
+                    released = 0;
+                    drag_end(&app);
+                }
+            } else {
+                released = 0;
+            }
+            let (x, y) = (pos.x / scale, pos.y / scale);
 
             if expanded && tick % 3 == 0 {
                 if win.is_focused().unwrap_or(false) {
@@ -504,7 +622,7 @@ pub fn guard_topmost(app: AppHandle) {
         let (b, scale) = {
             let core = app.state::<Core>();
             let ui = core.ui.lock().unwrap();
-            (ui.bounds, screen(&app).scale)
+            (ui.bounds, ui.scale)
         };
         if let Some(win) = app.get_webview_window(ISLAND) {
             place(&win, b, scale);
@@ -519,12 +637,13 @@ pub fn guard_topmost(app: AppHandle) {
 const SNAP_TOP: f64 = 28.0;
 
 pub fn drag_start(app: &AppHandle) {
-    let sc = screen(app);
     let core = app.state::<Core>();
     let config = core.config.lock().unwrap().clone();
+    let sc = screen_for(app, &config);
     let mut ui = core.ui.lock().unwrap();
     ui.resize_gen += 1; // batalkan pengecilan yang tertunda
-    ui.drag = Some(Drag { bounds: ui.bounds, align: align(&config, &sc), valign: valign(&config, &sc), snapped: None });
+    let scale = ui.scale;
+    ui.drag = Some(Drag { bounds: ui.bounds, scale, align: align(&config, &sc), valign: valign(&config, &sc), snapped: None });
 }
 
 // Titik kiri-atas kapsul kecil dari posisi jendela sekarang.
@@ -543,25 +662,34 @@ pub fn drag_move(app: &AppHandle, dx: f64, dy: f64) {
     if !dx.is_finite() || !dy.is_finite() {
         return;
     }
-    let sc = screen(app);
     let core = app.state::<Core>();
     let pill_only = core.config.lock().unwrap()["island"] == "pill";
-    let (next, changed) = {
+    let Some((bounds, scale, point)) = core.ui.lock().unwrap().drag.as_ref().map(|d| {
+        let next = ((d.bounds.0 + dx).round(), (d.bounds.1 + dy).round(), d.bounds.2, d.bounds.3);
+        (next, d.scale, pill_point(d, next))
+    }) else {
+        return;
+    };
+    // Monitor di bawah kapsul (bisa monitor lain): dekat tepi atasnya = menempel ke situ.
+    let sc = screen_at(app, point.0 * scale, point.1 * scale);
+    let work_top = sc.work.1 * sc.scale / scale;
+    let mut next = bounds;
+    let snapped = !pill_only && point.1 - work_top < SNAP_TOP;
+    if snapped {
+        next.1 = work_top;
+    }
+    let changed = {
         let mut ui = core.ui.lock().unwrap();
         let Some(d) = ui.drag.as_mut() else { return };
-        let mut next = ((d.bounds.0 + dx).round(), (d.bounds.1 + dy).round(), d.bounds.2, d.bounds.3);
-        let (_, py) = pill_point(d, next);
-        let snapped = !pill_only && py - sc.work.1 < SNAP_TOP;
-        if snapped {
-            next.1 = sc.work.1;
-        }
         let changed = d.snapped != Some(snapped);
         d.snapped = Some(snapped);
         ui.bounds = next;
-        (next, changed.then_some(snapped))
+        changed.then_some(snapped)
     };
     if let Some(win) = app.get_webview_window(ISLAND) {
-        place(&win, next, sc.scale);
+        // Posisi tetap dalam skala awal (mengikuti kursor), ukuran mengikuti skala monitor di bawah kapsul
+        // supaya isi tidak bergeser / terpotong saat melintas ke monitor dengan skala DPI lain.
+        place_phys(&win, (next.0 * scale, next.1 * scale, next.2 * sc.scale, next.3 * sc.scale));
     }
     if let Some(snapped) = changed {
         emit(app, "kapsul:island-preview", json!(if snapped { "notch" } else { "pill" }));
@@ -578,18 +706,20 @@ fn preset_x(preset: &str, work: Rect) -> f64 {
 }
 
 pub fn drag_end(app: &AppHandle) {
-    let sc = screen(app);
     let core = app.state::<Core>();
-    let (px, py) = {
+    let (point, scale) = {
         let mut ui = core.ui.lock().unwrap();
         let Some(d) = ui.drag.take() else { return };
-        pill_point(&d, ui.bounds)
+        (pill_point(&d, ui.bounds), d.scale)
     };
+    // Monitor tempat kapsul dilepas; posisi disimpan dalam satuan logis monitor itu.
+    let sc = screen_at(app, point.0 * scale, point.1 * scale);
+    let (px, py) = (point.0 * scale / sc.scale, point.1 * scale / sc.scale);
     let pill_only = core.config.lock().unwrap()["island"] == "pill";
     let work = sc.work;
     let top = py - work.1 < SNAP_TOP || py < work.1;
     let mut patch = None;
-    if top {
+    if top && sc.primary {
         for preset in ["top-left", "top-center", "top-right"] {
             if (px - preset_x(preset, work)).abs() < 60.0 {
                 patch = Some(json!({ "position": preset, "offsetX": crate::config::default_offset(preset) }));

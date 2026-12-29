@@ -34,6 +34,14 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     f(guard.get_or_insert_with(|| State { current: empty(), retry_key: None, tries: 0, retry_gen: 0 }))
 }
 
+// Lagu sedang diputar dengan lirik tersinkron yang tampil di island: dipakai mode jangan ganggu.
+pub fn showing(app: &AppHandle) -> bool {
+    let playing = app.state::<crate::Core>().bridge.lock().unwrap().media["playing"] == json!(true);
+    playing
+        && crate::core::config(app)["lyrics"]["enabled"] == json!(true)
+        && with(|s| s.current["synced"] == json!(true) && s.current["lines"].as_array().is_some_and(|l| !l.is_empty()))
+}
+
 fn empty() -> Value {
     json!({ "key": null, "status": "none", "synced": false, "lines": [] })
 }

@@ -1,0 +1,135 @@
+/* Mata robot Zeno di island (renderer/eyes.js): kotak membulat menyala dengan gradasi.
+   --eye = warna atas (terang), --eye-tint = warna bawah, --eye-glow = pendar. Ikut suasana lewat data-color. */
+
+.eyes {
+  --eye: #ffffff;
+  --eye-tint: #c9dcff;
+  --eye-glow: rgba(170, 200, 255, 0.6);
+  overflow: visible;
+  filter: drop-shadow(0 0 2px var(--eye-glow)) drop-shadow(0 0 7px var(--eye-glow));
+  transition: filter 0.4s ease;
+}
+
+.eyes[data-color="blue"] {
+  --eye: #e3f0ff;
+  --eye-tint: #4f9bf0;
+  --eye-glow: rgba(57, 135, 229, 0.85);
+}
+
+.eyes[data-color="green"] {
+  --eye: #eafff0;
+  --eye-tint: #3fcf75;
+  --eye-glow: rgba(52, 199, 89, 0.8);
+}
+
+.eyes[data-color="amber"] {
+  --eye: #fff6e2;
+  --eye-tint: #ffb340;
+  --eye-glow: rgba(255, 179, 64, 0.8);
+}
+
+.eyes[data-color="red"] {
+  --eye: #ffe9e9;
+  --eye-tint: #ff5a52;
+  --eye-glow: rgba(255, 69, 58, 0.85);
+}
+
+.eyes[data-color="pink"] {
+  --eye: #fff0f6;
+  --eye-tint: #ff7ab4;
+  --eye-glow: rgba(255, 105, 170, 0.8);
+}
+
+.eyes .eye-top {
+  stop-color: var(--eye);
+  transition: stop-color 0.4s ease;
+}
+
+.eyes .eye-bottom {
+  stop-color: var(--eye-tint);
+  transition: stop-color 0.4s ease;
+}
+
+.eyes .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    d 0.32s cubic-bezier(0.2, 0.9, 0.3, 1),
+    rotate 0.32s ease;
+}
+
+.eyes .eyes-gaze {
+  transition: translate 0.18s ease-out;
+}
+
+.eyes .eyes-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.eyes .eyes-blink.blinking {
+  animation: eyes-blink 0.16s ease-in-out;
+}
+
+@keyframes eyes-blink {
+  50% {
+    scale: 1 0.1;
+  }
+}
+
+/* Lompat kecil (reaksi), berputar (dipusingkan), dan berubah (ganti bentuk). */
+.eyes.eyes-hop {
+  animation: eyes-hop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes eyes-hop {
+  40% {
+    translate: 0 -10%;
+  }
+}
+
+.eyes.eyes-roll .eye {
+  animation: eyes-roll 0.85s ease-in-out;
+}
+
+@keyframes eyes-roll {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.eyes.eyes-morph {
+  animation: eyes-morph 0.7s ease;
+}
+
+@keyframes eyes-morph {
+  50% {
+    scale: 1.15 0.85;
+  }
+}
+
+/* Tidur: pendar meredup. */
+.eyes[data-mood="sleep"] {
+  filter: drop-shadow(0 0 2px var(--eye-glow));
+  opacity: 0.75;
+}
+
+/* Kapsul kecil (30 px): sedikit diperbesar supaya mata terbaca. (Saat kapsul diam, aturan
+   .shell.resting di style.css tetap mengecilkan & menyembunyikannya.) */
+.pill .eyes {
+  scale: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyes .eye,
+  .eyes .eyes-gaze {
+    transition: none;
+  }
+
+  .eyes .eyes-blink.blinking,
+  .eyes.eyes-hop,
+  .eyes.eyes-roll .eye,
+  .eyes.eyes-morph {
+    animation: none;
+  }
+}

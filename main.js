@@ -456,11 +456,20 @@ let peekTimer = null;
 // Selama presentasi: kartu penting ditahan sampai selesai, sisanya (notifikasi, sapaan, cuaca, …) tidak muncul.
 const PRESENTING_KEEP = new Set(['permission', 'reminder', 'prayer', 'timer', 'todo', 'focus', 'meeting', 'battery']);
 
+// Jangan ganggu: saat lagu diputar dengan lirik atau sesi fokus berjalan, hanya kartu yang perlu segera
+// dijawab / tepat waktu yang muncul. Sisanya tidak ditampilkan (notifikasi tetap di Kotak masuk).
+const QUIET_KEEP = new Set(['permission', 'reminder', 'prayer', 'timer', 'focus', 'meeting', 'battery']);
+function quiet() {
+  const lyricsShowing = lastMedia.playing && config.lyrics.enabled && lyricsState.synced && lyricsState.lines.length > 0;
+  return focusing() || lyricsShowing;
+}
+
 function showPeek(peek) {
   if (presenting && !PRESENTING_KEEP.has(peek.kind)) {
     if (peek.kind === 'notification') presentingHeld++;
     return;
   }
+  if (quiet() && !QUIET_KEEP.has(peek.kind)) return;
   peekQueue.push({ id: crypto.randomUUID(), seconds: 6, ...peek });
   // Izin Claude didahulukan dari kartu lain yang sedang antre.
   if (peek.kind === 'permission' && peekQueue.length > 1) peekQueue.unshift(peekQueue.pop());

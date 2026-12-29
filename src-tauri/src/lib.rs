@@ -61,7 +61,7 @@ pub fn run() {
             });
             let handle = app.handle().clone();
 
-            let (b, _) = island::target_bounds(&handle);
+            let (b, scale) = island::target_bounds(&handle);
             let win = WebviewWindowBuilder::new(app, island::ISLAND, WebviewUrl::App("index.html".into()))
                 .additional_browser_args(&browser_args())
                 .title("Zenopod")
@@ -81,7 +81,14 @@ pub fn run() {
                 .disable_drag_drop_handler()
                 .build()?;
             drop::install(&handle, &win);
-            handle.state::<Core>().ui.lock().unwrap().bounds = b;
+            {
+                let core = handle.state::<Core>();
+                let mut ui = core.ui.lock().unwrap();
+                ui.bounds = b;
+                ui.scale = scale;
+            }
+            // Posisi awal builder memakai skala monitor utama: tempatkan ulang di monitor island yang benar.
+            island::resize(&handle);
 
             // Klik di luar island = tutup panel (kecuali selama dialog pilih file dari panel).
             let blur = handle.clone();

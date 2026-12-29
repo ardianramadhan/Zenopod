@@ -1,0 +1,585 @@
+{
+ "note": "Data contoh netral untuk tools/island-preview. Tambahkan contoh section lain di sini.",
+ "events": {
+  "kapsul:state": {
+   "apps": [],
+   "align": "left",
+   "valign": "top",
+   "position": "custom",
+   "island": "notch",
+   "notchInset": 0,
+   "buddyName": "",
+   "chatReady": false,
+   "chatName": "Claude",
+   "devEnabled": false,
+   "focus": {
+    "focusMinutes": 25,
+    "breakMinutes": 5,
+    "longBreakMinutes": 15,
+    "cycles": 4,
+    "autoStartBreak": true,
+    "muteNotifications": true
+   },
+   "water": {
+    "ml": 250,
+    "target": 2000,
+    "remind": true,
+    "minutes": 60
+   },
+   "sound": {
+    "enabled": true,
+    "volume": 0.6,
+    "notifications": true,
+    "claude": true,
+    "reminders": true,
+    "buddy": true,
+    "dev": true,
+    "weather": true
+   },
+   "ticker": {
+    "enabled": true,
+    "seconds": 5
+   },
+   "lyrics": {
+    "enabled": true
+   },
+   "clockMode": {
+    "enabled": true,
+    "seconds": 30
+   },
+   "panelPinned": true,
+   "battery": {
+    "alerts": true,
+    "showPercent": false
+   },
+   "userName": "",
+   "shortcut": [
+    "Ctrl",
+    "Alt",
+    "K"
+   ],
+   "platform": "win32"
+  },
+  "kapsul:media": {
+   "app": "Spotify",
+   "title": "Lagu Contoh",
+   "artist": "Artis Contoh",
+   "playing": true,
+   "status": "Playing",
+   "art": null,
+   "duration": 214000,
+   "position": 63000,
+   "positionAt": 1798529670906
+  },
+  "kapsul:quick-state": {
+   "volume": 70,
+   "muted": false,
+   "micMuted": false,
+   "brightness": 80,
+   "wifi": "On",
+   "bluetooth": "On",
+   "type": "quick"
+  },
+  "kapsul:notifications": {
+   "access": "Allowed",
+   "items": [
+    {
+     "id": 1,
+     "app": "contoh.chat",
+     "appName": "Chat",
+     "title": "Rapat tim jam 14.00",
+     "body": "Jangan lupa bawa laporan mingguan ya.",
+     "time": 1798529430906,
+     "icon": null
+    },
+    {
+     "id": 2,
+     "app": "contoh.mail",
+     "appName": "Email",
+     "title": "Pesanan dikirim",
+     "body": "Paketmu sedang dalam perjalanan.",
+     "time": 1798527390906,
+     "icon": null
+    },
+    {
+     "id": 3,
+     "app": "contoh.cal",
+     "appName": "Kalender",
+     "title": "Ulang tahun teman",
+     "body": "Besok, sepanjang hari.",
+     "time": 1798518870906,
+     "icon": null
+    }
+   ]
+  },
+  "kapsul:prayer": {
+   "enabled": true,
+   "city": "Kota Bogor",
+   "method": "Kemenag RI",
+   "times": {
+    "fajr": 1798492560000,
+    "sunrise": 1798497480000,
+    "dhuhr": 1798520220000,
+    "asr": 1798532640000,
+    "maghrib": 1798542720000,
+    "isha": 1798547280000
+   },
+   "next": {
+    "key": "asr",
+    "name": "Ashar",
+    "at": 1798532640000
+   }
+  },
+  "kapsul:weather": {
+   "temperature": 28,
+   "feels": 34,
+   "humidity": 83,
+   "wind": 9,
+   "code": 51,
+   "isDay": true,
+   "text": "Gerimis",
+   "kind": "rain",
+   "hours": [
+    {
+     "hour": "15",
+     "temperature": 29,
+     "rain": 89,
+     "isDay": true,
+     "text": "Gerimis",
+     "kind": "rain"
+    },
+    {
+     "hour": "16",
+     "temperature": 30,
+     "rain": 86,
+     "isDay": true,
+     "text": "Berawan",
+     "kind": "cloud"
+    },
+    {
+     "hour": "17",
+     "temperature": 27,
+     "rain": 82,
+     "isDay": true,
+     "text": "Hujan lokal",
+     "kind": "rain"
+    },
+    {
+     "hour": "18",
+     "temperature": 26,
+     "rain": 74,
+     "isDay": true,
+     "text": "Hujan petir",
+     "kind": "storm"
+    },
+    {
+     "hour": "19",
+     "temperature": 25,
+     "rain": 65,
+     "isDay": false,
+     "text": "Hujan petir",
+     "kind": "storm"
+    },
+    {
+     "hour": "20",
+     "temperature": 25,
+     "rain": 52,
+     "isDay": false,
+     "text": "Hujan petir",
+     "kind": "storm"
+    },
+    {
+     "hour": "21",
+     "temperature": 25,
+     "rain": 36,
+     "isDay": false,
+     "text": "Hujan lokal",
+     "kind": "rain"
+    },
+    {
+     "hour": "22",
+     "temperature": 25,
+     "rain": 25,
+     "isDay": false,
+     "text": "Gerimis",
+     "kind": "rain"
+    },
+    {
+     "hour": "23",
+     "temperature": 25,
+     "rain": 22,
+     "isDay": false,
+     "text": "Gerimis",
+     "kind": "rain"
+    },
+    {
+     "hour": "00",
+     "temperature": 25,
+     "rain": 23,
+     "isDay": false,
+     "text": "Berawan",
+     "kind": "cloud"
+    },
+    {
+     "hour": "01",
+     "temperature": 25,
+     "rain": 24,
+     "isDay": false,
+     "text": "Berawan",
+     "kind": "cloud"
+    },
+    {
+     "hour": "02",
+     "temperature": 25,
+     "rain": 25,
+     "isDay": false,
+     "text": "Berawan",
+     "kind": "cloud"
+    }
+   ],
+   "next": [
+    {
+     "hour": "15",
+     "temperature": 29,
+     "rain": 89,
+     "isDay": true,
+     "text": "Gerimis",
+     "kind": "rain"
+    },
+    {
+     "hour": "16",
+     "temperature": 30,
+     "rain": 86,
+     "isDay": true,
+     "text": "Berawan",
+     "kind": "cloud"
+    },
+    {
+     "hour": "17",
+     "temperature": 27,
+     "rain": 82,
+     "isDay": true,
+     "text": "Hujan lokal",
+     "kind": "rain"
+    }
+   ],
+   "max": 31,
+   "min": 24,
+   "uv": 9,
+   "sunrise": "05.39",
+   "sunset": "18.09",
+   "at": 1798528736296,
+   "city": "Kota Bogor",
+   "look": {
+    "mood": "idle",
+    "costume": "umbrella"
+   },
+   "advice": [
+    {
+     "icon": "rain",
+     "text": "Sedang hujan, bawa payung kalau keluar."
+    },
+    {
+     "icon": "uv",
+     "text": "UV sangat tinggi (9), pakai tabir surya kalau keluar siang."
+    }
+   ]
+  },
+  "kapsul:costume": {
+   "costume": null,
+   "reason": ""
+  },
+  "kapsul:focus": {
+   "phase": null,
+   "running": false,
+   "endsAt": null,
+   "remaining": 0,
+   "total": 0,
+   "cycle": 1,
+   "done": 0
+  },
+  "kapsul:habits": [],
+  "kapsul:reminders": {
+   "list": []
+  },
+  "kapsul:screen": {
+   "today": {
+    "totalMs": 9700000,
+    "apps": [
+     {
+      "name": "Browser",
+      "ms": 5400000
+     },
+     {
+      "name": "Editor",
+      "ms": 3100000
+     },
+     {
+      "name": "Musik",
+      "ms": 1200000
+     }
+    ],
+    "count": 3
+   },
+   "week": [
+    {
+     "key": "2026-12-23",
+     "ms": 0
+    },
+    {
+     "key": "2026-12-24",
+     "ms": 0
+    },
+    {
+     "key": "2026-12-25",
+     "ms": 0
+    },
+    {
+     "key": "2026-12-26",
+     "ms": 0
+    },
+    {
+     "key": "2026-12-27",
+     "ms": 0
+    },
+    {
+     "key": "2026-12-28",
+     "ms": 0
+    },
+    {
+     "key": "2026-12-29",
+     "ms": 86194
+    }
+   ],
+   "lastWeek": null
+  },
+  "kapsul:timers": [],
+  "kapsul:todos": [
+   {
+    "id": "d1",
+    "text": "Kirim laporan mingguan",
+    "done": true,
+    "at": 1798521675571
+   },
+   {
+    "id": "d2",
+    "text": "Review pull request",
+    "done": false,
+    "at": 1798523475571
+   },
+   {
+    "id": "d3",
+    "text": "Siapkan materi rapat",
+    "done": false,
+    "at": 1798524675571
+   }
+  ],
+  "kapsul:claude": {
+   "active": [],
+   "last": null
+  },
+  "kapsul:dev": {
+   "services": [],
+   "projects": [],
+   "checkedAt": 1798528736300
+  },
+  "kapsul:chat": {
+   "messages": [],
+   "busy": false,
+   "ready": false,
+   "provider": "Claude"
+  },
+  "kapsul:calendar": {
+   "connected": false,
+   "events": []
+  },
+  "kapsul:presenting": {
+   "on": false,
+   "reason": null
+  },
+  "kapsul:devices": {
+   "bluetooth": [
+    {
+     "id": "bt-1",
+     "name": "Earbuds",
+     "kind": "audio",
+     "battery": 82
+    }
+   ],
+   "usb": [
+    {
+     "id": "usb-1",
+     "name": "Mouse USB",
+     "kind": "mouse"
+    }
+   ],
+   "drives": [
+    {
+     "letter": "E:",
+     "label": "FLASHDISK",
+     "size": 32000000000,
+     "free": 21000000000,
+     "removable": true
+    }
+   ]
+  },
+  "kapsul:live": {
+   "privacy": {
+    "mic": [],
+    "camera": []
+   },
+   "meeting": null,
+   "downloads": []
+  },
+  "kapsul:lyrics": {
+   "key": "Spotify|Lagu Contoh|Artis Contoh",
+   "status": "found",
+   "synced": true,
+   "lines": [
+    {
+     "t": 0,
+     "text": ""
+    },
+    {
+     "t": 52000,
+     "text": "Pagi datang pelan di jendela"
+    },
+    {
+     "t": 58000,
+     "text": "Kopi hangat menemani kerja"
+    },
+    {
+     "t": 64000,
+     "text": "Satu tugas lagi, lalu istirahat"
+    },
+    {
+     "t": 70000,
+     "text": "Zeno menunggu di atas layar"
+    },
+    {
+     "t": 76000,
+     "text": "Lagu ini hanya contoh saja"
+    }
+   ]
+  },
+  "kapsul:system": {
+   "cpu": 25,
+   "memory": {
+    "percent": 84,
+    "used": 14207819776,
+    "total": 16873545728
+   },
+   "disk": {
+    "drive": "C:",
+    "percent": 83,
+    "free": 85780652032,
+    "total": 509522997248
+   },
+   "online": true,
+   "ms": 215,
+   "offlineSince": null
+  },
+  "kapsul:clips": [],
+  "kapsul:shelf": [],
+  "kapsul:vault": {
+   "ready": true,
+   "entries": []
+  },
+  "kapsul:net": {
+   "down": 9084,
+   "up": 1594
+  },
+  "kapsul:stats": {
+   "today": {
+    "claudeMs": 0,
+    "focus": 0,
+    "focusMs": 0,
+    "todos": 0,
+    "reminders": 0,
+    "water": 0,
+    "eyes": 0,
+    "apps": 0,
+    "voice": 0,
+    "feeds": 0,
+    "habits": 0,
+    "screen": {
+     "Browser": 5400000,
+     "Editor": 3100000,
+     "Musik": 1200000
+    },
+    "top": null
+   },
+   "pet": {
+    "hunger": 68.08800694444444,
+    "xp": 0,
+    "level": 1,
+    "updatedAt": 1798528750378,
+    "needed": 100
+   },
+   "week": [
+    {
+     "key": "2026-12-23",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    },
+    {
+     "key": "2026-12-24",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    },
+    {
+     "key": "2026-12-25",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    },
+    {
+     "key": "2026-12-26",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    },
+    {
+     "key": "2026-12-27",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    },
+    {
+     "key": "2026-12-28",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    },
+    {
+     "key": "2026-12-29",
+     "focus": 0,
+     "focusMs": 0,
+     "listenMs": 0,
+     "waterMl": 0
+    }
+   ],
+   "music": {
+    "listenMs": 0,
+    "count": 0,
+    "songs": []
+   }
+  },
+  "kapsul:typing": false
+ },
+ "invokes": {
+  "kapsul:installed": [],
+  "kapsul:quick": [],
+  "kapsul:wallpapers": {
+   "items": []
+  }
+ }
+}
