@@ -1,0 +1,23 @@
+{
+ "note": "Contoh netral untuk section media: lirik tersinkron (status ready, kunci sama dengan kapsul:media contoh).",
+ "events": {
+  "kapsul:lyrics": {
+   "key": "Spotify|Lagu Contoh|Artis Contoh",
+   "status": "ready",
+   "synced": true,
+   "lines": [
+    { "t": 0, "text": "" },
+    { "t": 40000, "text": "Pagi datang pelan di jendela" },
+    { "t": 46000, "text": "Kopi hangat menemani kerja" },
+    { "t": 52000, "text": "Satu tugas lagi, lalu istirahat" },
+    { "t": 58000, "text": "Langkah kecil tetap berarti" },
+    { "t": 64000, "text": "Zeno menunggu di atas layar sambil bersenandung pelan" },
+    { "t": 72000, "text": "Lagu ini hanya contoh saja" },
+    { "t": 80000, "text": "" },
+    { "t": 90000, "text": "Sore tiba, layar meredup" },
+    { "t": 96000, "text": "Simpan kerja, tarik napas" },
+    { "t": 104000, "text": "Besok kita mulai lagi" }
+   ]
+  }
+ }
+}

@@ -1,1 +1,817 @@
-/* Section media: gaya khusus (lihat renderer/DESIGN.md). */
+/* Section media: Musik & Video (lihat renderer/DESIGN.md). Kartu atas 516 x 84 (Zeno besar disembunyikan
+   di section ini, matanya pindah ke kotak sampul), panel detail mengikuti segmen Musik / Video. */
+
+.sec-media,
+[data-pane="media"] {
+  --mx-surface: #151518;
+  --mx-surface-2: #1b1b1f;
+  --mx-line: rgba(255, 255, 255, 0.07);
+  --mx-text: #f4f4f5;
+  --mx-muted: #a1a1aa;
+  --mx-accent: #3987e5;
+  --mx-accent-text: #7cb4f5;
+  --mx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Kartu atas ---------- */
+
+/* Kolom link difokus selagi kartu masih bergeser bisa menggulir #hero-view ke samping; clip mencegahnya. */
+#hero-view:has(> .hero-track > .sec-media:not([inert])) {
+  overflow: clip;
+}
+
+.sec-media {
+  position: relative;
+  display: block;
+  padding-right: 0;
+}
+
+.sec-media button:focus-visible,
+.sec-media input:focus-visible {
+  outline: 2px solid var(--mx-accent-text);
+  outline-offset: 2px;
+}
+
+/* Segmen Musik | Video: pojok kanan atas, lebar sama dengan kolom tombol di bawahnya */
+.mx-seg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 108px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+.mx-seg-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  color: var(--mx-muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition:
+    background 0.2s var(--mx-ease),
+    color 0.2s var(--mx-ease);
+}
+
+/* Area klik 28px walau segmennya ramping */
+.mx-seg-btn::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+.mx-seg-btn:hover {
+  color: var(--mx-text);
+}
+
+.mx-seg-btn[aria-selected="true"] {
+  background: #2a2a30;
+  color: var(--mx-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Titik hidup: segmen lain sedang berbunyi */
+.mx-live {
+  position: static;
+  flex: none;
+  display: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mx-accent-text);
+}
+
+.mx-seg-btn.is-live .mx-live {
+  display: block;
+  animation: mx-live 1.6s ease-in-out infinite;
+}
+
+@keyframes mx-live {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Musik ---------- */
+
+.mx-music {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 108px;
+  align-items: center;
+  column-gap: 12px;
+  height: 100%;
+  animation: mx-in 0.24s var(--mx-ease);
+}
+
+@keyframes mx-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+.sec-media .mx-art {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  background: var(--mx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+.sec-media .mx-art .art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  animation: mx-in 0.3s var(--mx-ease);
+}
+
+.sec-media .mx-art .buddy {
+  width: 80%;
+  height: 80%;
+}
+
+/* Sampul ada = sampul saja; mata Zeno hanya saat tanpa sampul */
+.sec-media .mx-art:has(.art:not([hidden])) .buddy {
+  display: none;
+}
+
+.mx-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mx-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mx-title,
+.mx-artist {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mx-title {
+  color: var(--mx-text);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+}
+
+.mx-artist {
+  color: var(--mx-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Tanpa lirik tersinkron (atau detail terbuka): baris lirik disembunyikan */
+.mx-lyric {
+  display: none;
+}
+
+.mx-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--mx-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mx-progress i {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  touch-action: none;
+  transition: height 0.15s;
+}
+
+/* Area klik 17px untuk garis 3px */
+.mx-progress i::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+
+.mx-progress i:hover,
+.mx-progress i.seeking {
+  height: 5px;
+}
+
+.mx-progress b {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mx-text);
+  transition: width 0.25s linear;
+}
+
+.mx-progress i.seeking b {
+  background: var(--mx-accent-text);
+  transition: none;
+}
+
+/* Lirik tersinkron di kartu: judul · artis satu baris kecil, baris lirik jadi fokus */
+.mx-music.with-lyrics .mx-meta {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.mx-music.with-lyrics .mx-title {
+  flex: 0 1 auto;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--mx-muted);
+}
+
+.mx-music.with-lyrics .mx-artist {
+  flex: 1 1 0;
+  font-size: 12px;
+  color: #71717a;
+}
+
+.mx-music.with-lyrics .mx-artist::before {
+  content: "·";
+  margin-right: 6px;
+}
+
+/* Satu baris lirik (boleh 2 baris) + baris berikutnya redup; tinggi tetap supaya kartu tidak melompat.
+   Baris panjang mendorong baris berikutnya keluar dari kotak (tidak perlu dihitung). */
+.mx-music.with-lyrics .mx-lyric {
+  display: block;
+  height: 38px;
+  margin: 3px 0 1px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mx-lyric-now {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--mx-text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 19px;
+}
+
+.mx-lyric-next {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.mx-lyric:hover .mx-lyric-next {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.mx-lyric.swap .mx-lyric-now {
+  animation: mx-line 0.32s var(--mx-ease);
+}
+
+.mx-lyric.swap .mx-lyric-next {
+  animation: mx-line 0.32s 0.04s var(--mx-ease) backwards;
+}
+
+@keyframes mx-line {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+}
+
+.mx-music.with-lyrics .mx-progress {
+  margin-top: 4px;
+}
+
+/* Tombol: di bawah segmen, sejajar kolomnya */
+.mx-controls {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 2px 4px;
+}
+
+.mx-ctl {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--mx-text);
+  transition:
+    background 0.15s,
+    scale 0.12s;
+}
+
+.mx-ctl:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mx-ctl:active {
+  scale: 0.9;
+}
+
+.mx-ctl svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.mx-ctl.main {
+  width: 38px;
+  height: 38px;
+  background: var(--mx-text);
+  color: #0b0b0d;
+}
+
+.mx-ctl.main:hover {
+  background: #fff;
+}
+
+.mx-ctl.main svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Belum ada lagu: tombol tetap bisa dipakai (melanjutkan pemutar terakhir), tapi tidak menonjol */
+.media.idle .mx-ctl {
+  opacity: 0.55;
+}
+
+.media.idle .mx-ctl.main {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--mx-text);
+}
+
+/* ---------- Video ---------- */
+
+.mx-video {
+  height: 100%;
+  animation: mx-in 0.24s var(--mx-ease);
+}
+
+/* Belum ada video: kotak ikon + kolom tempel link */
+.sec-media .mx-yt-empty {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+}
+
+.mx-yt-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  background: var(--mx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  color: var(--mx-muted);
+}
+
+.mx-yt-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* Rata atas: baris kolom berakhir di atas titik penanda section (pojok kanan bawah kartu) */
+.mx-yt-body {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.mx-yt-head {
+  padding-right: 116px;
+  color: var(--mx-text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 19px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mx-yt-sub {
+  padding-right: 116px;
+  color: var(--mx-muted);
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sec-media .yt-empty-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sec-media .yt-empty-row input {
+  height: 30px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  font-size: 12.5px;
+  transition: box-shadow 0.2s var(--mx-ease);
+}
+
+.sec-media .yt-empty-row input:focus {
+  box-shadow: inset 0 0 0 1px var(--mx-accent);
+}
+
+.sec-media .yt-empty-row input.bad {
+  box-shadow: inset 0 0 0 1px #ff453a;
+}
+
+.sec-media .yt-empty-row .yt-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--mx-accent);
+  color: #fff;
+}
+
+.sec-media .yt-empty-row .yt-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.sec-media .yt-empty-row .yt-clip {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11.5px;
+}
+
+/* Video diputar: slot 16:9 di kiri (iframe #yt-box ditempatkan di atasnya), info & tombol di kanan */
+.sec-media .yt-mini {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+}
+
+.sec-media .yt-mini[hidden] {
+  display: none;
+}
+
+.sec-media #yt-slot-small {
+  height: 76px;
+  border-radius: 12px;
+}
+
+.sec-media .yt-mini .yt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sec-media .yt-mini .yt-title {
+  display: block;
+  padding-right: 116px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 18px;
+}
+
+.sec-media .yt-sub {
+  padding-right: 116px;
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+.sec-media .yt-mini .yt-seek {
+  margin-top: 2px;
+}
+
+.sec-media .yt-mini .yt-track {
+  height: 14px;
+}
+
+.sec-media .yt-track b {
+  background: var(--mx-text);
+}
+
+.sec-media .yt-mini .yt-skip {
+  height: 18px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 18px;
+  border-radius: 6px;
+}
+
+.sec-media .yt-mini .yt-actions {
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.sec-media .yt-mini .yt-btn,
+.sec-media .yt-mini.list .yt-btn {
+  width: 28px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  transition:
+    background 0.15s,
+    scale 0.12s;
+}
+
+.sec-media .yt-mini .yt-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sec-media .yt-mini .yt-btn:active {
+  scale: 0.92;
+}
+
+.sec-media .yt-mini .yt-btn.main {
+  background: var(--mx-text);
+  color: #0b0b0d;
+}
+
+.sec-media .yt-mini .yt-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- Panel detail ---------- */
+
+[data-pane="media"] .mx-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: none;
+  animation: mx-in 0.24s var(--mx-ease);
+}
+
+/* Lirik: kartu fokus, hampir setinggi panel; ringkasan musik mengintip di bawahnya */
+[data-pane="media"] .lyrics-view {
+  flex: none;
+  height: 216px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+[data-pane="media"] .lyrics-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+[data-pane="media"] .lyrics-time {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+[data-pane="media"] #lyrics-lines {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding: 24px 0 48px;
+  font-size: 16px;
+}
+
+[data-pane="media"] #lyrics-lines li.lyrics-note {
+  padding-top: 52px;
+}
+
+.mx-lyrics-note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mx-surface);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  color: var(--mx-muted);
+  font-size: 12.5px;
+}
+
+.mx-lyrics-note:empty {
+  display: none;
+}
+
+/* Ringkasan musik */
+[data-pane="media"] .music-report {
+  flex: none;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.mx-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mx-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--mx-surface);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+.mx-stat b {
+  color: var(--mx-text);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mx-stat span {
+  color: var(--mx-muted);
+  font-size: 11px;
+}
+
+.mx-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+
+.mx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  padding: 0 2px;
+  color: #d4d4d8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mx-head > span:last-child:not(:first-child),
+.mx-note {
+  color: var(--mx-muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-pane="media"] .music-top li {
+  border-radius: 12px;
+  background: var(--mx-surface);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+[data-pane="media"] .music-top li i {
+  background: var(--mx-accent);
+}
+
+[data-pane="media"] .music-top li.music-empty {
+  padding: 14px;
+  line-height: 1.45;
+}
+
+[data-pane="media"] .mx-week {
+  border-radius: 18px;
+  background: var(--mx-surface);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+/* Video */
+[data-pane="media"] .yt-form {
+  flex: none;
+  height: 36px;
+  margin: 0;
+  padding: 0 6px 0 12px;
+  border-radius: 12px;
+  background: var(--mx-surface);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+  transition: box-shadow 0.2s var(--mx-ease);
+}
+
+[data-pane="media"] .yt-form:focus-within {
+  box-shadow: inset 0 0 0 1px var(--mx-accent);
+}
+
+[data-pane="media"] .yt-form input {
+  font-size: 12.5px;
+}
+
+[data-pane="media"] .yt-queue {
+  max-height: none;
+  margin: 0;
+}
+
+[data-pane="media"] .yt-q.now {
+  background: rgba(57, 135, 229, 0.16);
+}
+
+[data-pane="media"] .yt-row {
+  min-height: 40px;
+  border-radius: 12px;
+  background: var(--mx-surface);
+  box-shadow: inset 0 0 0 1px var(--mx-line);
+}
+
+[data-pane="media"] .yt-row:hover {
+  background: var(--mx-surface-2);
+}
+
+[data-pane="media"] .yt-history .empty {
+  padding: 18px 12px;
+  border-radius: 12px;
+  background: var(--mx-surface);
+  font-size: 12.5px;
+}
+
+.mx-link {
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--mx-muted);
+  font-size: 11px;
+}
+
+.mx-link:hover {
+  background: var(--mx-surface);
+  color: var(--mx-text);
+}
+
+.mx-hint {
+  padding: 0 2px 4px;
+  color: #71717a;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+[data-pane="media"] button:focus-visible,
+[data-pane="media"] li:focus-visible {
+  outline: 2px solid var(--mx-accent-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-music,
+  .mx-video,
+  .sec-media .mx-art .art,
+  .mx-lyric.swap .mx-lyric-now,
+  .mx-lyric.swap .mx-lyric-next,
+  .mx-seg-btn.is-live .mx-live,
+  [data-pane="media"] .mx-pane {
+    animation: none;
+  }
+
+  .mx-progress b,
+  .mx-seg-btn,
+  .mx-ctl {
+    transition: none;
+  }
+}

@@ -1,0 +1,16 @@
+{
+ "note": "Contoh netral untuk section chat: AI sudah diatur, satu obrolan singkat.",
+ "events": {
+  "kapsul:chat": {
+   "messages": [
+    { "role": "user", "text": "Ingatkan aku minum air 30 menit lagi" },
+    { "role": "assistant", "text": "Siap! Pengingat minum air sudah kupasang untuk 30 menit lagi.", "actions": [{ "ok": true, "label": "Pengingat: minum air (30 menit)" }] },
+    { "role": "user", "text": "Ringkas catatan rapat ini jadi tiga poin", "files": [{ "name": "catatan-rapat.txt", "kind": "text" }] },
+    { "role": "assistant", "text": "Ini ringkasannya:\n**1.** Target rilis digeser ke minggu depan.\n**2.** Desain halaman awal disetujui.\n**3.** Uji coba dimulai Kamis." }
+   ],
+   "busy": false,
+   "ready": true,
+   "provider": "Claude"
+  }
+ }
+}

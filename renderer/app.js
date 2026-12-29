@@ -1883,7 +1883,8 @@ function pageMood() {
   if (page === 'agenda') return 'clock';
   if (page === 'shelf') return shelfItems.length ? 'happy' : 'hungry';
   if (page === 'vault') return claudeWaiting() ? 'surprised' : claudeBusy() ? (claudeState.active[0]?.state === 'thinking' ? 'think' : 'work') : 'smug';
-  if (page === 'chat') return chatState.busy ? 'think' : pendingFiles.length ? 'hungry' : 'happy';
+  // Kolom tanya difokus = menyimak, sedang diketik = membaca (lihat sections/chat.js).
+  if (page === 'chat') return chatState.busy ? 'think' : pendingFiles.length ? 'hungry' : (window.zenoChat?.mood() ?? 'happy');
   if (page === 'inbox') return notifs.items.length ? 'surprised' : 'happy';
   return 'idle';
 }
@@ -3361,100 +3362,14 @@ function fileChip(f, onRemove) {
   return chip;
 }
 
-// Kartu atas: jawaban terakhir (atau petunjuk), file yang menunggu, kolom tanya.
+// Kartu atas (status, saran, file, kolom tanya) & percakapan di detail digambar oleh sections/chat.js
+// (dimuat setelah app.js). Sebelum file itu dimuat, keduanya belum menggambar apa pun.
 function renderChatCard() {
-  const last = $('chat-last');
-  const files = $('chat-files');
-  files.hidden = !pendingFiles.length;
-  files.replaceChildren(...pendingFiles.map((f, i) => fileChip(f, () => {
-    pendingFiles.splice(i, 1);
-    renderChat();
-  })));
-  last.hidden = pendingFiles.length > 0;
-  last.classList.toggle('setup', !chatState.ready);
-  last.classList.toggle('thinking', chatState.busy);
-  const lastAnswer = [...chatState.messages].reverse().find((m) => m.role === 'assistant');
-  last.textContent = !chatState.ready
-    ? 'Atur AI dulu di Pengaturan › Ngobrol (Claude, ChatGPT, atau Gemini).'
-    : chatState.busy
-      ? 'Zeno sedang berpikir…'
-      : chatError ?? (lastAnswer ? plainText(lastAnswer.text) : 'Tanya apa saja, atau seret file ke sini supaya dilahap Zeno.');
-  $('chat-send').disabled = chatState.busy;
+  window.zenoChat?.renderCard();
 }
 
-// Isi bawah: gelembung percakapan.
 function renderChatLog() {
-  $('chat-head').textContent = `Obrolan dengan Zeno · ${chatState.provider}`;
-  const log = $('chat-log');
-  log.replaceChildren();
-  if (!chatState.ready) {
-    const box = document.createElement('div');
-    box.className = 'chat-empty';
-    box.append('Zeno perlu otak AI dulu. Pilih Claude, ChatGPT, atau Gemini lalu tempel API key-mu.');
-    box.append(actionChip('Buka Pengaturan', () => window.kapsul.openSettings('chat'), { primary: true }));
-    log.append(box);
-    return;
-  }
-  const messages = [...chatState.messages, ...(pendingMsg ? [pendingMsg] : [])];
-  if (!messages.length) {
-    const box = document.createElement('div');
-    box.className = 'chat-empty';
-    box.append('Belum ada obrolan. Coba salah satu:');
-    const row = document.createElement('div');
-    row.className = 'action-row wrap';
-    for (const q of ['Ingatkan aku minum air 30 menit lagi', 'Apa jadwalku hari ini?', 'Jelaskan file yang kulampirkan']) {
-      row.append(actionChip(q, () => (q.startsWith('Jelaskan') ? $('chat-file').click() : chatSend(q))));
-    }
-    box.append(row);
-    log.append(box);
-  }
-  for (const m of messages) {
-    const bubble = document.createElement('div');
-    bubble.className = `msg ${m.role === 'user' ? 'user' : 'zeno'}`;
-    if (m.files?.length) {
-      const files = document.createElement('div');
-      files.className = 'msg-files';
-      files.append(...m.files.map((f) => fileChip(f)));
-      bubble.append(files);
-    }
-    // Aksi yang dijalankan Zeno untuk pesan ini (pengingat, timer, buka aplikasi, …).
-    if (m.actions?.length) {
-      const list = document.createElement('ul');
-      list.className = 'msg-actions';
-      for (const a of m.actions) {
-        const li = document.createElement('li');
-        li.className = a.ok ? 'ok' : 'fail';
-        li.innerHTML = a.ok
-          ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>'
-          : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>';
-        const label = document.createElement('span');
-        label.textContent = a.label;
-        li.append(label);
-        list.append(li);
-      }
-      bubble.append(list);
-    }
-    const text = document.createElement('div');
-    text.className = 'msg-text';
-    if (m.role === 'user') text.textContent = m.text;
-    else richText(text, m.text);
-    bubble.append(text);
-    log.append(bubble);
-  }
-  if (chatState.busy) {
-    const typing = document.createElement('div');
-    typing.className = 'msg zeno typing-bubble';
-    typing.setAttribute('aria-label', 'Zeno sedang mengetik');
-    typing.append(...[0, 1, 2].map(() => document.createElement('i')));
-    log.append(typing);
-  }
-  if (chatError) {
-    const err = document.createElement('div');
-    err.className = 'msg zeno error';
-    err.textContent = chatError;
-    log.append(err);
-  }
-  log.scrollTop = log.scrollHeight;
+  window.zenoChat?.renderLog();
 }
 
 function renderChat() {
@@ -5397,9 +5312,9 @@ function mediaSource(app) {
 let npLyricMode = false;
 
 function renderIslandLyrics() {
-  const on = !detail && lyricsReady() && lyricsNow.synced && lyricsNow.lines.length > 0;
-  const np = document.querySelector('.np');
-  np.classList.toggle('with-lyrics', on);
+  // Hanya di segmen Musik (segmen Video menyembunyikan #mx-music, lihat sections/media.js).
+  const on = !detail && !$('mx-music').hidden && lyricsReady() && lyricsNow.synced && lyricsNow.lines.length > 0;
+  $('mx-music').classList.toggle('with-lyrics', on);
   // Zeno besar disembunyikan di section Musik supaya lirik dapat ruang (Zeno tetap di kapsul).
   $('media').classList.toggle('lyric-mode', on && inSection('music'));
   $('media').classList.toggle('music-mode', inSection('music'));
@@ -5411,31 +5326,17 @@ function renderIslandLyrics() {
     renderMusicProgress();
   }
   if (!on) return;
-  const list = $('np-lyric-list');
-  const song = mediaKey(media);
-  if (list.dataset.song !== song) {
-    list.dataset.song = song;
-    list.replaceChildren(
-      ...lyricsNow.lines.map((line) => {
-        const li = document.createElement('li');
-        li.textContent = line.text || '♪';
-        return li;
-      }),
-    );
-  }
-  const idx = Math.max(0, lyricLineAt(trackPosition() ?? 0));
-  if (list.dataset.idx === String(idx)) return;
-  list.dataset.idx = String(idx);
-  for (const [i, li] of [...list.children].entries()) li.classList.toggle('now', i === idx);
-  // Baris aktif di urutan kedua (satu baris sebelumnya redup di atas). Baris boleh lebih dari
-  // satu baris teks, jadi posisinya diukur dari elemen sebenarnya. Kalau baris sebelumnya + baris
-  // aktif tidak muat di area yang tidak memudar, baris aktif naik ke paling atas supaya utuh terlihat.
-  const now = list.children[idx];
-  const prev = list.children[idx - 1];
-  const room = list.parentElement.clientHeight * 0.82;
-  const fits = prev && now && now.offsetTop + now.offsetHeight - prev.offsetTop <= room;
-  const anchor = fits ? prev : now;
-  list.style.transform = `translateY(${-(anchor?.offsetTop ?? 0)}px)`;
+  // Kartu atas: baris lirik sekarang (boleh dua baris) + baris berikutnya redup; berganti = animasi masuk.
+  const idx = lyricLineAt(trackPosition() ?? 0);
+  const now = $('mx-lyric-now');
+  const key = `${mediaKey(media)}|${idx}`;
+  if (now.dataset.key === key) return;
+  now.dataset.key = key;
+  now.textContent = (idx >= 0 && lyricsNow.lines[idx].text) || '♪';
+  $('mx-lyric-next').textContent = lyricsNow.lines.slice(idx + 1).find((line) => line.text)?.text ?? '';
+  now.parentElement.classList.remove('swap');
+  void now.offsetWidth; // mulai ulang animasi
+  now.parentElement.classList.add('swap');
 }
 
 setInterval(() => {
@@ -5891,10 +5792,10 @@ function renderLyrics() {
   const box = $('lyrics-lines');
   const ready = lyricsReady();
   const searching = Boolean(media.title) && lyricsNow.status === 'loading' && lyricsNow.key === mediaKey(media);
+  // Ringkasan musik selalu tampil (di bawah lirik bila ada lirik).
   $('lyrics-view').hidden = !(ready || searching);
-  $('music-report').hidden = ready || searching;
   // Lagu diputar tapi liriknya tidak ada: beri tahu di atas ringkasan.
-  const note = media.title ? { missing: 'Lirik lagu ini belum ada', instrumental: 'Lagu instrumental', error: 'Lirik gagal dimuat' }[lyricsNow.status] : null;
+  const note = media.title ? { missing: 'Lirik lagu ini belum ada.', instrumental: 'Lagu instrumental, tanpa lirik.', error: 'Lirik gagal dimuat. Cek koneksi internetnya.' }[lyricsNow.status] : null;
   $('music-note').textContent = note ?? '';
   $('lyrics-kicker').textContent = ready && !lyricsNow.synced ? 'Lirik · tidak tersinkron' : 'Lirik';
   box.classList.toggle('synced', ready && lyricsNow.synced);
@@ -6564,7 +6465,7 @@ function renderYtHistory() {
   if (!ytHistory.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = 'Belum ada video yang ditonton.';
+    empty.textContent = 'Belum ada video yang ditonton. Tempel link YouTube di atas untuk mulai.';
     list.append(empty);
     return;
   }
