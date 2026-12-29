@@ -9,7 +9,6 @@ let connectedDevices = { bluetooth: [], usb: [], drives: [] };
 let rightIsWeather = false;
 
 const shell = $('shell');
-const appsEl = $('apps');
 
 let media = { playing: false, title: null };
 let claudeState = { active: [] };
@@ -848,69 +847,8 @@ function initials(name) {
     .toUpperCase();
 }
 
-// Island Beranda memuat 5 aplikasi pertama; detail hanya menampilkan sisanya (tidak berulang).
-const QUICK_APPS = 5;
-
+// Daftar aplikasi (kartu Aplikasi di detail Beranda) digambar di sections/home.js.
 $('apps-manage').addEventListener('click', () => window.kapsul.openSettings('apps'));
-
-function renderApps(apps) {
-  appsEl.replaceChildren();
-  $('apps-head').hidden = apps.length <= QUICK_APPS;
-  if (apps.length > 0 && apps.length <= QUICK_APPS) {
-    const hint = document.createElement('div');
-    hint.className = 'empty';
-    hint.textContent = 'Semua aplikasimu ada di atas. Ketik untuk mencari aplikasi lain, menghitung, atau memasang timer.';
-    appsEl.append(hint);
-    return;
-  }
-  if (apps.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'empty';
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'empty-action';
-    add.textContent = '+ Tambah aplikasi favorit';
-    add.addEventListener('click', () => window.kapsul.openSettings('apps'));
-    empty.append('Belum ada aplikasi di sini.', add);
-    appsEl.append(empty);
-    return;
-  }
-
-  for (const item of apps.slice(QUICK_APPS)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'app';
-    button.title = item.name;
-    button.addEventListener('click', () => launch(item.index));
-
-    const icon = document.createElement('span');
-    icon.className = 'app-icon';
-    if (item.icon) {
-      const img = document.createElement('img');
-      img.src = item.icon;
-      img.alt = '';
-      icon.append(img);
-    } else {
-      icon.textContent = initials(item.name);
-      icon.style.background = item.color ?? 'var(--surface-hover)';
-    }
-
-    const name = document.createElement('span');
-    name.className = 'app-name';
-    name.textContent = item.name;
-
-    button.append(icon, name);
-
-    if (item.index < 9) {
-      const key = document.createElement('span');
-      key.className = 'app-key';
-      key.textContent = String(item.index + 1);
-      button.append(key);
-    }
-
-    appsEl.append(button);
-  }
-}
 
 function renderShortcut(keys) {
   const el = $('shortcut');
@@ -970,9 +908,8 @@ window.kapsul.onState((state) => {
   }
   goToPage(pageIndex, { sound: false });
   renderShortcut(state.shortcut);
-  renderApps(state.apps);
   launcherApps = state.apps;
-  renderQuickApps();
+  window.hmRender?.();
 });
 
 // ---------- Notifikasi ----------
@@ -2190,81 +2127,14 @@ function actionChip(label, onClick, { icon = null, primary = false, title = null
 function renderHome(now) {
   const period = periodNow(now);
   const firstName = (profile.userName || '').split(/\s+/)[0];
-  // "Selamat Pagi Kang"
-  $('greet-name').textContent = `Selamat ${period.charAt(0).toUpperCase()}${period.slice(1)}${firstName ? ` ${firstName}` : ''}`;
-  renderQuickApps();
+  // "Selamat Pagi, Kang"
+  $('greet-name').textContent = `Selamat ${period.charAt(0).toUpperCase()}${period.slice(1)}${firstName ? `, ${firstName}` : ''}`;
   renderPet();
   // Ditunda: renderHome juga terpanggil saat skrip dimuat, sebelum state section lain dideklarasikan.
   queueMicrotask(renderWeather);
-  queueMicrotask(renderHomeDevices);
-  queueMicrotask(renderOverview);
+  // Kartu lain (perangkat, aplikasi, jam dunia, wallpaper) digambar di sections/home.js (dimuat setelah app.js).
+  window.hmRender?.();
 }
-
-
-// 4 aplikasi pertama sebagai "dadu" 2×2: tiap beberapa detik keempatnya bergeser searah jarum jam
-// (aplikasi ke-5 dst. ikut bergiliran masuk). Kotak dibangun ulang hanya saat daftar aplikasi berubah.
-const DICE_CELLS = [[0, 0], [1, 0], [1, 1], [0, 1]]; // kiri atas → kanan atas → kanan bawah → kiri bawah
-const DICE_STEP = 19.5; // lebar kotak 17,5px + celah 2px (style.css .home-dice)
-let diceKey = null;
-let diceTiles = [];
-let diceTurn = 0;
-
-function renderQuickApps() {
-  const box = $('quick-apps');
-  const apps = launcherApps.slice(0, Math.max(4, QUICK_APPS));
-  const key = apps.map((a) => `${a.index}:${a.name}:${a.icon ? 1 : 0}`).join('|');
-  if (key === diceKey) return;
-  diceKey = key;
-  diceTurn = 0;
-  box.replaceChildren();
-  diceTiles = [];
-  if (!apps.length) {
-    box.classList.add('empty');
-    box.append(actionChip('+ Aplikasi', () => window.kapsul.openSettings('apps'), { title: 'Tambah aplikasi favorit' }));
-    return;
-  }
-  box.classList.remove('empty');
-  diceTiles = apps.map((item) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'quick-app';
-    button.title = item.name;
-    button.setAttribute('aria-label', `Buka ${item.name}`);
-    if (item.icon) {
-      const img = document.createElement('img');
-      img.src = item.icon;
-      img.alt = '';
-      button.append(img);
-    } else {
-      button.textContent = initials(item.name);
-      button.style.background = item.color ?? 'var(--surface-hover)';
-    }
-    button.addEventListener('click', () => launch(item.index));
-    box.append(button);
-    return button;
-  });
-  placeDice(false);
-}
-
-// Posisi tiap aplikasi pada giliran sekarang; yang tidak kebagian kotak menunggu (tersembunyi).
-function placeDice(animate = true) {
-  const n = diceTiles.length;
-  diceTiles.forEach((tile, i) => {
-    const slot = (i + diceTurn) % Math.max(4, n);
-    const cell = DICE_CELLS[slot];
-    tile.classList.toggle('no-anim', !animate);
-    tile.classList.toggle('away', !cell);
-    if (cell) tile.style.translate = `${cell[0] * DICE_STEP}px ${cell[1] * DICE_STEP}px`;
-    tile.tabIndex = cell ? 0 : -1;
-  });
-}
-
-setInterval(() => {
-  if (!open || !inSection('home') || diceTiles.length < 2) return;
-  if ($('quick-apps').matches(':hover, :focus-within')) return;
-  diceTurn = (diceTurn + 1) % Math.max(4, diceTiles.length);
-  placeDice(true);
-}, 3200);
 
 function renderClock(now) {
   const time = $('clock-time');
@@ -2421,7 +2291,10 @@ function renderWeather() {
   const w = weatherNow;
   $('home-wx').hidden = !w;
   $('home-wx-badge').hidden = !w;
-  if (!w) return;
+  if (!w) {
+    $('hw-cond').textContent = '';
+    return;
+  }
   // Kartu atas Beranda: ikon + suhu + kondisi singkat.
   const badgeKey = `${w.kind}|${w.isDay}`;
   if ($('hw-icon').dataset.key !== badgeKey) {
@@ -2531,10 +2404,9 @@ function renderWeatherChart() {
       `<path class="wx-bar${p.rain < 30 ? ' dry' : ''}" fill="${WX.rain}" d="M${bx.toFixed(1)} ${(by + h).toFixed(1)}V${(by + r).toFixed(1)}Q${bx.toFixed(1)} ${by.toFixed(1)} ${(bx + r).toFixed(1)} ${by.toFixed(1)}H${(bx + bw - r).toFixed(1)}Q${(bx + bw).toFixed(1)} ${by.toFixed(1)} ${(bx + bw).toFixed(1)} ${(by + r).toFixed(1)}V${(by + h).toFixed(1)}Z" />`,
     );
   });
-  if (wettest > 0 && points[wettest].rain >= 30) {
-    parts.push(`<text class="wx-label" x="${x(wettest).toFixed(1)}" y="${(rainTop + rainH - (points[wettest].rain / 100) * rainH - 4).toFixed(1)}">${points[wettest].rain}%</text>`);
-  }
-  parts.push(`<text class="wx-axis start" x="${pad}" y="${rainTop - 4}">Peluang hujan</text>`);
+  // Puncak hujan ditulis di label sumbu (bukan di atas batang) supaya tidak bertumpuk dengan label itu.
+  const wetText = wettest > 0 && points[wettest].rain >= 30 ? `, tertinggi ${points[wettest].rain}% pukul ${points[wettest].hour}.00` : '';
+  parts.push(`<text class="wx-axis start" x="${pad}" y="${rainTop - 4}">Peluang hujan${wetText}</text>`);
 
   // Penanda selektif: sekarang, puncak, terendah (label suhu memakai warna teks, bukan warna data).
   const marks = [[0, 'above'], [maxI, 'above'], [minI, 'below']].filter(([i], k, all) => all.findIndex(([j]) => j === i) === k);
@@ -2780,8 +2652,7 @@ function renderDeviceTop() {
     const percent = Math.round(battery.level * 100);
     $('device-bat-fill').style.width = `${Math.max(4, percent)}%`;
     $('device-bat-percent').textContent = `${percent}%`;
-    // Kotak kecil: cukup "mengisi" / sisa waktu; rinciannya di tooltip.
-    $('device-bat-state').textContent = battery.charging ? ' · isi' : '';
+    // Kartu Laptop: keadaan + perkiraan waktu langsung terlihat di kepala kartu.
     box.title = battery.charging
       ? `Mengisi${Number.isFinite(battery.chargingTime) && battery.chargingTime > 0 ? `, penuh ±${durationText(battery.chargingTime)}` : ''}`
       : Number.isFinite(battery.dischargingTime) && battery.dischargingTime > 0
@@ -2790,7 +2661,8 @@ function renderDeviceTop() {
     box.classList.toggle('charging', battery.charging);
     box.classList.toggle('low', lowBattery());
   }
-  renderHomeDevices();
+  $('device-bat-state').textContent = battery && hasBattery ? box.title : '';
+  window.hmRender?.();
   renderSystem();
 }
 
@@ -3038,7 +2910,7 @@ function renderBattery() {
     badge.classList.toggle('thin', percent < 45);
     badge.title = `Baterai ${percent}%${battery.charging ? ' · mengisi daya' : ''}`;
   }
-  if (inSection('widget')) renderDeviceTop();
+  renderDeviceTop();
   renderBuddy();
 }
 
@@ -3087,137 +2959,15 @@ const DEVICE_ICONS = {
 };
 
 
-function renderDeviceList() {
-  const list = $('device-list');
-  const rows = [
-    ...connectedDevices.drives.map((d) => ({ ...d, kind: 'storage', tag: `${bytesText(d.free)} kosong`, drive: d.letter })),
-    ...connectedDevices.usb.filter((d) => d.kind !== 'storage').map((d) => ({ ...d, tag: 'USB' })),
-    ...connectedDevices.bluetooth.map((d) => ({ ...d, kind: d.kind === 'input' ? 'mouse' : d.kind, tag: 'Bluetooth' })),
-  ];
-  list.replaceChildren();
-  $('device-count').textContent = rows.length ? String(rows.length) : '';
-  if (!rows.length) {
-    const empty = document.createElement('div');
-    empty.className = 'empty';
-    empty.textContent = 'Belum ada perangkat Bluetooth atau USB yang tersambung.';
-    list.append(empty);
-    return;
-  }
-  for (const row of rows) {
-    const el = document.createElement('div');
-    el.className = 'device-row';
-    const icon = document.createElement('span');
-    icon.className = 'device-icon';
-    icon.innerHTML = DEVICE_ICONS[row.kind] ?? DEVICE_ICONS.other;
-    const name = document.createElement('span');
-    name.className = 'device-name';
-    name.textContent = row.name;
-    const tag = document.createElement('small');
-    tag.textContent = row.tag;
-    el.append(icon, name);
-    // Baterai perangkat (kalau dilaporkan): ikon kecil + persen, merah saat ≤ 20%.
-    if (row.battery != null) {
-      const bat = document.createElement('span');
-      bat.className = `device-bat${row.battery <= 20 ? ' low' : ''}`;
-      bat.title = `Baterai ${row.name}: ${row.battery}%`;
-      const shell = document.createElement('i');
-      const fill = document.createElement('b');
-      fill.style.width = `${Math.max(8, row.battery)}%`;
-      shell.append(fill);
-      bat.append(shell, `${row.battery}%`);
-      el.append(bat);
-    }
-    el.append(tag);
-    if (row.drive) {
-      for (const [label, fn] of [
-        ['Buka', () => window.kapsul.openDrive(row.drive)],
-        ['Keluarkan', () => window.kapsul.ejectDrive(row.drive)],
-      ]) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'link';
-        button.textContent = label;
-        button.addEventListener('click', fn);
-        el.append(button);
-      }
-    }
-    list.append(el);
-  }
-}
 
-// Beranda: kotak baterai per perangkat. Laptop ini dulu, lalu Bluetooth / USB / flashdisk.
-// Cincin = sisa baterai (flashdisk: ruang terpakai); merah saat baterai ≤ 20%.
+// Beranda: daftar Bluetooth, USB & flashdisk, chip baterai di kartu atas, dan earbuds di kartu Audio
+// digambar di sections/home.js dari connectedDevices.
 const LAPTOP_ICON = '<svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="7.5" rx="1.4" /><path d="M1.5 13h13" /></svg>';
-
-function renderHomeDevices() {
-  const box = $('home-devs');
-  if (!box) return;
-  const tiles = [];
-  if (battery && hasBattery) {
-    const pct = Math.round(battery.level * 100);
-    tiles.push({ name: 'Laptop ini', icon: LAPTOP_ICON, bat: true, ratio: pct / 100, value: `${pct}%`, low: pct <= 20 && !battery.charging, charging: battery.charging });
-  }
-  for (const d of connectedDevices.bluetooth) {
-    const kind = d.kind === 'input' ? 'mouse' : d.kind;
-    tiles.push({ name: d.name, icon: DEVICE_ICONS[kind] ?? DEVICE_ICONS.other, bat: d.battery != null, ratio: d.battery != null ? d.battery / 100 : null, value: d.battery != null ? `${d.battery}%` : 'Tersambung', low: d.battery != null && d.battery <= 20 });
-  }
-  for (const d of connectedDevices.usb.filter((x) => x.kind !== 'storage')) {
-    tiles.push({ name: d.name, icon: DEVICE_ICONS[d.kind] ?? DEVICE_ICONS.other, bat: d.battery != null, ratio: d.battery != null ? d.battery / 100 : null, value: d.battery != null ? `${d.battery}%` : 'USB' });
-  }
-  for (const d of connectedDevices.drives) {
-    const used = d.size ? 1 - d.free / d.size : null;
-    tiles.push({ name: d.name || `Drive ${d.letter}`, icon: DEVICE_ICONS.storage, ratio: used, value: bytesText(d.free), note: 'kosong' });
-  }
-  $('home-dev-count').textContent = tiles.length > 1 ? `${tiles.length}` : '';
-  // Kartu atas Beranda: maksimal 3 perangkat yang punya info baterai, ikon + persen.
-  const chips = $('hw-devs');
-  chips.replaceChildren();
-  for (const t of tiles.filter((x) => x.bat).slice(0, 3)) {
-    const chip = document.createElement('span');
-    chip.className = `hw-dev${t.low ? ' low' : ''}`;
-    chip.title = `${t.name}: ${t.value}${t.charging ? ' · mengisi' : ''}`;
-    chip.innerHTML = t.icon;
-    chip.append(t.value);
-    chips.append(chip);
-  }
-  box.replaceChildren();
-  if (!tiles.length) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Belum ada perangkat Bluetooth atau USB yang tersambung.';
-    box.append(empty);
-    return;
-  }
-  for (const t of tiles.slice(0, 8)) {
-    const tile = document.createElement('div');
-    tile.className = `home-dev${t.low ? ' low' : ''}${t.charging ? ' charging' : ''}`;
-    tile.title = `${t.name}: ${t.value}${t.note ? ` ${t.note}` : ''}${t.charging ? ' · mengisi' : ''}`;
-    const ring = document.createElement('span');
-    ring.className = 'home-dev-ring';
-    const svg = svgEl('svg', { viewBox: '0 0 120 120', 'aria-hidden': 'true' });
-    ringMeter(svg, t.ratio ?? 0, '');
-    svg.removeAttribute('aria-label');
-    if (t.ratio == null) svg.classList.add('none');
-    const icon = document.createElement('span');
-    icon.className = 'home-dev-icon';
-    icon.innerHTML = t.icon;
-    ring.append(svg, icon);
-    const name = document.createElement('span');
-    name.className = 'home-dev-name';
-    name.textContent = t.name;
-    const value = document.createElement('b');
-    value.textContent = t.value;
-    tile.append(ring, value, name);
-    box.append(tile);
-  }
-}
 
 window.kapsul.onDevices((state) => {
   connectedDevices = { bluetooth: state?.bluetooth ?? [], usb: state?.usb ?? [], drives: state?.drives ?? [] };
-  renderDeviceList();
-  renderHomeDevices();
+  window.hmRender?.();
 });
-renderDeviceList();
 
 // ---------- Aktivitas live (dari main.js): privasi, rapat, unduhan ----------
 
@@ -3899,6 +3649,8 @@ const SEARCH_ICONS = {
   todo: '<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="3" /><path d="M5.5 8.2 7.2 10 10.8 6" /></svg>',
   clip: '<svg viewBox="0 0 16 16"><rect x="4" y="3" width="8" height="11" rx="1.5" /><path d="M6 3V2h4v1M6 7h4M6 10h3" /></svg>',
   section: '<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.2" /><rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2" /><rect x="2.5" y="9" width="4.5" height="4.5" rx="1.2" /><rect x="9" y="9" width="4.5" height="4.5" rx="1.2" /></svg>',
+  ask: '<svg viewBox="0 0 16 16"><path d="M3 3.5h10a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V5A1.5 1.5 0 0 1 3 3.5z" /></svg>',
+  timer: '<svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5" /><path d="M8 6.5V9l1.7 1.1M6.5 1.8h3" /></svg>',
 };
 
 // Hasil pencarian → buka section-nya (beserta detail) dan sorot item yang dicari.
@@ -4008,8 +3760,8 @@ async function updateQuick() {
 function renderSearch() {
   const query = $('app-search').value.trim().toLowerCase();
   const results = $('search-results');
-  $('apps').hidden = Boolean(query);
-  $('apps-head').hidden = Boolean(query) || launcherApps.length <= QUICK_APPS;
+  // Sedang mencari: kartu Beranda disembunyikan, hasil langsung di bawah kotak cari.
+  $('home-pane').classList.toggle('searching', Boolean(query));
   results.hidden = !query;
   if (!query) return;
 
@@ -4079,9 +3831,13 @@ function renderSearch() {
     const icon = document.createElement('span');
     icon.className = 'result-icon';
     if (item.ask) {
-      icon.textContent = '💬';
-    } else if (item.value || item.timer || item.tag === 'Timer') {
-      icon.textContent = item.value ? '=' : '⏱';
+      icon.classList.add('svg');
+      icon.innerHTML = SEARCH_ICONS.ask;
+    } else if (item.value) {
+      icon.textContent = '=';
+    } else if (item.timer || item.tag === 'Timer') {
+      icon.classList.add('svg');
+      icon.innerHTML = SEARCH_ICONS.timer;
     } else if (item.icon) {
       const img = document.createElement('img');
       img.src = item.icon;
@@ -4537,7 +4293,6 @@ function renderScreen() {
 window.kapsul.onScreen((data) => {
   screenState = data;
   renderScreen();
-  if (inSection('home')) renderOverview();
 });
 
 window.kapsul.onStats((data) => {
@@ -4678,7 +4433,7 @@ function bytesText(n) {
 window.kapsul.onSystem((state) => {
   const was = systemNow?.online;
   systemNow = state;
-  if (inSection('widget')) renderPage();
+  renderSystem();
   if (was !== state?.online) renderPillText();
 });
 
@@ -4813,11 +4568,13 @@ $('wt-every').addEventListener('change', (e) => {
 function renderPet() {
   if (!petState) return;
   const hunger = Math.round(petState.hunger);
-  // Beranda: kenyang di tombol makan, cincin XP di progres.
+  // Kartu maskot di detail Beranda: cincin XP + angka level, bar kenyang.
   $('home-hunger').textContent = `${hunger}%`;
   $('home-hunger').classList.toggle('low', hunger < 25);
-  $('home-level').textContent = `Lv ${petState.level}`;
-  $('home-progress').title = `${profile.buddyName || 'Zeno'} level ${petState.level} · ${Math.floor(petState.xp)}/${petState.needed} XP ke level ${petState.level + 1}`;
+  $('hm-hunger-fill').style.width = `${Math.max(2, Math.min(100, hunger))}%`;
+  $('hm-hunger-fill').classList.toggle('low', hunger < 25);
+  $('home-level').textContent = String(petState.level);
+  $('hm-pet-xp').textContent = `${Math.floor(petState.xp)}/${petState.needed} XP ke level ${petState.level + 1}`;
   $('home-xpring').style.strokeDasharray = `${Math.min(100, (petState.xp / petState.needed) * 100)} 100`;
   if (inSection('home')) renderBuddy();
 }
@@ -4827,7 +4584,6 @@ for (const button of document.querySelectorAll('[data-food]')) {
 }
 $('home-feed').addEventListener('click', () => window.kapsul.pet('feed', 'apple'));
 $('home-play').addEventListener('click', () => window.kapsul.pet('play'));
-$('home-progress').addEventListener('click', () => setDetail(true));
 
 // Makan: mengunyah + suara nyam; main: lompat & tertawa.
 window.kapsul.onPetEvent((event) => {
@@ -6326,129 +6082,6 @@ $('home-wx-badge').addEventListener('click', () => {
   setDetail(true);
   setTimeout(() => $('home-wx').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
 });
-
-// ---------- Overview (detail Beranda) ----------
-// KPI hari ini (vs target & rata-rata 7 hari), tren 7 hari per ukuran, waktu layar hari ini.
-let ovMetric = 'focus';
-try {
-  ovMetric = ['focus', 'screen', 'water'].includes(localStorage.getItem('kapsul.ovMetric')) ? localStorage.getItem('kapsul.ovMetric') : 'focus';
-} catch {
-  // tanpa penyimpanan
-}
-
-const avgOf = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
-// "↑20% vs 7 hari" / "↓15% vs 7 hari" (dibanding rata-rata 6 hari sebelumnya).
-function vsAverage(today, before) {
-  const avg = avgOf(before);
-  if (!avg) return '';
-  const diff = Math.round(((today - avg) / avg) * 100);
-  return diff === 0 ? '= rata-rata 7 hari' : `${diff > 0 ? '↑' : '↓'}${Math.abs(diff)}% vs 7 hari`;
-}
-
-function renderOverview() {
-  const box = $('ov-kpis');
-  if (!box) return;
-  const t = statsToday ?? {};
-  const week = statsWeek.length ? statsWeek : [];
-  const prev = week.slice(0, -1);
-  const focusMin = Math.round((t.focusMs ?? 0) / 60_000);
-  const focusGoal = Math.max(1, focusSettings.focusMinutes * focusSettings.cycles);
-  const water = t.waterMl ?? 0;
-  const tasks = todayTodos();
-  const screenDays = screenState?.week ?? [];
-  const screenToday = screenState?.today?.totalMs ?? 0;
-  // Tiap target dengan grafik yang cocok: donat (fokus, tugas), gelas bersegmen (minum), sparkline 7 hari (layar).
-  const glasses = Math.max(1, Math.round(waterSettings.target / waterSettings.ml));
-  const kpis = [
-    { label: 'Fokus', viz: 'ring', value: `${focusMin} m`, ratio: focusMin / focusGoal, sub: vsAverage(focusMin, prev.map((d) => Math.round((d.focusMs ?? 0) / 60_000))) || `target ${focusGoal} m`, go: 'focus' },
-    { label: 'Minum', viz: 'glasses', value: `${waterLiters(water)} L`, filled: Math.min(glasses, Math.floor(water / waterSettings.ml)), glasses, sub: `target ${waterLiters(waterSettings.target)} L`, go: 'water' },
-    { label: 'Tugas', viz: 'ring', value: `${tasks.done}/${tasks.total}`, ratio: tasks.total ? tasks.done / tasks.total : 0, sub: tasks.total ? (tasks.done === tasks.total ? 'semua selesai' : `${tasks.total - tasks.done} tersisa`) : 'belum ada', go: 'time' },
-    { label: 'Layar', viz: 'spark', value: screenToday >= 60_000 ? minutesText(screenToday) : '0 m', days: screenDays.length ? screenDays.map((d) => d.ms ?? 0) : [screenToday], sub: vsAverage(screenToday, screenDays.slice(0, -1).map((d) => d.ms ?? 0)) || 'hari ini', go: 'device' },
-  ];
-  box.replaceChildren();
-  for (const k of kpis) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `ov-kpi viz-${k.viz}`;
-    const label = document.createElement('span');
-    label.className = 'sum-label';
-    label.textContent = k.label;
-    const viz = document.createElement('span');
-    viz.className = 'ov-viz';
-    if (k.viz === 'ring') {
-      const svg = svgEl('svg', { viewBox: '0 0 120 120', 'aria-hidden': 'true' });
-      ringMeter(svg, k.ratio, '');
-      svg.removeAttribute('aria-label');
-      const pct = document.createElement('small');
-      pct.textContent = `${Math.min(999, Math.round(k.ratio * 100))}%`;
-      viz.append(svg, pct);
-    } else if (k.viz === 'glasses') {
-      // Satu segmen = sekali minum; terisi = sudah diminum.
-      for (let i = 0; i < Math.min(k.glasses, 12); i++) {
-        const g = document.createElement('i');
-        if (i < k.filled) g.className = 'on';
-        viz.append(g);
-      }
-    } else {
-      const max = Math.max(1, ...k.days);
-      k.days.forEach((ms, i) => {
-        const bar = document.createElement('i');
-        bar.style.height = `${Math.max(8, (100 * ms) / max)}%`;
-        if (i === k.days.length - 1) bar.className = 'on';
-        viz.append(bar);
-      });
-    }
-    const value = document.createElement('b');
-    value.className = 'sum-value';
-    value.textContent = k.value;
-    const sub = document.createElement('span');
-    sub.className = 'sum-sub';
-    sub.textContent = k.sub;
-    b.append(label, viz, value, sub);
-    b.title = `${k.label}: ${k.value} · ${k.sub}`;
-    b.addEventListener('click', () => goToSection(k.go));
-    box.append(b);
-  }
-
-  // Tren 7 hari: satu ukuran sekaligus (satuan berbeda tidak ditumpuk dalam satu sumbu).
-  for (const btn of $('ov-seg').querySelectorAll('[data-metric]')) btn.setAttribute('aria-checked', String(btn.dataset.metric === ovMetric));
-  let days;
-  let opts;
-  if (ovMetric === 'screen') {
-    days = screenDays.length ? screenDays : [{ key: '', ms: screenToday }];
-    opts = { value: (d) => Math.round((d.ms ?? 0) / 60_000), label: (n) => (n >= 60 ? `${(n / 60).toLocaleString('id-ID', { maximumFractionDigits: 1 })} j` : `${n} m`), tip: (d) => `${minutesText(d.ms ?? 0)} waktu layar`, floor: 60 };
-  } else if (ovMetric === 'water') {
-    days = week.length ? week : [{ key: '', waterMl: water }];
-    opts = { value: (d) => d.waterMl ?? 0, label: (n) => waterLiters(n), tip: (d) => `${waterLiters(d.waterMl ?? 0)} L diminum`, floor: waterSettings.target };
-  } else {
-    days = week.length ? week : [{ key: '', focus: t.focus ?? 0, focusMs: t.focusMs ?? 0 }];
-    opts = { value: (d) => Math.round((d.focusMs ?? 0) / 60_000), label: (n) => String(n), tip: (d, n) => `${n} menit · ${d.focus ?? 0} sesi`, floor: 30 };
-  }
-  const { minutes: values, avg, best } = renderBars($('ov-bars'), days, { ...opts, mini: true });
-  const unit = (n) => opts.label(Math.round(n));
-  $('ov-note').textContent = values.some((v) => v > 0)
-    ? `Rata-rata ${unit(avg)}/hari · tertinggi ${best === values.length - 1 ? 'hari ini' : dayName(days[best].key)} (${unit(values[best])})`
-    : 'Belum ada data minggu ini.';
-
-  // Waktu layar hari ini
-  $('ov-screen').hidden = !screenState;
-  if (screenState) {
-    $('ov-screen-total').textContent = screenToday >= 60_000 ? minutesText(screenToday) : '';
-    renderScreenDonut(screenState.today, 'ov-donut', 'ov-legend');
-  }
-}
-
-for (const btn of $('ov-seg').querySelectorAll('[data-metric]')) {
-  btn.addEventListener('click', () => {
-    ovMetric = btn.dataset.metric;
-    try {
-      localStorage.setItem('kapsul.ovMetric', ovMetric);
-    } catch {
-      // tanpa penyimpanan
-    }
-    renderOverview();
-  });
-}
 
 // ---------- Kunci island ----------
 let panelPinned = false;

@@ -145,31 +145,33 @@
           <div class="hero-view" id="hero-view" aria-roledescription="carousel">
             <div class="hero-track" id="hero-track">
               <div class="page section sec-home" data-page="home" aria-label="Beranda">
-                <div class="page home-page" aria-label="Beranda">
-                  <div class="home-top">
-                    <!-- "Selamat Pagi Kang", lalu ikon cuaca + kalimat singkat (klik = detail cuaca) -->
-                    <div class="home-greet" id="greet-title">
-                      <b id="greet-name"></b>
-                      <div class="greet-sub">
-                        <button type="button" class="home-wx-badge" id="home-wx-badge" hidden><span class="hw-icon" id="hw-icon" aria-hidden="true"></span><span id="hw-cond"></span><b id="hw-temp"></b></button>
-                        <!-- Baterai laptop & perangkat tersambung, ringkas (detail di Overview) -->
-                        <span class="hw-devs" id="hw-devs"></span>
-                      </div>
+                <!-- Sekilas tanpa geser: sapaan & jam, cuaca di kanan, baterai perangkat, lalu volume, kecerahan, Bluetooth -->
+                <div class="hm-hero">
+                  <div class="hm-top">
+                    <div class="hm-greet">
+                      <p class="hm-hello"><b id="greet-name"></b><span class="hm-now" id="hm-now"></span></p>
+                      <p class="hm-sub"><span class="hm-line" id="hw-cond"></span><span class="hm-chips" id="hw-devs"></span></p>
                     </div>
-                    <div class="home-dice" id="quick-apps"></div>
+                    <button type="button" class="hm-wx" id="home-wx-badge" aria-label="Lihat detail cuaca" hidden>
+                      <span class="hm-wx-icon" id="hw-icon" aria-hidden="true"></span>
+                      <b class="hm-wx-temp" id="hw-temp"></b>
+                    </button>
                   </div>
-                  <div class="home-bottom">
-                    <button type="button" class="home-chip" id="home-feed" title="Beri makan Zeno (apel, kenyang +25)">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 5.2c-1.2-1-4.6-1-4.9 2.3-.3 3 1.7 6 3.3 6 .7 0 1-.3 1.6-.3s.9.3 1.6.3c1.6 0 3.6-3 3.3-6C12.6 4.2 9.2 4.2 8 5.2z" /><path d="M8 5.2c0-1.4.6-2.6 1.9-3" /></svg>
-                      <span>Kasih makan</span><small id="home-hunger"></small>
-                    </button>
-                    <button type="button" class="home-chip progress" id="home-progress" title="Lihat Zeno">
-                      <svg class="home-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="track" cx="10" cy="10" r="7.5" /><circle class="bar" id="home-xpring" cx="10" cy="10" r="7.5" pathLength="100" /></svg>
-                      <span id="home-level"></span>
-                    </button>
-                    <button type="button" class="home-chip" id="home-play" title="Ajak Zeno main">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 5h6.8a2.8 2.8 0 0 1 2.7 3.4l-.5 2.4a1.6 1.6 0 0 1-2.8.7L9.6 10H6.4l-1.2 1.5a1.6 1.6 0 0 1-2.8-.7l-.5-2.4A2.8 2.8 0 0 1 4.6 5z" /><path d="M5 7v2M4 8h2" /><circle cx="10.6" cy="7.4" r=".5" /><circle cx="11.6" cy="8.6" r=".5" /></svg>
-                      <span>Main</span>
+                  <div class="hm-ctrl">
+                    <div class="hm-slide" id="hm-vol-wrap">
+                      <button type="button" class="hm-ibtn hm-mute" id="hm-mute" title="Bisukan" aria-label="Bisukan" aria-pressed="false">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path class="waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /><path class="slash" d="M10.5 6l4 4M14.5 6l-4 4" /></svg>
+                      </button>
+                      <input type="range" class="hm-range" min="0" max="100" step="1" id="hm-vol" aria-label="Volume" />
+                      <span class="hm-val" id="hm-vol-val"></span>
+                    </div>
+                    <div class="hm-slide" id="hm-bri-wrap">
+                      <span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" /></svg></span>
+                      <input type="range" class="hm-range" min="0" max="100" step="5" id="hm-bri" aria-label="Kecerahan" />
+                      <span class="hm-val" id="hm-bri-val"></span>
+                    </div>
+                    <button type="button" class="hm-ibtn hm-toggle" id="hm-bt" aria-pressed="false" title="Bluetooth" aria-label="Bluetooth">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 5l7 6-3.5 3V2l3.5 3-7 6" /></svg>
                     </button>
                   </div>
                 </div>
@@ -377,42 +379,6 @@
                   <div class="wd-strip" id="wd-strip"></div>
                   <button type="button" class="wd-nav next" id="wd-next" aria-label="Widget berikutnya"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
                 </div>
-                <div class="page device-page" aria-label="Perangkat">
-                  <div class="dev-grid">
-                    <div class="dev-tile device-battery" id="device-battery">
-                      <span class="bat big dev-bat" aria-hidden="true"><i id="device-bat-fill"></i></span>
-                      <span class="sys-label">Baterai<span id="device-bat-state"></span></span>
-                      <b class="sys-value" id="device-bat-percent">–</b>
-                    </div>
-                    <div class="dev-tile">
-                      <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-cpu" cx="20" cy="20" r="16" pathLength="100" /></svg>
-                      <span class="sys-label">CPU</span>
-                      <b class="sys-value" id="system-cpu-text">–</b>
-                    </div>
-                    <div class="dev-tile">
-                      <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-ram" cx="20" cy="20" r="16" pathLength="100" /></svg>
-                      <span class="sys-label">RAM</span>
-                      <b class="sys-value" id="system-ram-text">–</b>
-                    </div>
-                    <div class="dev-tile">
-                      <svg class="gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-track" cx="20" cy="20" r="16" /><circle class="g-bar" id="system-disk" cx="20" cy="20" r="16" pathLength="100" /></svg>
-                      <span class="sys-label" id="system-disk-label">Disk</span>
-                      <b class="sys-value" id="system-disk-text">–</b>
-                    </div>
-                  </div>
-                  <div class="dev-toggles">
-                    <button type="button" class="quick-toggle mini mic-toggle" id="quick-mic" aria-pressed="false" title="Bisukan mikrofon" aria-label="Bisukan mikrofon">
-                      <svg viewBox="0 0 16 16"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /><path class="slash" d="M2.5 2.5l11 11" /></svg>
-                    </button>
-                    <button type="button" class="quick-toggle mini" id="quick-wifi" aria-pressed="false" title="Wi-Fi" aria-label="Wi-Fi">
-                      <svg viewBox="0 0 16 16"><path d="M1.8 6a9 9 0 0 1 12.4 0M4 8.4a6 6 0 0 1 8 0M6.2 10.8a3 3 0 0 1 3.6 0" /><circle cx="8" cy="13" r="0.8" /></svg>
-                    </button>
-                    <button type="button" class="quick-toggle mini" id="quick-bluetooth" aria-pressed="false" title="Bluetooth" aria-label="Bluetooth">
-                      <svg viewBox="0 0 16 16"><path d="M4.5 5l7 6-3.5 3V2l3.5 3-7 6" /></svg>
-                    </button>
-                  </div>
-                  <span class="system-net" id="system-net" hidden></span>
-                </div>
               </div>
             </div>
           <div class="retired-pages" hidden aria-hidden="true">
@@ -428,106 +394,161 @@
         <div class="deck-view" id="deck-view">
           <div class="deck-track" id="deck-track">
             <section class="pane scroll section-pane" data-pane="home" aria-label="Beranda">
-              <section class="pane scroll" aria-label="Aplikasi">
-                <div class="apps-tab" id="apps-tab">
-                  <div class="search-box">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
-                    <input id="app-search" placeholder="Cari aplikasi, credential, file, tugas…" autocomplete="off" spellcheck="false" aria-label="Cari apa saja" />
-                    <span class="hint" id="shortcut"></span>
-                  </div>
-                  <!-- Overview: KPI hari ini, tren 7 hari (pilih ukuran), waktu layar, perangkat, cuaca -->
-                  <div class="ov-kpis" id="ov-kpis"></div>
-                  <div class="an-card ov-trend">
-                    <div class="an-head">
-                      <span class="page-kicker">Tren 7 hari</span>
-                      <div class="ov-seg" id="ov-seg" role="radiogroup" aria-label="Ukuran tren">
-                        <button type="button" role="radio" data-metric="focus" aria-checked="true">Fokus</button>
-                        <button type="button" role="radio" data-metric="screen" aria-checked="false">Layar</button>
-                        <button type="button" role="radio" data-metric="water" aria-checked="false">Minum</button>
+              <!-- Detail Beranda: cari di atas, lalu kartu tersusun dua kolom (gulir vertikal saja) -->
+              <div class="hm-pane" id="home-pane">
+                <div class="hm-search">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
+                  <input id="app-search" placeholder="Cari aplikasi, credential, file, tugas…" autocomplete="off" spellcheck="false" aria-label="Cari apa saja" />
+                  <span class="hint" id="shortcut"></span>
+                </div>
+                <div class="search-results" id="search-results" role="listbox" hidden></div>
+
+                <div class="hm-grid">
+                  <!-- Cuaca: satu-satunya kartu bergradasi (titik fokus Beranda) -->
+                  <article class="hm-tile hm-weather span2" id="home-wx" aria-label="Cuaca" hidden>
+                    <div class="hm-wx-main">
+                      <span class="hm-wx-scene" id="weather-scene" aria-hidden="true"></span>
+                      <b class="hm-wx-big" id="weather-temp"></b>
+                      <span class="hm-wx-text"><span class="hm-wx-cond" id="weather-cond"></span><small id="weather-feels"></small></span>
+                      <span class="hm-wx-peak" id="wx-peak"></span>
+                    </div>
+                    <div id="weather-tip"></div>
+                    <div class="wx-chart hm-wx-chart" id="wx-chart" tabindex="0" role="img" aria-label="Grafik suhu dan peluang hujan 12 jam ke depan"></div>
+                    <table class="sr-only" id="wx-table"></table>
+                    <div class="hm-wx-facts" id="weather-details"></div>
+                  </article>
+                  <article class="hm-tile hm-wx-empty span2" aria-label="Cuaca">
+                    <p class="hm-note">Cuaca belum tersedia. Pilih kota agar prakiraan muncul di sini.</p>
+                    <button type="button" class="hm-btn" id="hm-wx-setup">Atur cuaca</button>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Audio">
+                    <header class="hm-head">
+                      <h3>Audio</h3>
+                      <button type="button" class="hm-ibtn hm-mic" id="quick-mic" aria-pressed="false" title="Bisukan mikrofon" aria-label="Bisukan mikrofon">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5" /><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2" /><path class="slash" d="M2.5 2.5l11 11" /></svg>
+                      </button>
+                    </header>
+                    <div class="hm-out" id="hm-audio-out"></div>
+                    <div class="hm-slide">
+                      <button type="button" class="hm-ibtn hm-mute" id="quick-mute" title="Bisukan" aria-label="Bisukan">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path class="waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /><path class="slash" d="M10.5 6l4 4M14.5 6l-4 4" /></svg>
+                      </button>
+                      <input type="range" class="hm-range" min="0" max="100" step="1" id="quick-volume" aria-label="Volume" />
+                      <span class="hm-val" id="quick-volume-value"></span>
+                    </div>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Layar dan Wi-Fi">
+                    <header class="hm-head"><h3>Layar & Wi-Fi</h3></header>
+                    <div class="hm-slide" id="quick-brightness-row">
+                      <span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" /></svg></span>
+                      <input type="range" class="hm-range" min="0" max="100" step="5" id="quick-brightness" aria-label="Kecerahan" />
+                      <span class="hm-val" id="quick-brightness-value"></span>
+                    </div>
+                    <p class="hm-note hm-bri-none">Kecerahan layar ini tidak bisa diatur dari sini. Pakai tombol di monitor.</p>
+                    <div class="hm-row">
+                      <span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.8 6a9 9 0 0 1 12.4 0M4 8.4a6 6 0 0 1 8 0M6.2 10.8a3 3 0 0 1 3.6 0" /><circle cx="8" cy="13" r="0.8" /></svg></span>
+                      <span class="hm-row-main"><b>Wi-Fi</b><small class="system-net" id="system-net"></small></span>
+                      <button type="button" class="hm-switch" id="quick-wifi" aria-pressed="false" title="Wi-Fi" aria-label="Wi-Fi"><i></i></button>
+                    </div>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Bluetooth">
+                    <header class="hm-head">
+                      <h3>Bluetooth</h3>
+                      <button type="button" class="hm-switch" id="quick-bluetooth" aria-pressed="false" title="Bluetooth" aria-label="Bluetooth"><i></i></button>
+                    </header>
+                    <div class="hm-list" id="bt-list"></div>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Perangkat terhubung">
+                    <header class="hm-head"><h3>Perangkat terhubung</h3><span class="hm-meta" id="device-count"></span></header>
+                    <div class="hm-list" id="device-list"></div>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Laptop">
+                    <header class="hm-head"><h3>Laptop</h3><span class="hm-meta" id="device-bat-state"></span></header>
+                    <div class="hm-bat" id="device-battery">
+                      <span class="hm-bat-shell" aria-hidden="true"><i id="device-bat-fill"></i></span>
+                      <b class="hm-bat-pct" id="device-bat-percent">–</b>
+                    </div>
+                    <div class="hm-gauges">
+                      <div class="hm-gauge">
+                        <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="hm-g-track" cx="20" cy="20" r="16" /><circle class="hm-g-bar" id="system-cpu" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                        <b id="system-cpu-text">–</b><span>CPU</span>
+                      </div>
+                      <div class="hm-gauge">
+                        <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="hm-g-track" cx="20" cy="20" r="16" /><circle class="hm-g-bar" id="system-ram" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                        <b id="system-ram-text">–</b><span>RAM</span>
+                      </div>
+                      <div class="hm-gauge">
+                        <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="hm-g-track" cx="20" cy="20" r="16" /><circle class="hm-g-bar" id="system-disk" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                        <b id="system-disk-text">–</b><span id="system-disk-label">Disk</span>
                       </div>
                     </div>
-                    <div class="an-bars" id="ov-bars"></div>
-                    <p class="kpi-note" id="ov-note"></p>
-                  </div>
-                  <div class="an-card ov-screen" id="ov-screen">
-                    <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="ov-screen-total"></span></div>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Jam dunia">
+                    <header class="hm-head"><h3>Jam dunia</h3><span class="hm-meta" id="hm-local"></span></header>
+                    <div class="hm-list" id="hm-clocks"></div>
+                  </article>
+
+                  <article class="hm-tile span2" aria-label="Aplikasi">
+                    <header class="hm-head"><h3>Aplikasi</h3><button type="button" class="hm-link" id="apps-manage">Atur</button></header>
+                    <div class="hm-apps" id="hm-apps"></div>
+                  </article>
+
+                  <article class="hm-tile hm-pet" aria-label="Maskot">
+                    <header class="hm-head"><h3 id="hm-pet-name">Zeno</h3><span class="hm-meta" id="hm-pet-xp"></span></header>
+                    <div class="hm-pet-body">
+                      <span class="hm-lv">
+                        <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="hm-g-track" cx="20" cy="20" r="16" /><circle class="hm-g-bar" id="home-xpring" cx="20" cy="20" r="16" pathLength="100" /></svg>
+                        <b id="home-level">–</b>
+                      </span>
+                      <span class="hm-pet-stat">
+                        <span class="hm-pet-row"><span>Kenyang</span><b id="home-hunger">–</b></span>
+                        <span class="hm-bar" aria-hidden="true"><i id="hm-hunger-fill"></i></span>
+                      </span>
+                    </div>
+                    <div class="hm-actions">
+                      <button type="button" class="hm-btn primary" id="home-feed">Kasih makan</button>
+                      <button type="button" class="hm-btn" id="home-play">Ajak main</button>
+                    </div>
+                  </article>
+
+                  <article class="hm-tile" aria-label="Wallpaper">
+                    <header class="hm-head">
+                      <h3>Wallpaper</h3>
+                      <span class="hm-head-actions">
+                        <button type="button" class="hm-link" id="hm-wp-restore" title="Kembalikan wallpaper bawaan" hidden>Kembalikan asli</button>
+                        <button type="button" class="hm-link" id="hm-wp-add">Tambah</button>
+                      </span>
+                    </header>
+                    <div class="hm-wp" id="hm-wp"></div>
+                  </article>
+                </div>
+
+                <!-- Waktu layar pindah ke section Fokus (diambil alih section itu); disimpan tersembunyi di sini sementara -->
+                <div class="handoff-focus" hidden>
+                  <div class="an-card screen-card" id="screen-block">
+                    <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="screen-week-total"></span></div>
                     <div class="an-rings screen-share">
                       <div class="rings-wrap small">
-                        <svg class="rings" id="ov-donut" viewBox="0 0 120 120" role="img"></svg>
+                        <svg class="rings" id="screen-donut" viewBox="0 0 120 120" role="img"></svg>
+                        <div class="rings-center"><b id="screen-total"></b></div>
                       </div>
-                      <ul class="ring-legend" id="ov-legend"></ul>
+                      <ul class="ring-legend" id="screen-legend"></ul>
+                    </div>
+                    <div class="an-bars mini" id="screen-week"></div>
+                  </div>
+                  <div class="block" id="screen-week-block">
+                    <div class="screen-weekly" id="screen-weekly" hidden>
+                      <div class="screen-weekly-head"><b>Minggu lalu</b><span id="screen-weekly-range"></span></div>
+                      <div class="screen-weekly-stats" id="screen-weekly-stats"></div>
+                      <p id="screen-weekly-change"></p>
                     </div>
                   </div>
-                  <!-- Baterai laptop & perangkat yang tersambung (Bluetooth, USB, flashdisk), seperti widget baterai -->
-                  <div class="pane-head home-dev-head"><span class="page-kicker">Perangkat</span><span class="page-kicker" id="home-dev-count"></span></div>
-                  <div class="home-devs" id="home-devs"></div>
-                  <!-- Cuaca (dulu section sendiri): kondisi sekarang + saran utama, grafik 12 jam, fakta singkat -->
-                  <div class="home-wx" id="home-wx" hidden>
-                    <div class="weather-main">
-                      <span class="weather-scene" id="weather-scene" aria-hidden="true"></span>
-                      <span class="weather-temp" id="weather-temp"></span>
-                      <span class="weather-text">
-                        <span class="weather-cond" id="weather-cond"></span>
-                        <span class="page-sub dim" id="weather-feels"></span>
-                      </span>
-                      <span class="page-kicker wx-peak" id="wx-peak"></span>
-                    </div>
-                    <div class="weather-tip" id="weather-tip"></div>
-                    <div class="wx-chart" id="wx-chart" tabindex="0" role="img" aria-label="Grafik suhu dan peluang hujan 12 jam ke depan"></div>
-                    <table class="sr-only" id="wx-table"></table>
-                    <div class="wx-facts" id="weather-details"></div>
-                  </div>
-                  <div class="pane-head" id="apps-head">
-                    <span class="page-kicker">Aplikasi lain</span>
-                    <button type="button" class="link" id="apps-manage">Atur</button>
-                  </div>
-                  <div class="apps" id="apps"></div>
-                  <div class="search-results" id="search-results" role="listbox" hidden></div>
-                </div>
-              </section>
-  <div class="wd-block" aria-label="Detail perangkat">
-                <div class="setting-card quick-sheet" id="quick-sheet">
-                  <div class="quick-row" id="quick-volume-row">
-                    <span class="setting-label">
-                      <button type="button" class="quick-icon" id="quick-mute" title="Bisukan" aria-label="Bisukan">
-                        <svg viewBox="0 0 16 16"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path class="waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /><path class="slash" d="M10.5 6l4 4M14.5 6l-4 4" /></svg>
-                      </button>
-                      Volume
-                    </span>
-                    <input type="range" min="0" max="100" step="1" id="quick-volume" aria-label="Volume" />
-                    <span class="quick-value" id="quick-volume-value"></span>
-                  </div>
-                  <div class="quick-row" id="quick-brightness-row">
-                    <span class="setting-label">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1" /></svg>
-                      Kecerahan
-                    </span>
-                    <input type="range" min="0" max="100" step="5" id="quick-brightness" aria-label="Kecerahan" />
-                    <span class="quick-value" id="quick-brightness-value"></span>
-                  </div>
-                </div>
-                <!-- Waktu layar: aplikasi terlama hari ini, 7 hari terakhir, dan ringkasan minggu lalu -->
-                <div class="an-card screen-card" id="screen-block">
-                  <div class="an-head"><span class="page-kicker">Waktu layar hari ini</span><span class="an-total" id="screen-week-total"></span></div>
-                  <div class="an-rings screen-share">
-                    <div class="rings-wrap small">
-                      <svg class="rings" id="screen-donut" viewBox="0 0 120 120" role="img"></svg>
-                      <div class="rings-center"><b id="screen-total"></b></div>
-                    </div>
-                    <ul class="ring-legend" id="screen-legend"></ul>
-                  </div>
-                  <div class="an-bars mini" id="screen-week"></div>
-                </div>
-                <div class="block" id="screen-week-block">
-                  <div class="screen-weekly" id="screen-weekly" hidden>
-                    <div class="screen-weekly-head"><b>Minggu lalu</b><span id="screen-weekly-range"></span></div>
-                    <div class="screen-weekly-stats" id="screen-weekly-stats"></div>
-                    <p id="screen-weekly-change"></p>
-                  </div>
-                </div>
-                <div class="block">
-                  <div class="pane-head"><span class="page-kicker">Tersambung</span><span class="page-kicker" id="device-count"></span></div>
-                  <div class="device-list" id="device-list"></div>
                 </div>
               </div>
             </section>

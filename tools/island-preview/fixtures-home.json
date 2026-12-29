@@ -1,0 +1,130 @@
+{
+ "note": "Data contoh netral untuk section Beranda (aplikasi, wallpaper).",
+ "events": {
+  "kapsul:state": {
+   "apps": [
+    {
+     "index": 0,
+     "name": "Browser",
+     "color": "#2f6fb5"
+    },
+    {
+     "index": 1,
+     "name": "Editor Kode",
+     "color": "#5b4bb7"
+    },
+    {
+     "index": 2,
+     "name": "Catatan",
+     "color": "#b7791f"
+    },
+    {
+     "index": 3,
+     "name": "Terminal",
+     "color": "#3f3f46"
+    },
+    {
+     "index": 4,
+     "name": "Musik",
+     "color": "#1f8a5b"
+    },
+    {
+     "index": 5,
+     "name": "Kalkulator",
+     "color": "#52525b"
+    },
+    {
+     "index": 6,
+     "name": "Foto",
+     "color": "#a2416b"
+    }
+   ],
+   "align": "left",
+   "valign": "top",
+   "position": "custom",
+   "island": "notch",
+   "notchInset": 0,
+   "buddyName": "",
+   "chatReady": false,
+   "chatName": "Claude",
+   "devEnabled": false,
+   "focus": {
+    "focusMinutes": 25,
+    "breakMinutes": 5,
+    "longBreakMinutes": 15,
+    "cycles": 4,
+    "autoStartBreak": true,
+    "muteNotifications": true
+   },
+   "water": {
+    "ml": 250,
+    "target": 2000,
+    "remind": true,
+    "minutes": 60
+   },
+   "sound": {
+    "enabled": true,
+    "volume": 0.6,
+    "notifications": true,
+    "claude": true,
+    "reminders": true,
+    "buddy": true,
+    "dev": true,
+    "weather": true
+   },
+   "ticker": {
+    "enabled": true,
+    "seconds": 5
+   },
+   "lyrics": {
+    "enabled": true
+   },
+   "clockMode": {
+    "enabled": true,
+    "seconds": 30
+   },
+   "panelPinned": true,
+   "battery": {
+    "alerts": true,
+    "showPercent": false
+   },
+   "userName": "Dina",
+   "shortcut": [
+    "Ctrl",
+    "Alt",
+    "K"
+   ],
+   "platform": "win32"
+  }
+ },
+ "invokes": {
+  "kapsul:wallpapers": {
+   "items": [
+    {
+     "id": "w1",
+     "at": 1,
+     "thumb": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230f2a44%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233a6c9a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22160%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E"
+    },
+    {
+     "id": "w2",
+     "at": 2,
+     "thumb": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232b1d3a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238a5a8f%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22160%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E"
+    },
+    {
+     "id": "w3",
+     "at": 3,
+     "thumb": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231d3326%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236f9a6a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22160%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E"
+    },
+    {
+     "id": "w4",
+     "at": 4,
+     "thumb": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233a2a1a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c08a4a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22160%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E"
+    }
+   ],
+   "current": "w3",
+   "hasOriginal": true,
+   "slideshow": 0,
+   "shuffle": false
+  }
+ }
+}
