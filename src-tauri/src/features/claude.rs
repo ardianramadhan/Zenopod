@@ -53,6 +53,15 @@ impl Feature for Claude {
 
     fn start(&self, app: &AppHandle) {
         server::start(app.clone());
+        // Versi terpasang: hook lama (exe Electron / skrip Node) diarahkan ke exe ini. Build debug tidak
+        // menyentuh settings.json Claude Code yang asli.
+        if !cfg!(debug_assertions) {
+            std::thread::spawn(|| match hooks::repair(&hooks::settings_file()) {
+                Ok(true) => eprintln!("[zenopod] hook Claude Code diarahkan ke exe ini"),
+                Ok(false) => {}
+                Err(e) => eprintln!("[zenopod] hook Claude Code tidak bisa diperbaiki: {e}"),
+            });
+        }
         // Sesi yang lama diam hilang dari kartu walau tidak ada event baru.
         let refresh = app.clone();
         std::thread::spawn(move || loop {

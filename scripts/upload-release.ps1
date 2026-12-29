@@ -1,6 +1,6 @@
 # Unggah installer hasil build ke GitHub Releases sebagai draft (untuk pembaruan otomatis).
 # Pakai:
-#   npx electron-builder --win nsis --publish never --config.directories.output=dist-release
+#   npx tauri build; node scripts/prepare-release.js     # versi Tauri (0.15.0 ke atas)
 #   $env:GH_TOKEN = "github_pat_..."   # token dengan izin Contents: Read and write
 #   powershell -ExecutionPolicy Bypass -File scripts\upload-release.ps1
 # Lalu buka halaman Releases dan tekan Publish release.
@@ -12,7 +12,9 @@ $root = Split-Path $PSScriptRoot -Parent
 $version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
 $tag = "v$version"
 $dir = Join-Path $root 'dist-release'
-$files = @('latest.yml', "Zenopod-Setup-$version.exe.blockmap", "Zenopod-Setup-$version.exe")
+$files = @('latest.yml', "Zenopod-Setup-$version.exe")
+# Blockmap hanya ada di build Electron lama (unduhan sebagian); versi Tauri cukup installer utuh.
+if (Test-Path (Join-Path $dir "Zenopod-Setup-$version.exe.blockmap")) { $files += "Zenopod-Setup-$version.exe.blockmap" }
 foreach ($name in $files) {
     if (-not (Test-Path (Join-Path $dir $name))) { throw "File $name tidak ada di dist-release. Build dulu." }
 }

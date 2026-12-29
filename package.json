@@ -1,6 +1,6 @@
 {
   "name": "kapsul",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "description": "Zenopod: widget desktop pribadi dengan maskot Zeno (Windows & macOS).",
   "main": "main.js",
@@ -14,7 +14,8 @@
     "docs:sync": "node scripts/sync-docs.js",
     "build:bridge": "node scripts/build-tauri-bridge.js",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "release:prepare": "tauri build && node scripts/prepare-release.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",

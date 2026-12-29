@@ -99,6 +99,27 @@ pub fn install(file: &Path, command: impl Fn(&str) -> String) -> Result<(), Stri
     write(file, &settings)
 }
 
+// Hook Zenopod terpasang tapi menunjuk exe/skrip lain (mis. Zenopod versi Electron yang sudah dicopot):
+// arahkan ulang ke exe ini. true = diperbaiki.
+pub fn repair(file: &Path) -> Result<bool, String> {
+    let settings = read(file)?;
+    let stale = EVENTS.iter().any(|event| {
+        let want = exe_command(event);
+        settings["hooks"][*event].as_array().is_some_and(|groups| {
+            groups
+                .iter()
+                .flat_map(|g| g["hooks"].as_array().into_iter().flatten())
+                .any(|h| ours(h) && h["command"].as_str() != Some(want.as_str()))
+        })
+    });
+    if !stale {
+        return Ok(false);
+    }
+    uninstall(file)?;
+    install(file, exe_command)?;
+    Ok(true)
+}
+
 pub fn uninstall(file: &Path) -> Result<(), String> {
     let mut settings = read(file)?;
     let Some(hooks) = settings.get_mut("hooks").and_then(Value::as_object_mut) else { return Ok(()) };
@@ -174,6 +195,23 @@ mod tests {
         let back: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!(back, original);
         assert_eq!(status(&file)["installed"], false);
+        let _ = std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap());
+    }
+
+    #[test]
+    fn repair_points_old_hooks_to_this_exe() {
+        let file = temp_file("repair");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, r#"{ "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "lain" }] }] } }"#).unwrap();
+        // Dipasang versi Electron lama (exe di folder lain).
+        install(&file, |e| format!("\"C:/Old/Zenopod.exe\" --zenopod-hook {e}")).unwrap();
+        assert!(repair(&file).unwrap());
+        let after: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(after["hooks"]["Stop"][0]["hooks"][0]["command"], "lain");
+        assert_eq!(after["hooks"]["Stop"].as_array().unwrap().len(), 2);
+        assert_eq!(after["hooks"]["SessionEnd"][0]["hooks"][0]["command"].as_str(), Some(exe_command("SessionEnd").as_str()));
+        // Sudah benar: tidak ditulis ulang.
+        assert!(!repair(&file).unwrap());
         let _ = std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap());
     }
 
