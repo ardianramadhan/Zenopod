@@ -1035,8 +1035,6 @@ let lastNotifCount = 0;
 $('tab-notifs').addEventListener('animationend', (e) => e.target.closest('.bell') && $('tab-notifs').classList.remove('ring'));
 
 function renderNotifications() {
-  const list = $('notifs');
-  list.replaceChildren();
   const count = notifs.items.length;
 
   // Kapsul: titik kecil tanpa angka (jumlahnya ada di tab Kotak masuk).
@@ -1053,57 +1051,8 @@ function renderNotifications() {
   }
   lastNotifCount = count;
   renderTabAction();
-
-  if (notifs.access !== 'Allowed' && notifs.access !== 'Unknown') {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Zenopod belum diizinkan membaca notifikasi. Buka Pengaturan Windows › Privasi & keamanan › Notifikasi.';
-    list.append(empty);
-    return;
-  }
-  if (count === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Belum ada notifikasi.';
-    list.append(empty);
-    return;
-  }
-
-  for (const item of notifs.items) {
-    const row = document.createElement('div');
-    row.className = 'notif';
-
-    const main = document.createElement('button');
-    main.type = 'button';
-    main.className = 'notif-main';
-    main.title = 'Buka aplikasi';
-    main.addEventListener('click', () => window.kapsul.openNotification(item.id));
-
-    const text = document.createElement('span');
-    text.className = 'notif-text';
-    const head = document.createElement('span');
-    head.className = 'notif-head';
-    head.textContent = `${item.appName || 'Aplikasi'} · ${ago(item.time)}`;
-    const title = document.createElement('span');
-    title.className = 'notif-title';
-    title.textContent = item.title;
-    const body = document.createElement('span');
-    body.className = 'notif-body';
-    body.textContent = item.body;
-    text.append(head, title, body);
-    main.append(iconEl(item, 'notif-icon'), text);
-
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'notif-x';
-    close.title = 'Hapus';
-    close.setAttribute('aria-label', 'Hapus notifikasi');
-    close.innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" /></svg>';
-    close.addEventListener('click', () => window.kapsul.dismissNotification(item.id));
-
-    row.append(main, close);
-    list.append(row);
-  }
+  // Daftar per aplikasi: sections/inbox.js.
+  window.inboxSection?.renderNotifs();
 }
 
 window.kapsul.onNotifications((state) => {
@@ -1191,55 +1140,9 @@ const elapsed = (since) => {
   return minutes < 1 ? 'baru mulai' : `${minutes} mnt`;
 };
 
-// Kartu Claude di section Kerja; tanpa sesi = keterangan singkat.
+// Status Claude, server & Git (kartu atas + tab Kerja) dibangun di sections/vault.js (window.vaultSection).
 function renderClaudeCard() {
-  const session = claudeState.active[0];
-  if (!session) {
-    $('claude-live').classList.remove('waiting');
-    $('claude-live').classList.add('off');
-    $('claude-project').textContent = 'Kerja hari ini';
-    const last = claudeState.last;
-    $('claude-meta').textContent = last
-      ? `${last.failed ? 'Berhenti karena error' : 'Claude selesai'} ${hm(last.endedAt)} · ${last.project}${last.steps ? ` · ${last.steps} langkah` : ''}`
-      : 'Claude Code sedang diam';
-    $('claude-activity').replaceChildren();
-    renderWorkStats();
-    renderClaudeLog(null);
-    renderWorkActions();
-    return;
-  }
-  renderWorkActions();
-  $('work-stats').hidden = true;
-  $('claude-live').classList.remove('off');
-  const waiting = session.state === 'waiting';
-  $('claude-live').classList.toggle('waiting', waiting);
-  $('claude-project').textContent = session.project;
-  const others = claudeState.active.length - 1;
-  $('claude-meta').textContent = [
-    waiting ? 'Menunggu kamu' : 'Claude Code',
-    session.steps ? `${session.steps} langkah` : '',
-    session.started ? elapsed(session.started) : '',
-    others > 0 ? `+${others} sesi` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  const list = $('claude-activity');
-  list.replaceChildren();
-  const activity = session.activity?.length ? session.activity : [{ label: session.label || 'Berpikir', detail: session.prompt || '' }];
-  renderClaudeLog(activity);
-  for (const item of activity.slice(-1)) {
-    const li = document.createElement('li');
-    const label = document.createElement('b');
-    label.textContent = item.label;
-    li.append(label);
-    if (item.detail) {
-      const detail = document.createElement('code');
-      detail.textContent = ` · ${item.detail}`;
-      li.append(detail);
-    }
-    list.append(li);
-  }
+  window.vaultSection?.renderWork();
 }
 
 setInterval(() => {
@@ -1371,67 +1274,10 @@ setInterval(() => {
 let clipItems = [];
 let copiedId = null;
 
+// Daftar klip (salin lagi / hapus): sections/inbox.js.
 function renderClips() {
-  const list = $('clips');
-  list.replaceChildren();
   renderTabAction();
-  if (!clipItems.length) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Salin teks atau gambar, nanti muncul di sini. Riwayat hanya disimpan selama Zenopod menyala.';
-    list.append(empty);
-    return;
-  }
-  for (const item of clipItems) {
-    const row = document.createElement('div');
-    row.className = item.id === copiedId ? 'notif copied' : 'notif';
-
-    const main = document.createElement('button');
-    main.type = 'button';
-    main.className = 'notif-main';
-    main.title = 'Salin lagi';
-    main.addEventListener('click', () => {
-      copiedId = item.id;
-      window.kapsul.clip('copy', item.id);
-      react('wink', 1200);
-      sfx('tick');
-      setTimeout(() => {
-        copiedId = null;
-        renderClips();
-      }, 1500);
-    });
-
-    const text = document.createElement('span');
-    text.className = 'notif-text';
-    const head = document.createElement('span');
-    head.className = 'notif-head';
-    head.textContent = item.id === copiedId ? 'Disalin' : ago(item.at);
-    const body = document.createElement('span');
-    body.className = item.type === 'image' ? 'notif-body' : 'clip-text';
-    body.textContent = item.text;
-    text.append(head, body);
-
-    if (item.type === 'image' && item.thumb) {
-      const img = document.createElement('img');
-      img.className = 'clip-thumb';
-      img.src = item.thumb;
-      img.alt = '';
-      main.append(img, text);
-    } else {
-      main.append(text);
-    }
-
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'notif-x';
-    close.title = 'Hapus';
-    close.setAttribute('aria-label', 'Hapus dari riwayat');
-    close.innerHTML = '<svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" /></svg>';
-    close.addEventListener('click', () => window.kapsul.clip('remove', item.id));
-
-    row.append(main, close);
-    list.append(row);
-  }
+  window.inboxSection?.renderClips();
 }
 
 window.kapsul.onClips((items) => {
@@ -1827,87 +1673,13 @@ window.kapsul.onTodos((items) => {
 const GIT_ICON =
   '<svg class="git-icon" viewBox="0 0 16 16"><circle cx="4" cy="3.5" r="1.6" /><circle cx="4" cy="12.5" r="1.6" /><circle cx="12" cy="6" r="1.6" /><path d="M4 5.1v5.8M12 7.6c0 2.4-2.4 2.6-6.6 3.6" /></svg>';
 
-function devLabel(text, extra) {
-  const label = document.createElement('div');
-  label.className = 'dev-label';
-  const name = document.createElement('span');
-  name.textContent = text;
-  label.append(name);
-  if (extra) {
-    const right = document.createElement('span');
-    right.textContent = extra;
-    label.append(right);
-  }
-  return label;
-}
-
-function devCell(className, text) {
-  const span = document.createElement('span');
-  span.className = className;
-  span.textContent = text;
-  return span;
-}
-
 function renderDev(state) {
   lastDev = state;
-  renderWorkActions();
-  if (!claudeState.active.length) renderClaudeCard();
-  const services = state?.services ?? [];
-  const projects = state?.projects ?? [];
-  const down = services.filter((s) => s.status === 'down').length;
+  const down = (state?.services ?? []).filter((s) => s.status === 'down').length;
   $('dev-alert').hidden = down === 0;
   $('pill-dev-alert').hidden = down === 0;
-
-  const serviceBox = $('dev-services');
-  serviceBox.replaceChildren();
-  if (services.length) {
-    const up = services.filter((s) => s.status === 'up').length;
-    serviceBox.append(devLabel('Server', `${up}/${services.length} hidup`));
-    services.forEach((s, i) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'dev-row';
-      row.disabled = s.type !== 'http';
-      row.title = s.type === 'http' ? 'Buka di browser' : s.target;
-      row.addEventListener('click', () => window.kapsul.devOpen('service', i));
-      row.append(
-        devCell(`status-dot ${s.status ?? ''}`, ''),
-        devCell('dev-name', s.name),
-        devCell('dev-target', s.target.replace(/^https?:\/\//, '')),
-        devCell(`dev-detail ${s.status === 'down' ? 'down' : ''}`, s.detail ?? '…'),
-      );
-      serviceBox.append(row);
-    });
-  }
-
-  const projectBox = $('dev-projects');
-  projectBox.replaceChildren();
-  if (projects.length) {
-    projectBox.append(devLabel('Git'));
-    projects.forEach((p, i) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'dev-row';
-      row.title = 'Buka di VS Code';
-      row.addEventListener('click', () => window.kapsul.devOpen('project', i));
-      const icon = document.createElement('span');
-      icon.innerHTML = GIT_ICON;
-      icon.style.display = 'contents';
-      const sync = [p.ahead ? `↑${p.ahead}` : '', p.behind ? `↓${p.behind}` : ''].filter(Boolean).join(' ');
-      const changes = p.ok
-        ? [p.changed ? `${p.changed} berubah` : '', p.untracked ? `${p.untracked} baru` : '', sync].filter(Boolean).join(' · ') || 'Bersih'
-        : p.detail;
-      row.append(icon, devCell('dev-name', p.name), devCell('branch', p.branch || '—'), devCell('dev-target', ''), devCell('dev-detail', changes));
-      projectBox.append(row);
-    });
-  }
-
-  if (!services.length && !projects.length) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Belum ada server atau project. Tambahkan di Pengaturan › Dev.';
-    serviceBox.append(empty);
-  }
+  // Daftar server & project + ringkasan di kartu atas: sections/vault.js.
+  renderClaudeCard();
 }
 
 window.kapsul.onDev(renderDev);
@@ -2071,7 +1843,7 @@ for (const [i, page] of PAGES.entries()) {
 // pindah section. Geseran baru dihitung kalau arahnya jelas mendatar, jadi klik tombol dan
 // scroll daftar tetap normal; kalau sudah jadi geseran, klik di akhir geseran dibatalkan.
 (() => {
-  const SKIP = 'input, textarea, select, [contenteditable], .grip';
+  const SKIP = 'input, textarea, select, [contenteditable], .grip, [draggable="true"]';
   let drag = null;
   const swallowClick = () => {
     const stop = (event) => {
@@ -2794,127 +2566,9 @@ function renderDeviceTop() {
   renderSystem();
 }
 
-// Island Kotak masuk: notifikasi terbaru + Buka / Tutup / Hapus semua; tanpa notifikasi = klip terakhir.
+// Kartu atas Kotak masuk (notifikasi terbaru + jumlah notifikasi & klip): sections/inbox.js.
 function renderInboxSummary() {
-  const count = notifs.items.length;
-  const latest = notifs.items[0];
-  const clip = clipItems[0];
-  $('inbox-title').textContent = count ? `${count} notifikasi` : clip ? 'Klip terakhir' : 'Kotak masuk';
-  const box = $('inbox-latest');
-  const actions = $('inbox-card-actions');
-  box.replaceChildren();
-  actions.replaceChildren();
-  if (latest) {
-    const text = document.createElement('span');
-    text.className = 'inbox-text';
-    const title = document.createElement('b');
-    title.textContent = `${latest.appName || 'Aplikasi'}: ${latest.title || ''}`;
-    const body = document.createElement('span');
-    body.textContent = latest.body || '';
-    text.append(title, body);
-    box.append(iconEl(latest, 'notif-icon'), text);
-    actions.append(
-      actionChip('Buka', () => window.kapsul.openNotification(latest.id), { primary: true }),
-      actionChip('Tutup', () => window.kapsul.dismissNotification(latest.id)),
-    );
-    if (count > 1) actions.append(actionChip('Hapus semua', () => window.kapsul.clearNotifications()));
-  } else if (clip) {
-    const text = document.createElement('span');
-    text.className = 'inbox-text';
-    const body = document.createElement('span');
-    body.textContent = clip.type === 'image' ? 'Gambar' : (clip.text || '').replace(/\s+/g, ' ');
-    text.append(body);
-    box.append(text);
-    actions.append(
-      actionChip('Salin', () => {
-        window.kapsul.clip('copy', clip.id);
-        sfx('tick');
-      }, { primary: true }),
-      actionChip('Semua klip', () => {
-        setInboxMode('clips');
-        setDetail(true);
-      }),
-    );
-  } else {
-    const text = document.createElement('span');
-    text.className = 'inbox-text dim';
-    text.textContent = 'Tidak ada notifikasi baru.';
-    box.append(text);
-  }
-}
-
-// Island Kerja saat Claude diam: tiga angka hari ini. Server & Git kalau diatur (bisa diklik),
-// sisanya diisi fokus dan tugas selesai.
-function renderWorkStats() {
-  const box = $('work-stats');
-  box.replaceChildren();
-  const tiles = [];
-  const tile = (value, label, { tone = '', title = '', onClick = null } = {}) => tiles.push({ value, label, tone, title, onClick });
-  const claudeMs = statsToday?.claudeMs ?? 0;
-  tile(claudeMs >= 60_000 ? minutesText(claudeMs) : '0 m', 'Claude bekerja');
-  const services = devEnabled ? (lastDev?.services ?? []) : [];
-  if (services.length) {
-    const up = services.filter((s) => s.status === 'up').length;
-    tile(`${up}/${services.length}`, 'server hidup', { tone: up < services.length ? 'bad' : 'good', title: 'Periksa ulang server', onClick: () => window.kapsul.devRefresh() });
-  }
-  const projects = devEnabled ? (lastDev?.projects ?? []).filter((p) => p.ok) : [];
-  if (projects.length) {
-    const changed = projects.reduce((n, p) => n + (p.changed ?? 0) + (p.untracked ?? 0), 0);
-    const ahead = projects.reduce((n, p) => n + (p.ahead ?? 0), 0);
-    tile(changed ? String(changed) : ahead ? `↑${ahead}` : 'Bersih', changed ? 'file berubah' : ahead ? 'belum di-push' : `${projects.length} project Git`, {
-      title: 'Lihat server & project',
-      onClick: () => setDetail(true),
-    });
-  }
-  if (tiles.length < 3) tile((statsToday?.focusMs ?? 0) >= 60_000 ? minutesText(statsToday.focusMs) : '0 m', 'fokus');
-  if (tiles.length < 3) tile(String(statsToday?.todos ?? 0), 'tugas selesai');
-  for (const t of tiles) {
-    const cell = document.createElement(t.onClick ? 'button' : 'div');
-    if (t.onClick) {
-      cell.type = 'button';
-      cell.title = t.title;
-      cell.addEventListener('click', t.onClick);
-    }
-    if (t.tone) cell.classList.add(t.tone);
-    const b = document.createElement('b');
-    b.textContent = t.value;
-    const span = document.createElement('span');
-    span.textContent = t.label;
-    cell.append(b, span);
-    box.append(cell);
-  }
-  box.hidden = false;
-}
-
-// Island Kerja: tombol periksa server (+ jumlah yang mati) dan buka detail.
-function renderWorkActions() {
-  const box = $('work-card-actions');
-  box.replaceChildren();
-  const down = (lastDev?.services ?? []).filter((x) => x.status === 'down').length;
-  // Claude diam: angka-angka di kartu sudah jadi tombol, jadi baris tombol tidak perlu.
-  box.hidden = !claudeState.active.length;
-  if (!claudeState.active.length) return;
-  if (devEnabled) box.append(actionChip(down ? `Periksa · ${down} mati` : 'Periksa server', () => window.kapsul.devRefresh(), { primary: down > 0 }));
-  box.append(actionChip('Aktivitas', () => setDetail(true)));
-}
-
-// Detail Kerja: aktivitas Claude terakhir.
-function renderClaudeLog(activity) {
-  $('claude-block').hidden = !activity?.length;
-  const list = $('claude-log');
-  list.replaceChildren();
-  for (const item of (activity ?? []).slice(-5).reverse()) {
-    const li = document.createElement('li');
-    const label = document.createElement('b');
-    label.textContent = item.label;
-    li.append(label);
-    if (item.detail) {
-      const detail = document.createElement('code');
-      detail.textContent = item.detail;
-      li.append(detail);
-    }
-    list.append(li);
-  }
+  window.inboxSection?.renderHero();
 }
 
 function renderPage() {
@@ -3762,7 +3416,8 @@ $('chat-last').addEventListener('click', () => {
     depth++;
     if (!open) window.kapsul.expand(true);
     const images = onlyImages(event);
-    if (!images) goToSection('chat', { sound: false });
+    // Section Kantong terbuka: tetap di sana (lepas = masuk kantong, animasinya di sections/shelf.js).
+    if (!images && !inSection('shelf')) goToSection('chat', { sound: false });
     $('drop-hint-text').textContent = images ? 'Lepas gambarnya, lalu pilih: wallpaper atau chat' : 'Lepas di sini, biar Zeno melahapnya 😋';
     $('drop-hint').hidden = false;
     shell.classList.add('dropping');
@@ -4548,7 +4203,7 @@ window.kapsul.onStats((data) => {
   renderWater();
   renderFocusReport();
   renderMusicReport();
-  if (!claudeState.active.length) renderWorkStats();
+  if (!claudeState.active.length) renderClaudeCard();
   if (['home', 'focus'].some(inSection)) renderPage();
 });
 
@@ -4997,16 +4652,9 @@ function hideVaultValues() {
   renderVault();
 }
 
+// Daftar & kartu atas Brankas dibangun di sections/vault.js (window.vaultSection).
 function renderVault() {
-  const { ready, entries } = vaultState;
-  $('vt-title').textContent = entries.length ? `${entries.length} credential` : 'Brankas credential';
-  $('vt-sub').textContent = ready ? 'Terenkripsi dengan akun Windows-mu' : 'Enkripsi sistem tidak tersedia, brankas tidak bisa dipakai';
-  $('vt-bar').hidden = !ready;
-  $('vt-editor').hidden = !ready || vaultEditing == null;
-  const query = $('vt-search').value.trim().toLowerCase();
-  const shown = entries.filter((e) => !query || [e.title, e.url, VAULT_KINDS[e.kind], ...e.fields.map((f) => f.label)].join(' ').toLowerCase().includes(query));
-  $('vt-empty').hidden = !ready || entries.length > 0;
-  $('vt-list').replaceChildren(...shown.map(vaultCard));
+  window.vaultSection?.renderSafe();
   if (inSection('vault')) renderBuddy();
 }
 
@@ -5019,92 +4667,6 @@ function vaultButton(icon, title, onClick) {
   b.innerHTML = VAULT_ICONS[icon];
   b.addEventListener('click', onClick);
   return b;
-}
-
-function vaultCard(entry) {
-  const li = document.createElement('li');
-  li.className = 'vt-card';
-  li.dataset.id = entry.id;
-  const head = document.createElement('div');
-  head.className = 'vt-head';
-  const kind = document.createElement('span');
-  kind.className = `vt-kind k-${entry.kind}`;
-  kind.textContent = VAULT_KINDS[entry.kind] ?? 'Lainnya';
-  const title = document.createElement('b');
-  title.textContent = entry.title;
-  const url = document.createElement('small');
-  url.textContent = entry.url;
-  const name = document.createElement('span');
-  name.className = 'vt-name';
-  name.append(title, url);
-  head.append(
-    kind,
-    name,
-    vaultButton('edit', 'Ubah', () => openVaultEditor(entry)),
-    vaultButton('remove', 'Hapus', async () => {
-      if (!confirm(`Hapus "${entry.title}" dari brankas?`)) return;
-      await window.kapsul.vaultDelete(entry.id);
-    }),
-  );
-  const rows = document.createElement('div');
-  rows.className = 'vt-rows';
-  entry.fields.forEach((field, index) => {
-    const row = document.createElement('div');
-    row.className = 'vt-field';
-    const label = document.createElement('span');
-    label.className = 'vt-label';
-    label.textContent = field.label;
-    const value = document.createElement('code');
-    value.className = 'vt-value';
-    const key = `${entry.id}:${index}`;
-    value.textContent = field.secret ? '••••••••••' : field.value;
-    const actions = [];
-    if (field.secret) {
-      actions.push(
-        vaultButton('eye', 'Lihat (15 detik)', async () => {
-          if (vaultRevealed.has(key)) {
-            clearTimeout(vaultRevealed.get(key));
-            vaultRevealed.delete(key);
-            value.textContent = '••••••••••';
-            value.classList.remove('shown');
-            return;
-          }
-          const secret = await window.kapsul.vaultReveal(entry.id, index);
-          if (secret == null) return;
-          value.textContent = secret;
-          value.classList.add('shown');
-          vaultRevealed.set(
-            key,
-            setTimeout(() => {
-              vaultRevealed.delete(key);
-              value.textContent = '••••••••••';
-              value.classList.remove('shown');
-            }, 15_000),
-          );
-        }),
-      );
-    }
-    actions.push(
-      vaultButton('copy', 'Salin', async () => {
-        const result = await window.kapsul.vaultCopy(entry.id, index);
-        if (result?.ok) {
-          row.classList.add('copied');
-          label.dataset.copied = field.secret ? `Disalin · hilang dalam ${result.clearIn} dtk` : 'Disalin';
-          setTimeout(() => row.classList.remove('copied'), 1800);
-        }
-      }),
-    );
-    row.append(label, value, ...actions);
-    rows.append(row);
-  });
-  li.append(head, rows);
-  if (entry.note) {
-    const note = document.createElement('p');
-    note.className = 'vt-note';
-    note.textContent = entry.note;
-    li.append(note);
-  }
-  return li;
 }
 
 // Baris isian editor: label, nilai, rahasia? Saat mengubah entri lama, nilai rahasia dibiarkan kosong
@@ -5441,12 +5003,7 @@ setInterval(() => {
 }, 1000);
 
 // ---------- Kantong file ----------
-const SHELF_ICONS = {
-  open: '<svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" /></svg>',
-  folder: '<svg viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" /></svg>',
-  remove: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg>',
-};
-
+// Kartu atas & isi detail dibangun di sections/shelf.js (window.shelfSection).
 const FILE_ICON = '<svg viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.5 5v9.2h-8.5z" /><path d="M9 1.8V5h3.5" /></svg>';
 
 function fileSize(n) {
@@ -5456,98 +5013,11 @@ function fileSize(n) {
   return bytesText(n);
 }
 
-// Satu baris file (detail): seret keluar, buka, tampilkan di folder, keluarkan.
-function shelfRow(item) {
-  const li = document.createElement('li');
-  li.className = 'shelf-item';
-  li.dataset.id = item.id;
-  li.draggable = true;
-  // startDrag harus dipanggil saat dragstart (seret bawaan browser dibatalkan).
-  li.addEventListener('dragstart', (event) => {
-    event.preventDefault();
-    window.kapsul.shelfDrag([item.id]);
-  });
-  const text = document.createElement('span');
-  text.className = 'shelf-text';
-  const name = document.createElement('b');
-  name.textContent = item.name;
-  const size = document.createElement('small');
-  size.textContent = fileSize(item.size);
-  text.append(name, size);
-  const button = (kind, title, onClick) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'shelf-act';
-    b.title = title;
-    b.setAttribute('aria-label', `${title}: ${item.name}`);
-    b.innerHTML = SHELF_ICONS[kind];
-    b.addEventListener('click', onClick);
-    return b;
-  };
-  // Tombol aksi di pojok kotak (muncul saat diarahkan kursor).
-  const actions = document.createElement('span');
-  actions.className = 'shelf-acts';
-  actions.append(
-    button('open', 'Buka', () => window.kapsul.shelfOpen(item.id)),
-    button('folder', 'Tampilkan di folder', () => window.kapsul.shelfReveal(item.id)),
-    button('remove', 'Keluarkan dari kantong', () => window.kapsul.shelfRemove([item.id])),
-  );
-  li.title = `${item.name} · seret ke folder atau aplikasi`;
-  li.append(shelfIcon(item), text, actions);
-  return li;
-}
-
-function shelfIcon(item) {
-  const icon = document.createElement('span');
-  icon.className = 'shelf-icon';
-  if (item.icon) {
-    const img = document.createElement('img');
-    img.src = item.icon;
-    img.alt = '';
-    img.draggable = false;
-    icon.append(img);
-  } else {
-    icon.innerHTML = item.dir ? SHELF_ICONS.folder : FILE_ICON;
-  }
-  return icon;
-}
-
-const SHELF_STRIP = 4; // ikon file di island (sisanya "+N") supaya muat bersama tombol Seret semua
-
 function renderShelf() {
   const count = shelfItems.length;
   $('shelf-count').hidden = count === 0;
   $('shelf-count').textContent = String(count);
-  $('shelf-title').textContent = count ? `Kantong · ${count} item` : 'Kantong';
-  $('shelf-list').replaceChildren(...shelfItems.map(shelfRow));
-  $('shelf-hint').hidden = count > 0;
-  $('shelf-clear').hidden = count === 0;
-
-  // Island: jumlah, ukuran total, deret ikon yang bisa diseret satu-satu.
-  $('sh-count').textContent = count ? `${count} file di kantong` : 'Kantong kosong';
-  const total = shelfItems.reduce((n, item) => n + (item.size ?? 0), 0);
-  $('sh-sub').textContent = count ? `${fileSize(total)} · seret untuk memindahkan` : 'Seret file ke sini untuk dititip';
-  $('sh-actions').hidden = count === 0;
-  const strip = $('sh-strip');
-  strip.replaceChildren(
-    ...shelfItems.slice(-SHELF_STRIP).reverse().map((item) => {
-      const tile = shelfIcon(item);
-      tile.classList.add('sh-tile');
-      tile.draggable = true;
-      tile.title = `${item.name} · seret ke folder atau aplikasi`;
-      tile.addEventListener('dragstart', (event) => {
-        event.preventDefault();
-        window.kapsul.shelfDrag([item.id]);
-      });
-      return tile;
-    }),
-  );
-  if (count > SHELF_STRIP) {
-    const more = document.createElement('span');
-    more.className = 'sh-more';
-    more.textContent = `+${count - SHELF_STRIP}`;
-    strip.append(more);
-  }
+  window.shelfSection?.render();
   if (inSection('shelf')) renderBuddy();
 }
 

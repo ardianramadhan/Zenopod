@@ -1,0 +1,122 @@
+{
+  "events": {
+    "kapsul:vault": {
+      "ready": true,
+      "entries": [
+        {
+          "id": "v1",
+          "title": "Contoh API pembayaran (uji)",
+          "kind": "api",
+          "url": "api.contoh.test",
+          "note": "",
+          "fields": [
+            {
+              "label": "API key",
+              "secret": true,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": "v2",
+          "title": "Database lokal",
+          "kind": "db",
+          "url": "",
+          "note": "Hanya untuk pengembangan.",
+          "fields": [
+            {
+              "label": "Host",
+              "secret": false,
+              "value": "localhost"
+            },
+            {
+              "label": "User",
+              "secret": false,
+              "value": "dev_user"
+            },
+            {
+              "label": "Password",
+              "secret": true,
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": "v3",
+          "title": "Panel admin contoh",
+          "kind": "login",
+          "url": "admin.contoh.test",
+          "note": "",
+          "fields": [
+            {
+              "label": "Username",
+              "secret": false,
+              "value": "admin-demo"
+            },
+            {
+              "label": "Password",
+              "secret": true,
+              "value": ""
+            }
+          ]
+        }
+      ]
+    },
+    "kapsul:claude": {
+      "active": [],
+      "last": {
+        "project": "zenopod",
+        "endedAt": 1798527390906,
+        "steps": 14,
+        "ms": 1500000,
+        "failed": false
+      }
+    },
+    "kapsul:dev": {
+      "services": [
+        {
+          "name": "Web app",
+          "type": "http",
+          "target": "http://localhost:3000",
+          "status": "up",
+          "detail": "38 ms"
+        },
+        {
+          "name": "API",
+          "type": "http",
+          "target": "http://localhost:8080/health",
+          "status": "down",
+          "detail": "ECONNREFUSED"
+        },
+        {
+          "name": "Postgres",
+          "type": "tcp",
+          "target": "localhost:5432",
+          "status": "up",
+          "detail": "Terhubung"
+        }
+      ],
+      "projects": [
+        {
+          "name": "zenopod",
+          "branch": "island-redesign",
+          "ok": true,
+          "changed": 4,
+          "untracked": 1,
+          "ahead": 2,
+          "behind": 0
+        },
+        {
+          "name": "situs-contoh",
+          "branch": "main",
+          "ok": true,
+          "changed": 0,
+          "untracked": 0,
+          "ahead": 0,
+          "behind": 0
+        }
+      ],
+      "checkedAt": 1798528736300
+    }
+  }
+}
