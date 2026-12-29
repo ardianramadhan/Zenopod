@@ -4680,6 +4680,8 @@ function renderPillText(animate = false) {
   // Jangan ganggu: sesi fokus = hanya hitung mundur; lagu dengan lirik = hanya baris lirik (tanpa giliran slide).
   if (!slide && focusState.phase === 'focus' && focusState.running) slide = pinnedSlides().find((s) => s.key === 'focus');
   if (!slide && lyricQuiet()) slide = pillSlides().find((s) => s.key === 'music');
+  // Musik diputar (walau tanpa lirik) diutamakan di atas Claude yang sedang bekerja.
+  if (!slide && media.playing && media.title && claudeBusy()) slide = pillSlides().find((s) => s.key === 'music');
   // Claude Code bekerja: kapsul hanya langkah + lama kerja (tanpa giliran slide).
   if (!slide && claudeBusy()) slide = pinnedSlides().find((s) => s.key === 'claude');
   if (!slide && !tickerSettings.enabled) {
@@ -4823,7 +4825,9 @@ function syncPillWidth() {
 // Kapsul Claude: cincin kerja + langkah + lama kerja saja (bersih, tanpa mata, baterai, ikon lain).
 // Prioritas di bawah fokus & lirik. Menunggu izin = cincin kuning berdenyut.
 function syncClaudeLive() {
-  const on = !open && (claudeBusy() || claudeWaiting()) && !shell.classList.contains('focus-live') && !shell.classList.contains('lyric-live') && !voiceState && !saying;
+  // Musik diputar = musik diutamakan; hanya permintaan izin (perlu dijawab) yang tetap tampil.
+  const musicFirst = media.playing && Boolean(media.title) && !claudeWaiting();
+  const on = !open && (claudeBusy() || claudeWaiting()) && !musicFirst && !shell.classList.contains('focus-live') && !shell.classList.contains('lyric-live') && !voiceState && !saying;
   shell.classList.toggle('claude-live', on);
   shell.classList.toggle('claude-waiting', on && claudeWaiting());
   if (on && !['claude', 'claude-wait'].includes(tickKey)) renderPillText();
