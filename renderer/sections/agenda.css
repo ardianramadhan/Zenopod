@@ -1,1 +1,1123 @@
-/* Section agenda: gaya khusus (lihat renderer/DESIGN.md). */
+/* Section agenda: hari ini sekilas (kartu atas), lalu Hari ini · Tugas · Kalender (detail).
+   Token dari renderer/DESIGN.md; satu gradasi: kartu sholat berikutnya. */
+.sec-agenda,
+[data-pane="agenda"] {
+  --ag-surface: #151518;
+  --ag-surface-2: #1b1b1f;
+  --ag-line: rgba(255, 255, 255, 0.07);
+  --ag-text: #f4f4f5;
+  --ag-muted: #a1a1aa;
+  --ag-accent: #3987e5;
+  --ag-accent-text: #7cb4f5;
+  --ag-warn: #ffb340;
+  --ag-bad: #ff453a;
+  --ag-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.sec-agenda button:focus-visible,
+[data-pane="agenda"] button:focus-visible,
+[data-pane="agenda"] input:focus-visible {
+  outline: 2px solid var(--ag-accent-text);
+  outline-offset: 1px;
+}
+
+.sec-agenda svg,
+[data-pane="agenda"] .ag-check svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Kartu atas: tiga kolom tetap ---------- */
+
+.sec-agenda .ag-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 178px 116px;
+  align-items: stretch;
+  gap: 12px;
+  height: 84px;
+  padding-left: 4px;
+}
+
+/* Tugas: angka selesai/total, garis progres, dua tugas berikutnya */
+.ag-tasks {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ag-tasks-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+}
+
+.ag-count {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-count small {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ag-muted);
+}
+
+.ag-cap {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--ag-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ag-more {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ag-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--ag-accent);
+  color: #fff;
+  transition:
+    background 0.15s var(--ag-ease),
+    scale 0.12s var(--ag-ease);
+}
+
+.ag-add:hover {
+  background: #4a93ea;
+}
+
+.ag-add:active {
+  scale: 0.92;
+}
+
+.ag-add svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.9;
+}
+
+.ag-progress {
+  display: block;
+  height: 3px;
+  margin: 4px 0 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ag-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ag-accent);
+  transition: width 0.35s var(--ag-ease);
+}
+
+.ag-next {
+  display: grid;
+  gap: 1px;
+  margin: 0 -6px;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-task {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 12.5px;
+  transition: background 0.15s var(--ag-ease);
+}
+
+.ag-task:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ag-check {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, 0.32);
+  transition:
+    background 0.2s var(--ag-ease),
+    box-shadow 0.2s var(--ag-ease);
+}
+
+.ag-check svg {
+  width: 10px;
+  height: 10px;
+  stroke: #fff;
+  stroke-width: 1.9;
+  opacity: 0;
+  transition: opacity 0.2s var(--ag-ease);
+}
+
+.ag-task:hover .ag-check {
+  box-shadow: inset 0 0 0 1.4px var(--ag-accent-text);
+}
+
+/* Umpan balik langsung saat dicentang, sebelum daftar baru datang dari main */
+.ag-task.done .ag-check {
+  background: var(--ag-accent);
+  box-shadow: none;
+}
+
+.ag-task.done .ag-check svg {
+  opacity: 1;
+}
+
+.ag-task.done .ag-task-text {
+  color: var(--ag-muted);
+  text-decoration: line-through;
+}
+
+.ag-task-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ag-due {
+  font-size: 10.5px;
+  color: var(--ag-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-due.soon {
+  color: var(--ag-warn);
+}
+
+.ag-due.late {
+  color: var(--ag-bad);
+}
+
+.ag-next-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--ag-muted);
+}
+
+.ag-text-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ag-text);
+}
+
+.ag-text-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Minggu ini: tanggal & jam, lalu tujuh hari sebagai grid tetap (tidak digeser) */
+.ag-week {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ag-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.ag-date {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 6px;
+}
+
+.ag-date:hover {
+  color: var(--ag-accent-text);
+}
+
+.ag-date.meeting {
+  color: var(--ag-accent-text);
+}
+
+.ag-time {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.ag-day {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 3px 0 2px;
+  border-radius: 9px;
+  transition: background 0.15s var(--ag-ease);
+}
+
+.ag-day:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.ag-day small {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--ag-muted);
+}
+
+.ag-day b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-day.past b {
+  color: var(--ag-muted);
+}
+
+.ag-day.today b {
+  background: var(--ag-accent);
+  color: #fff;
+}
+
+.ag-day i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.ag-day.mark i {
+  background: var(--ag-accent-text);
+}
+
+/* Sholat berikutnya: satu-satunya gradasi section ini (langit malam biru yang tenang) */
+.ag-prayer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #18264a 0%, #111a30 55%, #0f131d 100%);
+  box-shadow: inset 0 0 0 1px rgba(124, 180, 245, 0.14);
+  text-align: left;
+  transition: filter 0.15s var(--ag-ease);
+}
+
+.ag-prayer:hover {
+  filter: brightness(1.15);
+}
+
+.ag-prayer.off,
+.ag-prayer.event {
+  background: var(--ag-surface-2);
+  box-shadow: inset 0 0 0 1px var(--ag-line);
+}
+
+.ag-p-name {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ag-accent-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ag-p-time {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-p-off {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.ag-p-left {
+  overflow: hidden;
+  font-size: 11px;
+  color: rgba(220, 228, 255, 0.72);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-prayer.off .ag-p-name,
+.ag-prayer.off .ag-p-left {
+  color: var(--ag-muted);
+}
+
+/* ---------- Detail ---------- */
+
+[data-pane="agenda"] {
+  gap: 10px;
+}
+
+.ag-seg {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--ag-surface);
+  box-shadow: inset 0 0 0 1px var(--ag-line);
+}
+
+.ag-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  height: 28px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ag-muted);
+  transition:
+    background 0.2s var(--ag-ease),
+    color 0.2s var(--ag-ease);
+}
+
+.ag-seg button:hover {
+  color: var(--ag-text);
+}
+
+.ag-seg button[aria-selected="true"] {
+  background: #26262c;
+  color: var(--ag-text);
+}
+
+.ag-seg-count,
+.ag-badge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(57, 135, 229, 0.2);
+  font-size: 10.5px;
+  line-height: 17px;
+  color: var(--ag-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-badge {
+  margin-left: 6px;
+}
+
+.ag-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  animation: ag-in 0.25s var(--ag-ease);
+}
+
+@keyframes ag-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+.ag-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--ag-surface);
+  box-shadow: inset 0 0 0 1px var(--ag-line);
+}
+
+.ag-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 20px;
+}
+
+.ag-card-head b {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ag-card-head > span {
+  font-size: 11.5px;
+  color: var(--ag-muted);
+}
+
+.ag-card-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ag-card-foot:has(> [hidden]:only-child) {
+  display: none;
+}
+
+.ag-link {
+  flex: none;
+  height: 28px;
+  margin: -4px -6px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ag-accent-text);
+}
+
+.ag-link:hover {
+  background: rgba(57, 135, 229, 0.12);
+}
+
+.ag-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ag-empty p {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ag-muted);
+}
+
+.ag-empty .ag-link {
+  margin: 0 -8px;
+}
+
+/* Jadwal sholat: enam sel, yang berikutnya disorot */
+.ag-prayer-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ag-prayer-row.off {
+  display: block;
+}
+
+.ag-pcell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 2px;
+  border-radius: 12px;
+  background: var(--ag-surface-2);
+}
+
+.ag-pcell span {
+  font-size: 11px;
+  color: var(--ag-muted);
+}
+
+.ag-pcell b {
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-pcell small {
+  font-size: 10px;
+  color: var(--ag-accent-text);
+  white-space: nowrap;
+}
+
+.ag-pcell.past b,
+.ag-pcell.minor b {
+  color: var(--ag-muted);
+}
+
+.ag-pcell.minor {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ag-line);
+}
+
+.ag-pcell.next {
+  background: linear-gradient(160deg, #1b2c55, #142140);
+  box-shadow: inset 0 0 0 1px rgba(124, 180, 245, 0.28);
+}
+
+.ag-pcell.next span {
+  color: var(--ag-accent-text);
+}
+
+/* Daftar ringkas (acara, pengingat): jam · judul · keterangan */
+[data-pane="agenda"] .ag-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-pane="agenda"] .ag-list li:not(.ag-empty) {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 12.5px;
+}
+
+[data-pane="agenda"] .ag-list li b {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-pane="agenda"] .ag-list li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-pane="agenda"] .ag-list li small {
+  font-size: 11px;
+  color: var(--ag-muted);
+}
+
+[data-pane="agenda"] .ag-list li.now b {
+  color: var(--ag-accent-text);
+}
+
+[data-pane="agenda"] .ag-list li.dim {
+  display: block;
+  color: var(--ag-muted);
+}
+
+/* style.css lama menyembunyikan daftar acara (dulu tampil di kalender); di segmen Hari ini ia tampil lagi. */
+[data-pane="agenda"] #agenda-block:not([hidden]) {
+  display: flex !important;
+  gap: 0;
+}
+
+.ag-join {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ag-accent);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Timer: mulai cepat + yang sedang berjalan */
+.ag-hint {
+  font-size: 11.5px;
+  color: var(--ag-muted);
+}
+
+.ag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ag-chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.15s var(--ag-ease),
+    scale 0.12s var(--ag-ease);
+}
+
+.ag-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ag-chip:active {
+  scale: 0.94;
+}
+
+[data-pane="agenda"] .ag-timer-list {
+  display: grid;
+  gap: 6px;
+}
+
+[data-pane="agenda"] .timer-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 10px 12px;
+  border-radius: 12px;
+  background: var(--ag-surface-2);
+  overflow: hidden;
+}
+
+[data-pane="agenda"] .timer-row .timer-name {
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-pane="agenda"] .timer-row b {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-pane="agenda"] .timer-row .notif-x {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  opacity: 1;
+}
+
+[data-pane="agenda"] .timer-row .notif-x:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-pane="agenda"] .timer-row .timer-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 5px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-pane="agenda"] .timer-row .timer-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--ag-accent);
+}
+
+[data-pane="agenda"] .timer-row.final b {
+  color: var(--ag-warn);
+}
+
+/* Tugas: kolom tulis + daftar */
+.ag-todo-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ag-todo-form input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ag-surface-2);
+  box-shadow: inset 0 0 0 1px var(--ag-line);
+  color: var(--ag-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ag-todo-form input:focus {
+  box-shadow: inset 0 0 0 1px rgba(124, 180, 245, 0.55);
+}
+
+[data-pane="agenda"] .due-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 11.5px;
+  color: var(--ag-muted);
+  white-space: nowrap;
+}
+
+[data-pane="agenda"] .due-chip:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--ag-text);
+}
+
+[data-pane="agenda"] .due-chip svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+[data-pane="agenda"] .due-chip.soon {
+  color: var(--ag-warn);
+}
+
+[data-pane="agenda"] .due-chip.late {
+  color: var(--ag-bad);
+}
+
+[data-pane="agenda"] .due-chip.set {
+  color: var(--ag-accent-text);
+}
+
+[data-pane="agenda"] .ag-todo-list {
+  display: grid;
+  gap: 1px;
+  margin: 0 -6px;
+}
+
+[data-pane="agenda"] .todo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 4px 0 8px;
+  border-radius: 12px;
+  background: none;
+}
+
+[data-pane="agenda"] .todo:hover {
+  background: var(--ag-surface-2);
+}
+
+[data-pane="agenda"] .todo-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
+}
+
+[data-pane="agenda"] .todo-check svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  opacity: 0;
+}
+
+[data-pane="agenda"] .todo.done .todo-check {
+  background: var(--ag-accent);
+  box-shadow: none;
+}
+
+[data-pane="agenda"] .todo.done .todo-check svg {
+  opacity: 1;
+}
+
+[data-pane="agenda"] .todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-pane="agenda"] .todo.done .todo-text {
+  color: var(--ag-muted);
+  text-decoration: line-through;
+}
+
+[data-pane="agenda"] .todo .notif-x {
+  position: static;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s var(--ag-ease);
+}
+
+[data-pane="agenda"] .todo:hover .notif-x,
+[data-pane="agenda"] .todo:focus-within .notif-x {
+  opacity: 1;
+}
+
+[data-pane="agenda"] .todo .notif-x:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-pane="agenda"] .todo-list .empty {
+  padding: 4px 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ag-muted);
+}
+
+[data-pane="agenda"] .due-editor {
+  margin: 2px 0 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--ag-surface-2);
+}
+
+/* Kalender */
+.ag-mini-seg {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ag-mini-seg button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ag-muted);
+  transition:
+    background 0.2s var(--ag-ease),
+    color 0.2s var(--ag-ease);
+}
+
+.ag-mini-seg button:hover {
+  color: var(--ag-text);
+}
+
+.ag-mini-seg button[aria-pressed="true"] {
+  background: #26262c;
+  color: var(--ag-text);
+}
+
+[data-pane="agenda"] .cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+[data-pane="agenda"] .cal-wd {
+  padding-bottom: 2px;
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--ag-muted);
+}
+
+[data-pane="agenda"] .cal-cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 4px 0 3px;
+  border-radius: 10px;
+  background: none;
+  transition: background 0.15s var(--ag-ease);
+}
+
+[data-pane="agenda"] .cal-cell:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+[data-pane="agenda"] .cal-cell b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-pane="agenda"] .cal-cell.past b {
+  color: var(--ag-muted);
+}
+
+[data-pane="agenda"] .cal-cell.picked {
+  background: #222228;
+}
+
+[data-pane="agenda"] .cal-cell.today b {
+  background: var(--ag-accent);
+  color: #fff;
+}
+
+[data-pane="agenda"] .cal-cell i {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+
+[data-pane="agenda"] .cal-cell i span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+[data-pane="agenda"] .cal-day {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--ag-line);
+  list-style: none;
+}
+
+[data-pane="agenda"] .cal-day-head {
+  padding-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+[data-pane="agenda"] .cal-day li.dim {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ag-muted);
+}
+
+[data-pane="agenda"] .cal-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 12.5px;
+}
+
+[data-pane="agenda"] .cal-item b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-pane="agenda"] .cal-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Jenis isi = teks + titik kecil (warna sama dengan titik di kalender), bukan pil berwarna. */
+[data-pane="agenda"] .cal-item {
+  padding: 0;
+  background: none;
+}
+
+[data-pane="agenda"] .cal-item small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: none !important;
+  font-size: 11px;
+  color: var(--ag-muted);
+}
+
+[data-pane="agenda"] .cal-item small::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a1a1aa;
+}
+
+[data-pane="agenda"] .cal-item.k-event small::before {
+  background: var(--ag-accent);
+}
+
+[data-pane="agenda"] .cal-item.late small {
+  color: var(--ag-bad);
+}
+
+[data-pane="agenda"] .cal-item.late small::before {
+  background: var(--ag-bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-panel {
+    animation: none;
+  }
+
+  .sec-agenda *,
+  [data-pane="agenda"] * {
+    transition: none !important;
+  }
+}

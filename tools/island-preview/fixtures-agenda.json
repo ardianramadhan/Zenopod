@@ -1,0 +1,78 @@
+{
+  "events": {
+    "kapsul:todos": [
+      {
+        "id": "d1",
+        "text": "Kirim laporan mingguan",
+        "done": true,
+        "at": 1798506000000,
+        "doneAt": 1798513200000
+      },
+      {
+        "id": "d2",
+        "text": "Review pull request",
+        "done": false,
+        "at": 1798509600000,
+        "due": 1798538400000
+      },
+      {
+        "id": "d3",
+        "text": "Siapkan materi rapat",
+        "done": false,
+        "at": 1798511400000,
+        "due": 1798596000000
+      },
+      {
+        "id": "d4",
+        "text": "Perpanjang langganan domain",
+        "done": false,
+        "at": 1798516800000
+      }
+    ],
+    "kapsul:calendar": {
+      "connected": true,
+      "events": [
+        {
+          "title": "Rapat tim produk",
+          "start": 1798534800000,
+          "end": 1798538400000,
+          "allDay": false,
+          "link": "https://example.com/rapat"
+        },
+        {
+          "title": "Tinjauan proyek",
+          "start": 1798597800000,
+          "end": 1798601400000,
+          "allDay": false
+        },
+        {
+          "title": "Libur akhir tahun",
+          "start": 1798650000000,
+          "end": 1798736400000,
+          "allDay": true
+        }
+      ]
+    },
+    "kapsul:reminders": {
+      "title": "Minum vitamin",
+      "when": "19.00",
+      "list": [
+        {
+          "title": "Minum vitamin",
+          "next": 1798545600000,
+          "repeat": "daily"
+        },
+        {
+          "title": "Bayar tagihan listrik",
+          "next": 1798686000000,
+          "repeat": "none"
+        },
+        {
+          "title": "Stand-up",
+          "next": 1798596000000,
+          "repeat": "weekdays"
+        }
+      ]
+    }
+  }
+}

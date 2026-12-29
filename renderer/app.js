@@ -139,7 +139,7 @@ const SECTION_FOR_SLIDE = {
   weather: 'home',
   reminder: 'time',
   todos: 'time',
-  habits: 'time',
+  habits: 'focus',
   notifs: 'inbox',
   hungry: 'home',
 };
@@ -1223,42 +1223,11 @@ try {
 const pickedMinutes = () => focusPick || focusSettings.focusMinutes;
 const focusTotal = () => focusState.total || phaseLength(focusState.phase ?? 'focus');
 
-// Struktur tab (dipanggil saat status berubah); angka & lingkaran diperbarui tickFocus().
+// Status fokus berubah: kapsul, chip sisa waktu di tab, kartu & detail section Fokus (sections/focus.js).
 function renderFocus() {
   renderPillFocus();
-  const { phase, running, cycle } = focusState;
-  const tab = $('focus-tab');
-  const total = focusTotal();
-  const remaining = phase ? focusRemaining() : pickedMinutes() * 60_000;
-  // Belum dimulai sama sekali = menunggu tombol Mulai (beda dengan dijeda di tengah).
-  const waiting = Boolean(phase) && !running && remaining >= total - 1000;
-  const rest = phase === 'break' || phase === 'long';
-
-  tab.classList.toggle('idle', !phase);
-  tab.classList.toggle('rest', rest);
-  tab.classList.toggle('running', running);
-  tab.classList.toggle('paused', Boolean(phase) && !running && !waiting);
-
-  // Detail = laporan: posisi di siklus Pomodoro (titik per sesi) + keterangan.
-  const cycles = focusSettings.cycles;
-  $('focus-cycle-text').textContent = !phase ? `${cycles} sesi = 1 siklus` : phase === 'focus' ? `Sesi ${cycle} dari ${cycles}` : PHASE[phase];
-  const left = cycles - cycle;
-  $('focus-sub').textContent = !phase
-    ? `Fokus ${focusSettings.focusMinutes} menit, istirahat ${focusSettings.breakMinutes} menit; setelah ${cycles} sesi istirahat panjang ${focusSettings.longBreakMinutes} menit.`
-    : phase === 'focus'
-      ? left > 0
-        ? `${left} sesi lagi sebelum istirahat panjang.`
-        : 'Sesi terakhir di siklus ini, habis ini istirahat panjang.'
-      : 'Regangkan badan dan minum air dulu.';
-
-  const dots = $('focus-dots');
-  dots.replaceChildren();
-  for (let i = 1; i <= focusSettings.cycles; i++) {
-    const dot = document.createElement('i');
-    if (i < cycle || (i === cycle && phase && phase !== 'focus')) dot.className = 'done';
-    else if (i === cycle && phase === 'focus') dot.className = 'now';
-    dots.append(dot);
-  }
+  const { phase, running } = focusState;
+  window.focusSection?.renderStats();
 
   $('focus-count').hidden = !phase;
   $('tab-focus').classList.toggle('running', Boolean(phase && running));
@@ -1559,8 +1528,7 @@ function renderCalendar() {
   const grid = $('cal-grid');
   grid.replaceChildren();
   grid.classList.toggle('week', !calMonthView);
-  $('cal-mode').textContent = calMonthView ? 'Minggu' : 'Bulan';
-  $('cal-mode').setAttribute('aria-pressed', String(calMonthView));
+  window.agendaSection?.renderCalendarRange();
   for (const name of CAL_WEEK) {
     const head = document.createElement('span');
     head.className = 'cal-wd';
@@ -1639,30 +1607,7 @@ function renderCalendarDay() {
   }
 }
 
-// ‹ › pindah satu minggu (tampilan minggu) atau satu bulan (tampilan bulan).
-const shiftMonth = (delta) => {
-  if (calMonthView) calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + delta, 1);
-  else {
-    calSelected = addDays(calSelected, 7 * delta);
-    const d = new Date(calSelected);
-    calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
-  }
-  renderCalendar();
-};
-$('cal-mode').addEventListener('click', () => {
-  calMonthView = !calMonthView;
-  const d = new Date(calSelected);
-  calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
-  renderCalendar();
-});
-$('cal-prev').addEventListener('click', () => shiftMonth(-1));
-$('cal-next').addEventListener('click', () => shiftMonth(1));
-$('cal-today').addEventListener('click', () => {
-  const d = new Date();
-  calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
-  calSelected = dayStart(d.getTime());
-  renderCalendar();
-});
+// Pilihan rentang (Minggu ini, Bulan ini, Bulan depan) ada di sections/agenda.js; tanpa panah geser.
 
 function renderTodos() {
   const list = $('todo-list');
@@ -2137,143 +2082,17 @@ function renderHome(now) {
   window.hmRender?.();
 }
 
+// Kartu atas Agenda (tugas, minggu ini, sholat berikutnya) digambar sections/agenda.js.
 function renderClock(now) {
-  const time = $('clock-time');
-  time.replaceChildren(`${pad2(now.getHours())}:${pad2(now.getMinutes())}`);
-  const sec = document.createElement('span');
-  sec.className = 'sec';
-  sec.textContent = `:${pad2(now.getSeconds())}`;
-  time.append(sec);
-  $('clock-date').textContent = LONG_DATE.format(now);
-  $('clock-hijri').textContent = HIJRI ? HIJRI.format(now) : '';
+  window.agendaSection?.tickClock(now);
 }
 
-// Jadwal terdekat: rapat ≤ 2 jam lagi (Gabung kalau ada link) > pengingat > kosong.
 function renderTimeCard() {
-  const now = Date.now();
-  const button = $('time-next');
-  const meeting = nextMeeting(now);
-  const soon = meeting && meeting.start - now < 2 * 3_600_000;
-  let icon = 'bell';
-  let text = 'Tidak ada jadwal dekat';
-  let action = () => setDetail(true);
-  if (soon) {
-    icon = 'calendar';
-    text = `${meeting.link ? 'Gabung · ' : ''}${meeting.title} · ${eventTime(meeting, now)}`;
-    if (meeting.link) action = () => window.kapsul.meeting(meeting.link);
-  } else if (nextReminder) {
-    text = `${nextReminder.title} · ${nextReminder.when}`;
-  }
-  const i = document.createElement('span');
-  i.className = 'action-icon';
-  i.innerHTML = PILL_ICONS[icon];
-  const label = document.createElement('span');
-  label.className = 'action-text';
-  label.textContent = text;
-  button.replaceChildren(i, label);
-  button.title = text;
-  button.classList.toggle('primary', Boolean(soon && meeting.link));
-  button.onclick = action;
-}
-
-$('time-add-todo').addEventListener('click', () => {
-  setDetail(true);
-  setTimeout(() => $('todo-input').focus(), 260);
-});
-$('ti-edit').addEventListener('click', () => setDetail(true));
-
-// ---------- Island Tugas: progres hari ini + daftar centang ----------
-const TI_DATE = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
-
-// Kalender minggu ini (Sen–Min) di island Waktu: hari ini disorot, titik = tenggat tugas / acara kalender.
-const TI_DAY = new Intl.DateTimeFormat('id-ID', { weekday: 'narrow' });
-function renderTiWeek(now) {
-  const box = $('ti-week');
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  const marks = new Set();
-  for (const t of todoItems) if (t.due && !t.done) marks.add(dayKey(new Date(t.due)));
-  for (const e of calendarEvents ?? []) if (e.start) marks.add(dayKey(new Date(e.start)));
-  const key = `${dayKey(monday)}|${dayKey(now)}|${[...marks].join(',')}`;
-  if (box.dataset.key === key) return;
-  box.dataset.key = key;
-  box.replaceChildren(
-    ...Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-      const cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = `ti-day${dayKey(d) === dayKey(now) ? ' today' : ''}${marks.has(dayKey(d)) ? ' mark' : ''}${d < new Date(now.getFullYear(), now.getMonth(), now.getDate()) ? ' past' : ''}`;
-      cell.title = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
-      cell.innerHTML = '<small></small><b></b><i></i>';
-      cell.querySelector('small').textContent = TI_DAY.format(d);
-      cell.querySelector('b').textContent = String(d.getDate());
-      cell.addEventListener('click', () => setDetail(true));
-      return cell;
-    }),
-  );
+  window.agendaSection?.renderHero();
 }
 
 function renderTodoIsland() {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const open = todoItems.filter((t) => !t.done).sort(byDue);
-  const doneToday = todoItems.filter((t) => t.done && (t.doneAt ?? 0) >= today).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
-  const total = open.length + doneToday.length;
-  $('ti-done').textContent = String(doneToday.length);
-  $('ti-total').textContent = `/${total}`;
-  $('ti-ring-bar').style.strokeDashoffset = String(100 - (total ? (100 * doneToday.length) / total : 0));
-  $('ti-time').textContent = timeFormat.format(now).replace('.', ':');
-
-  // Rapat ≤ 2 jam lagi menggantikan tanggal (klik = gabung / buka jadwal).
-  const meeting = nextMeeting(now.getTime());
-  const soon = meeting && meeting.start - now.getTime() < 2 * 3_600_000;
-  const date = $('ti-date');
-  date.classList.toggle('meeting', Boolean(soon));
-  date.textContent = soon ? `${meeting.title} · ${eventTime(meeting, now.getTime())}` : TI_DATE.format(now);
-  date.title = soon ? (meeting.link ? 'Gabung rapat' : 'Lihat jadwal') : 'Lihat jadwal';
-  date.onclick = soon && meeting.link ? () => window.kapsul.meeting(meeting.link) : () => setDetail(true);
-
-  renderTiWeek(now);
-
-  const list = $('ti-list');
-  list.replaceChildren();
-  if (!total) {
-    const li = document.createElement('li');
-    li.className = 'ti-empty';
-    li.textContent = 'Belum ada tugas hari ini.';
-    list.append(li);
-    return;
-  }
-  for (const todo of [...open, ...doneToday]) {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `ti-item${todo.done ? ' done' : ''}`;
-    b.setAttribute('aria-pressed', String(todo.done));
-    b.title = todo.done ? 'Tandai belum selesai' : 'Tandai selesai';
-    b.innerHTML = '<span class="ti-check"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg></span>';
-    const text = document.createElement('span');
-    text.className = 'ti-text';
-    text.textContent = todo.text;
-    b.append(text);
-    if (todo.due && !todo.done) {
-      const { text: label, state } = dueLabel(todo.due, { short: true });
-      const due = document.createElement('span');
-      due.className = `ti-due${state ? ` ${state}` : ''}`;
-      due.textContent = label;
-      b.append(due);
-      b.title = `Tenggat ${dueLabel(todo.due).text} · klik untuk tandai selesai`;
-    }
-    b.addEventListener('click', () => {
-      if (!todo.done) {
-        react('happy', 1200);
-        sfx('tick');
-      }
-      window.kapsul.todo('toggle', { id: todo.id });
-    });
-    li.append(b);
-    list.append(li);
-  }
+  window.agendaSection?.renderHero();
 }
 
 // Kalimat santai di bawah sapaan Beranda, sesuai cuaca sekarang.
@@ -2520,130 +2339,17 @@ function renderWeatherChart() {
   }).observe(box);
 })();
 
-// Island Fokus: belum mulai = tombol mulai cepat; berjalan = hitung mundur + kontrol.
-let focusCardKey = null;
-
+// Kartu atas Fokus (Pomodoro & Minum) digambar sections/focus.js.
 // Timer cepat yang tampil di kartu Fokus & kapsul (hanya saat tidak ada sesi fokus/istirahat).
 const activeTimer = () => (focusState.phase ? null : (quickTimers[0] ?? null));
 
 function renderFocusSummary() {
-  const { phase, running, cycle } = focusState;
-  const timer = activeTimer();
-  const total = focusTotal();
-  const remaining = Math.max(0, focusRemaining());
-  const waiting = Boolean(phase) && !running && remaining >= total - 1000;
-  const card = $('focus-island');
-  card.classList.toggle('idle', !phase && !timer);
-  card.classList.toggle('running', running || Boolean(timer));
-  card.classList.toggle('rest', phase === 'break' || phase === 'long');
-  card.classList.toggle('paused', Boolean(phase) && !running);
-
-  $('focus-sum-title').textContent = timer
-    ? timer.label
-    : !phase
-    ? 'Siap fokus?'
-    : running
-      ? `${PHASE[phase]}${phase === 'focus' ? ` · Sesi ${cycle}/${focusSettings.cycles}` : ''}`
-      : waiting
-        ? phase === 'focus'
-          ? 'Siap fokus lagi?'
-          : `${PHASE[phase]} menunggu`
-        : `${PHASE[phase]} dijeda`;
-  tickFocusIsland();
-
-  // Tombol dibangun ulang hanya saat statusnya berubah (bukan tiap detik).
-  const key = `${phase}|${running}|${waiting}|${pickedMinutes()}|${timer?.id ?? ''}`;
-  if (key === focusCardKey) return;
-  focusCardKey = key;
-  const box = $('focus-card-actions');
-  box.replaceChildren();
-  const act = (action, minutes) => () => window.kapsul.focus(action, minutes);
-  const round = (icon, title, onClick, primary = false) => actionChip('', onClick, { icon, title, primary, round: true });
-  if (timer) {
-    // Timer berjalan: batalkan, atau ulang dari awal dengan durasi yang sama.
-    box.append(
-      round('stop', 'Batalkan timer', () => window.kapsul.timer('cancel', { id: timer.id }), true),
-      actionChip('Ulang', () => {
-        window.kapsul.timer('cancel', { id: timer.id });
-        window.kapsul.timer('start', { ms: timer.total, label: timer.label });
-      }, { icon: 'reset', title: 'Ulang timer dari awal' }),
-      actionChip(`Fokus ${pickedMinutes()}m`, act('focus', pickedMinutes()), { icon: 'play', title: `Mulai fokus ${pickedMinutes()} menit` }),
-    );
-  } else if (!phase) {
-    const picked = pickedMinutes();
-    box.append(round('play', `Mulai fokus ${picked} menit`, act('focus', picked), true));
-    for (const m of FOCUS_PRESETS.filter((m) => m !== picked).slice(0, 2)) box.append(actionChip(`${m}m`, act('focus', m), { title: `Mulai fokus ${m} menit` }));
-    box.append(actionChip('5m', () => window.kapsul.timer('start', { ms: 5 * 60_000 }), { icon: 'timer', title: 'Mulai timer 5 menit' }));
-  } else if (running) {
-    box.append(
-      round('pause', 'Jeda', act('pause'), true),
-      actionChip('+5', act('extend', 5), { title: 'Tambah 5 menit', round: true }),
-      round('skip', 'Lewati', act('skip')),
-      round('stop', 'Berhenti', act('stop')),
-    );
-  } else {
-    box.append(round('play', waiting ? 'Mulai' : 'Lanjut', act('start'), true));
-    if (!waiting) box.append(actionChip('+5', act('extend', 5), { title: 'Tambah 5 menit', round: true }));
-    box.append(round('stop', 'Berhenti', act('stop')));
-  }
+  window.focusSection?.renderHero();
 }
 
-// Island Fokus: sisa waktu besar, garis progres (terisi seiring waktu berjalan), subjudul jam selesai.
-// Kanan kartu Fokus: menit fokus hari ini (termasuk sesi yang sedang jalan) vs target harian,
-// dan segmen sesi siklus ini (selesai = penuh, berjalan = terisi sesuai progres, berikutnya = abu).
-function renderFocusStats(t, phase, done) {
-  const cycles = Math.max(1, focusSettings.cycles || 4);
-  const goal = Math.max(1, focusSettings.focusMinutes * cycles);
-  const live = phase === 'focus' ? done * (focusTotal() / 60_000) : 0;
-  const minutes = Math.floor((t.focusMs ?? 0) / 60_000 + live);
-  const ratio = Math.min(1, minutes / goal);
-  $('fs-bar').style.strokeDasharray = `${(ratio * 100).toFixed(2)} 100`;
-  // Ujung garis bulat tetap menggambar titik di 0%: sembunyikan sampai ada menit fokus.
-  $('fs-bar').style.opacity = ratio > 0 ? '1' : '0';
-  $('fs-pct').textContent = String(minutes);
-  $('fs-min').textContent = String(minutes);
-  $('fs-goal').textContent = `/ ${goal} mnt`;
-
-  const box = $('fs-cycle');
-  if (box.children.length !== cycles) box.replaceChildren(...Array.from({ length: cycles }, () => document.createElement('i')));
-  // Sesi selesai di siklus ini: sebelum sesi berjalan = cycle − 1; saat istirahat = cycle.
-  const finished = !phase ? Math.min(cycles, t.focus ?? 0) : phase === 'focus' ? focusState.cycle - 1 : focusState.cycle;
-  [...box.children].forEach((seg, i) => {
-    const fill = i < finished ? 1 : phase === 'focus' && i === finished ? done : 0;
-    seg.style.setProperty('--fill', `${(fill * 100).toFixed(1)}%`);
-    seg.classList.toggle('now', phase === 'focus' && i === finished);
-  });
-  const label = !phase ? `${t.focus ?? 0} sesi hari ini` : `Sesi ${Math.min(cycles, focusState.cycle)} dari ${cycles}`;
-  $('fs-label').textContent = label;
-  box.parentElement.title = `${minutes} dari ${goal} menit fokus hari ini · ${label}`;
-}
-
+// Dipanggil tiap frame selama sesi berjalan: hanya angka & cincin.
 function tickFocusIsland() {
-  const t = statsToday ?? {};
-  const { phase, running } = focusState;
-  const timer = activeTimer();
-  const timerLeft = timer ? Math.max(0, timer.endsAt - Date.now()) : 0;
-  const total = phase ? focusTotal() : timer ? timer.total || timerLeft || 1 : pickedMinutes() * 60_000;
-  const remaining = phase ? Math.max(0, focusRemaining()) : timer ? timerLeft : total;
-  const done = phase || timer ? Math.max(0, Math.min(1, 1 - remaining / total)) : 0;
-  $('focus-line-bar').style.width = `${(done * 100).toFixed(2)}%`;
-  $('focus-island').classList.toggle('final', phase === 'focus' && running && remaining < 60_000);
-
-  const time = phase || timer ? clock(remaining) : `${pickedMinutes()}:00`;
-  if ($('focus-sum-time').textContent !== time) $('focus-sum-time').textContent = time;
-
-  renderFocusStats(t, phase, done);
-
-  let sub = timer
-    ? `selesai ${endTime.format(timer.endsAt)}${quickTimers.length > 1 ? ` · +${quickTimers.length - 1} timer lain` : ''}`
-    : !phase
-      ? `${t.focus ?? 0} sesi selesai hari ini`
-      : running
-        ? `selesai ${endTime.format(Date.now() + remaining)}`
-        : 'Tekan ▶ untuk lanjut';
-  // Sesi fokus berjalan + ada timer cepat: timernya tetap disebut di subjudul.
-  if (phase && quickTimers[0]) sub += ` · ⏱ ${clock(quickTimers[0].endsAt - Date.now())}`;
-  if ($('focus-sum-sub').textContent !== sub) $('focus-sum-sub').textContent = sub;
+  window.focusSection?.tick();
 }
 
 function renderDeviceTop() {
@@ -3950,26 +3656,11 @@ function ringMeter(svg, ratio, label) {
 }
 
 function renderRings() {
-  const t = statsToday ?? {};
-  const minutes = Math.round((t.focusMs ?? 0) / 60_000);
-  const goal = Math.max(1, focusSettings.focusMinutes * focusSettings.cycles);
-  const ratio = minutes / goal;
-  ringMeter($('focus-rings'), ratio, `Fokus hari ini ${minutes} dari ${goal} menit`);
-  $('rings-pct').textContent = `${Math.min(999, Math.round(ratio * 100))}%`;
-  $('kpi-min').textContent = String(minutes);
-  $('kpi-sessions').textContent = String(t.focus ?? 0);
+  window.focusSection?.renderStats();
 }
 
 // Bar 7 hari + garis rata-rata; label nilai hanya hari ini & hari terbaik; tooltip per batang.
 // opts: value(d) → angka, label(n) → teks nilai, tip(d, n) → teks tooltip.
-function renderFocusBars(days) {
-  return renderBars($('focus-bars'), days, {
-    value: (d) => Math.round((d.focusMs ?? 0) / 60_000),
-    label: (n) => String(n),
-    tip: (d, n) => `${n} menit · ${d.focus ?? 0} sesi`,
-    floor: 30,
-  });
-}
 
 function renderBars(box, days, { value, label: labelText, tip: tipText, floor = 1, mini = false }) {
   box.replaceChildren();
@@ -4035,30 +3726,9 @@ function renderBars(box, days, { value, label: labelText, tip: tipText, floor = 
   return { minutes, avg, best };
 }
 
-// Satu kalimat kesimpulan: hari ini dibanding rata-rata 7 hari + hari terbaik.
-function renderFocusInsight(days, { minutes, avg, best }) {
-  const today = minutes[minutes.length - 1] ?? 0;
-  const el = $('focus-insight');
-  if (!minutes.some((m) => m > 0)) {
-    el.textContent = 'Belum ada sesi fokus minggu ini.';
-    return;
-  }
-  const diff = avg ? Math.round(((today - avg) / avg) * 100) : 0;
-  const bestText = best === minutes.length - 1 ? 'hari ini' : dayName(days[best].key);
-  el.textContent = today
-    ? `${Math.abs(diff)}% ${diff >= 0 ? 'di atas' : 'di bawah'} rata-rata · terbaik ${bestText}`
-    : `Rata-rata ${Math.round(avg)} menit/hari · terbaik ${bestText}`;
-}
-
+// Laporan fokus (hari ini & 7 hari) di detail section Fokus: sections/focus.js.
 function renderFocusReport() {
-  const t = statsToday ?? {};
-  const days = statsWeek.length ? statsWeek : [{ key: '', focus: t.focus ?? 0, focusMs: t.focusMs ?? 0 }];
-  const totalMin = days.reduce((sum, d) => sum + Math.round((d.focusMs ?? 0) / 60_000), 0);
-  const sessions = days.reduce((sum, d) => sum + (d.focus ?? 0), 0);
-  $('focus-week-total').textContent = `${totalMin} menit`;
-  $('kpi-week').textContent = String(sessions);
-  renderRings();
-  renderFocusInsight(days, renderFocusBars(days));
+  window.focusSection?.renderStats();
 }
 
 // Detail Musik tanpa lirik: waktu dengar & lagu terlama hari ini, grafik 7 hari.
@@ -4119,95 +3789,9 @@ const hoursText = (ms) => {
 };
 const shortDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
 
-// Donat waktu layar: 4 aplikasi terlama + "Lainnya" (abu-abu). Celah 2px antar irisan.
-const SCREEN_SLOTS = ['#3987e5', 'rgba(57, 135, 229, 0.66)', 'rgba(57, 135, 229, 0.4)'];
-function renderScreenDonut(today, svgId = 'screen-donut', legendId = 'screen-legend') {
-  const svg = $(svgId);
-  const legend = $(legendId);
-  svg.replaceChildren();
-  legend.replaceChildren();
-  const total = today.totalMs || 0;
-  const apps = (today.apps ?? []).filter((a) => a.ms >= 30_000);
-  const top = apps.slice(0, 3);
-  const rest = total - top.reduce((n, a) => n + a.ms, 0);
-  const slices = top.map((a, i) => ({ name: a.name, ms: a.ms, color: SCREEN_SLOTS[i] }));
-  if (rest >= 30_000) slices.push({ name: 'Lainnya', ms: rest, color: '#3f3f46' });
-  const r = 46;
-  const len = 2 * Math.PI * r;
-  svg.append(svgEl('circle', { class: 'ring-track donut', cx: 60, cy: 60, r }));
-  let offset = 0;
-  for (const slice of slices) {
-    const part = (len * slice.ms) / Math.max(total, 1);
-    const gap = slices.length > 1 ? Math.min(2.5, part / 2) : 0;
-    svg.append(svgEl('circle', { class: 'donut-slice', cx: 60, cy: 60, r, stroke: slice.color, 'stroke-dasharray': `${Math.max(0, part - gap).toFixed(2)} ${len.toFixed(2)}`, 'stroke-dashoffset': (-offset).toFixed(2) }));
-    offset += part;
-  }
-  svg.setAttribute('aria-label', slices.length ? `Waktu layar hari ini: ${slices.map((x) => `${x.name} ${minutesText(x.ms)}`).join(', ')}` : 'Belum ada waktu layar hari ini');
-  if (!slices.length) {
-    const li = document.createElement('li');
-    li.className = 'ring-empty';
-    li.textContent = 'Zeno mencatat aplikasi yang kamu pakai (tanpa saat idle atau terkunci). Datanya hanya disimpan di laptop ini.';
-    legend.append(li);
-    return;
-  }
-  for (const slice of slices) {
-    const li = document.createElement('li');
-    const sw = document.createElement('i');
-    sw.style.background = slice.color;
-    const name = document.createElement('span');
-    name.textContent = slice.name;
-    name.title = slice.name;
-    const value = document.createElement('b');
-    value.textContent = minutesText(slice.ms);
-    const pct = document.createElement('small');
-    pct.textContent = `${Math.round((100 * slice.ms) / total)}%`;
-    li.append(sw, name, value, pct);
-    legend.append(li);
-  }
-}
-
-function renderScreen() {
-  const s = screenState ?? { today: { totalMs: 0, apps: [], count: 0 }, week: [], lastWeek: null };
-  $('screen-total').textContent = s.today.totalMs >= 60_000 ? minutesText(s.today.totalMs) : '0 m';
-  renderScreenDonut(s.today);
-
-  const days = s.week.length ? s.week : [{ key: '', ms: s.today.totalMs }];
-  const total = days.reduce((n, d) => n + (d.ms ?? 0), 0);
-  $('screen-week-total').textContent = total >= 60_000 ? `${minutesText(total / days.length)} / hari` : '';
-  renderBars($('screen-week'), days, {
-    value: (d) => Math.round((d.ms ?? 0) / 60_000),
-    label: (n) => (n >= 60 ? `${(n / 60).toLocaleString('id-ID', { maximumFractionDigits: 1 })} j` : `${n} m`),
-    tip: (d) => `${minutesText(d.ms ?? 0)} waktu layar`,
-    floor: 60,
-    mini: true,
-  });
-
-  const w = s.lastWeek;
-  $('screen-weekly').hidden = !w;
-  if (w) {
-    $('screen-weekly-range').textContent = `${shortDate.format(new Date(`${w.from}T12:00`))} – ${shortDate.format(new Date(`${w.to}T12:00`))}`;
-    const stats = $('screen-weekly-stats');
-    stats.replaceChildren();
-    for (const [value, label] of [
-      [w.screenMs, 'layar'],
-      [w.focusMs, 'fokus'],
-      [w.listenMs, 'musik'],
-    ]) {
-      const cell = document.createElement('div');
-      const b = document.createElement('b');
-      b.textContent = value >= 60_000 ? minutesText(value) : '–';
-      const span = document.createElement('span');
-      span.textContent = label;
-      cell.append(b, span);
-      stats.append(cell);
-    }
-    $('screen-weekly-change').textContent = [w.change ? `Waktu layar ${w.change}.` : '', w.apps[0] ? `Paling lama di ${w.apps[0].name}.` : ''].filter(Boolean).join(' ');
-  }
-}
-
+// Waktu layar digambar section Fokus (sections/focus.js membaca screenState lewat onScreen-nya sendiri).
 window.kapsul.onScreen((data) => {
   screenState = data;
-  renderScreen();
 });
 
 window.kapsul.onStats((data) => {
@@ -4243,7 +3827,7 @@ function renderAgenda() {
   const untilTomorrow = dayStart(now) + 2 * 86_400_000;
   const events = (calendarEvents ?? []).filter((e) => e.end > now && e.start < untilTomorrow).slice(0, 5);
   $('agenda-block').hidden = calendarEvents === null;
-  $('agenda-kicker').textContent = events.length ? 'Agenda' : 'Agenda · kosong';
+  $('agenda-kicker').textContent = 'Acara hari ini & besok';
   if (!events.length) {
     const li = document.createElement('li');
     li.className = 'dim';
@@ -4281,30 +3865,9 @@ setInterval(() => {
 
 // ---------- Kebiasaan ----------
 
+// Kebiasaan hari ini di detail section Fokus: sections/focus.js.
 function renderHabits() {
-  const chips = $('habit-chips');
-  $('habits-block').hidden = habitItems.length === 0;
-  chips.replaceChildren();
-  const todayList = habitItems.filter((h) => h.scheduled);
-  const done = todayList.filter((h) => h.done).length;
-  $('habits-kicker').textContent = todayList.length ? `Kebiasaan hari ini · ${done}/${todayList.length}` : 'Hari ini libur kebiasaan';
-  for (const h of habitItems) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'habit-chip';
-    chip.classList.toggle('done', h.done);
-    chip.classList.toggle('off', !h.scheduled);
-    chip.setAttribute('aria-pressed', String(h.done));
-    chip.title = h.done ? 'Batal centang' : h.scheduled ? 'Tandai selesai' : 'Bukan jadwal hari ini';
-    const streak = document.createElement('small');
-    streak.textContent = h.streak ? `🔥${h.streak}` : '';
-    chip.append(`${h.emoji} ${h.name}`, streak);
-    chip.addEventListener('click', () => {
-      if (!h.done) sfx('tick');
-      window.kapsul.habit(h.id, !h.done);
-    });
-    chips.append(chip);
-  }
+  window.focusSection?.renderHabits();
 }
 
 window.kapsul.onHabits((list) => {
@@ -4428,42 +3991,10 @@ function renderWater() {
 }
 
 // ---------- Section Minum ----------
+// Kartu Minum & detail Minum (7 hari, pengaturan): sections/focus.js. Air juga tampil di layar Zeno besar.
 function renderWaterPage() {
-  const t = statsToday ?? {};
-  const drank = t.waterMl ?? 0;
-  const ratio = drank / waterSettings.target;
-  $('wt-now').textContent = waterLiters(drank);
-  $('wt-goal').textContent = `/ ${waterLiters(waterSettings.target)} L`;
-  const left = Math.max(0, Math.ceil((waterSettings.target - drank) / waterSettings.ml));
-  $('wt-sub').textContent = ratio >= 1 ? `${Math.round(ratio * 100)}% · target tercapai` : `${Math.round(ratio * 100)}% · ${left}× lagi`;
-  $('wt-fill').style.width = `${Math.min(100, ratio * 100).toFixed(1)}%`;
-  $('wt-drink-text').textContent = `${waterSettings.ml} ml`;
-  $('wt-drink').title = `Catat minum ${waterSettings.ml} ml`;
-  const bell = $('wt-remind');
-  bell.setAttribute('aria-checked', String(waterSettings.remind !== false));
-  bell.title = waterSettings.remind !== false ? `Pengingat nyala · tiap ${waterSettings.minutes ?? 60} menit` : 'Pengingat mati';
-
-  // Air di layar Zeno besar (section Minum).
+  window.focusSection?.renderWater();
   renderBuddy();
-
-  // Detail: 7 hari + pengaturan.
-  const days = statsWeek.length ? statsWeek : [{ key: '', waterMl: drank }];
-  const avg = days.reduce((n, d) => n + (d.waterMl ?? 0), 0) / days.length;
-  $('water-week-total').textContent = `rata-rata ${waterLiters(avg)} L/hari`;
-  renderBars($('water-bars'), days, {
-    value: (d) => d.waterMl ?? 0,
-    label: (n) => `${waterLiters(n)}`,
-    tip: (d) => `${waterLiters(d.waterMl ?? 0)} L`,
-    floor: waterSettings.target,
-  });
-  const pick = (id, value) => {
-    const select = $(id);
-    if (![...select.options].some((o) => Number(o.value) === Number(value))) select.add(new Option(String(value), String(value)));
-    select.value = String(value);
-  };
-  pick('wt-ml', waterSettings.ml);
-  pick('wt-target', waterSettings.target);
-  pick('wt-every', waterSettings.remind === false ? 0 : waterSettings.minutes ?? 60);
 }
 
 $('wt-drink').addEventListener('click', () => {
@@ -4471,7 +4002,6 @@ $('wt-drink').addEventListener('click', () => {
   react('happy', 1200);
   sfx('tick');
 });
-$('wt-settings').addEventListener('click', () => setDetail(true));
 $('wt-remind').addEventListener('click', () => window.kapsul.waterSettings({ remind: waterSettings.remind === false }));
 $('wt-ml').addEventListener('change', (e) => window.kapsul.waterSettings({ ml: Number(e.target.value) }));
 $('wt-target').addEventListener('change', (e) => window.kapsul.waterSettings({ target: Number(e.target.value) }));
@@ -4594,25 +4124,9 @@ window.kapsul.onLocks?.(({ key, on }) => showOsd(key, on));
 
 // ---------- Jadwal sholat ----------
 const PRAYER_ROW = [['fajr', 'Subuh'], ['dhuhr', 'Dzuhur'], ['asr', 'Ashar'], ['maghrib', 'Maghrib'], ['isha', 'Isya']];
+// Jadwal sholat (kartu atas & detail Agenda): sections/agenda.js.
 function renderPrayer() {
-  const on = Boolean(prayerNow?.enabled && prayerNow.times);
-  $('prayer-block').hidden = !on;
-  if (!on) return;
-  $('prayer-city').textContent = prayerNow.city ?? '';
-  const row = $('prayer-row');
-  row.replaceChildren(
-    ...PRAYER_ROW.map(([key, name]) => {
-      const cell = document.createElement('div');
-      const at = prayerNow.times[key];
-      cell.className = `prayer-cell${prayerNow.next?.key === key && Math.abs(prayerNow.next.at - at) < 86_400_000 / 2 ? ' next' : ''}${at < Date.now() ? ' past' : ''}`;
-      const label = document.createElement('span');
-      label.textContent = name;
-      const time = document.createElement('b');
-      time.textContent = hm(at);
-      cell.append(label, time);
-      return cell;
-    }),
-  );
+  window.agendaSection?.renderPrayer();
 }
 window.kapsul.onPrayer?.((state) => {
   prayerNow = state;
@@ -5272,13 +4786,11 @@ for (const what of ['wifi', 'bluetooth']) {
 // ---------- Pengingat berikutnya (section Waktu) ----------
 
 window.kapsul.onReminders((data) => {
-  const next = data?.title ? data : null;
   reminderList = data?.list ?? [];
+  nextReminder = data?.title ? data : null;
   renderCalendar();
-  nextReminder = next;
   renderTimeCard();
-  $('next-reminder').classList.toggle('empty', !next);
-  $('next-reminder-text').textContent = next ? `${next.title} · ${next.when}` : 'Belum ada pengingat. Tambah di Pengaturan.';
+  window.agendaSection?.renderReminders();
 });
 
 setInterval(() => {

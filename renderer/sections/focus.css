@@ -1,1 +1,997 @@
-/* Section focus: gaya khusus (lihat renderer/DESIGN.md). */
+/* Section focus: Pomodoro & Minum (kartu atas), laporan fokus, minum, kebiasaan, waktu layar (detail).
+   Token dari renderer/DESIGN.md; biru Zenopod untuk fokus, toska lembut untuk air & istirahat. */
+.sec-focus,
+[data-pane="focus"] {
+  --fx-surface: #151518;
+  --fx-surface-2: #1b1b1f;
+  --fx-line: rgba(255, 255, 255, 0.07);
+  --fx-text: #f4f4f5;
+  --fx-muted: #a1a1aa;
+  --fx-accent: #3987e5;
+  --fx-accent-text: #7cb4f5;
+  --fx-teal: #63c7d6;
+  --fx-teal-text: #9fdde7;
+  --fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* ---------- Kartu atas ---------- */
+
+.sec-focus .fx-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px 170px;
+  align-items: center;
+  gap: 14px;
+  height: 84px;
+  padding-left: 2px;
+}
+
+.sec-focus svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sec-focus svg .fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sec-focus button:focus-visible {
+  outline: 2px solid var(--fx-accent-text);
+  outline-offset: 1px;
+}
+
+/* Pomodoro: cincin tipis di kiri (tombol utama di tengahnya), hitung mundur besar di kanannya */
+.fx-focus {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.fx-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+}
+
+/* Satu-satunya gradasi section ini: cahaya biru-toska lembut di balik cincin. */
+.fx-dial::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(57, 135, 229, 0.26) 0%, rgba(60, 160, 185, 0.1) 55%, transparent 72%);
+  opacity: 0.55;
+  transition: opacity 0.35s var(--fx-ease);
+}
+
+/* Bernapas pelan hanya saat sesi berjalan (keadaan yang memang sedang berlangsung). */
+.fx-focus.running .fx-dial::before {
+  animation: fx-breathe 5.5s ease-in-out infinite;
+}
+
+.fx-focus.rest .fx-dial::before {
+  background: radial-gradient(circle, rgba(99, 199, 214, 0.24) 0%, rgba(57, 135, 229, 0.08) 55%, transparent 72%);
+}
+
+@keyframes fx-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    scale: 0.9;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.08;
+  }
+}
+
+.fx-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+
+.fx-ring-track {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 2.5;
+}
+
+.fx-ring-bar {
+  stroke: var(--fx-accent);
+  stroke-width: 3;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  transition:
+    opacity 0.25s var(--fx-ease),
+    stroke 0.3s var(--fx-ease);
+}
+
+.fx-focus.rest .fx-ring-bar {
+  stroke: var(--fx-teal);
+}
+
+.fx-main {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--fx-accent);
+  color: #fff;
+  transition:
+    background 0.2s var(--fx-ease),
+    color 0.2s var(--fx-ease),
+    scale 0.15s var(--fx-ease);
+}
+
+.fx-main:hover {
+  background: #4a93ea;
+}
+
+.fx-main:active {
+  scale: 0.93;
+}
+
+.fx-main svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
+}
+
+/* Saat berjalan tombolnya meredup: yang jadi pusat perhatian cincin & angkanya. */
+.fx-focus.running .fx-main {
+  background: rgba(57, 135, 229, 0.16);
+  color: var(--fx-accent-text);
+}
+
+.fx-focus.running .fx-main:hover {
+  background: rgba(57, 135, 229, 0.26);
+}
+
+.fx-focus.rest.running .fx-main {
+  background: rgba(99, 199, 214, 0.14);
+  color: var(--fx-teal-text);
+}
+
+.fx-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sec-focus .fx-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 16px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--fx-muted);
+  white-space: nowrap;
+}
+
+.sec-focus .fx-label b {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fx-text);
+}
+
+.sec-focus .fx-label span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-time {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fx-text);
+}
+
+.fx-focus.rest .fx-time {
+  color: var(--fx-teal-text);
+}
+
+.fx-focus.paused .fx-time {
+  color: var(--fx-muted);
+}
+
+.fx-focus.final .fx-time {
+  color: var(--fx-accent-text);
+}
+
+.fx-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 0;
+}
+
+.fx-presets {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.fx-presets .fx-chip {
+  min-width: 34px;
+  padding: 0 8px;
+  background: none;
+  color: var(--fx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-presets .fx-chip:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--fx-text);
+}
+
+.fx-presets .fx-chip[aria-pressed="true"] {
+  background: rgba(57, 135, 229, 0.22);
+  color: #d6e7fc;
+}
+
+.fx-unit {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.fx-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.15s var(--fx-ease),
+    color 0.15s var(--fx-ease),
+    scale 0.12s var(--fx-ease);
+}
+
+.fx-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.fx-chip:active,
+.fx-btn:active {
+  scale: 0.94;
+}
+
+.fx-chip.round {
+  min-width: 28px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-chip.primary {
+  background: var(--fx-accent);
+  color: #fff;
+}
+
+.fx-chip.primary:hover {
+  background: #4a93ea;
+}
+
+.fx-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--fx-text);
+  transition:
+    background 0.15s var(--fx-ease),
+    scale 0.12s var(--fx-ease);
+}
+
+.fx-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.fx-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Posisi di siklus Pomodoro: garis pendek per sesi */
+.fx-cycle-mini {
+  display: flex;
+  gap: 3px;
+  margin-left: 4px;
+}
+
+.fx-cycle-mini i {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--fx-accent) var(--fill, 0%), rgba(255, 255, 255, 0.13) 0);
+}
+
+.fx-sep {
+  width: 1px;
+  height: 60px;
+  background: var(--fx-line);
+}
+
+/* Minum: gelas yang terisi + angka liter + tombol catat */
+.fx-water {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fx-glass {
+  width: 38px;
+  height: 61px;
+  overflow: visible;
+}
+
+.fx-glass-line {
+  fill: rgba(255, 255, 255, 0.025);
+  stroke: rgba(255, 255, 255, 0.3) !important;
+  stroke-width: 1.3 !important;
+}
+
+.fx-glass-ticks {
+  stroke: rgba(255, 255, 255, 0.2) !important;
+  stroke-width: 1 !important;
+}
+
+.fx-water-fill {
+  stroke: none !important;
+  opacity: 0;
+  transform: translateY(61px);
+  transition:
+    transform 0.35s var(--fx-ease),
+    opacity 0.25s var(--fx-ease);
+}
+
+.fx-water-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fx-water .fx-label span {
+  color: var(--fx-teal-text);
+}
+
+.fx-bell {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -6px -4px -6px auto;
+  border-radius: 50%;
+  color: var(--fx-muted);
+  transition:
+    background 0.15s var(--fx-ease),
+    color 0.15s var(--fx-ease);
+}
+
+.fx-bell:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fx-text);
+}
+
+.fx-bell svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fx-bell .slash {
+  opacity: 0;
+}
+
+.fx-bell[aria-checked="false"] {
+  color: rgba(161, 161, 170, 0.7);
+}
+
+.fx-bell[aria-checked="false"] .slash {
+  opacity: 1;
+}
+
+.fx-water-num {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.fx-water-num b {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-water-num span {
+  font-size: 12px;
+  color: var(--fx-muted);
+}
+
+.fx-water.full .fx-water-num b {
+  color: var(--fx-teal-text);
+}
+
+.fx-drink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: rgba(99, 199, 214, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(99, 199, 214, 0.22);
+  color: var(--fx-teal-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.15s var(--fx-ease),
+    scale 0.12s var(--fx-ease);
+}
+
+.fx-drink:hover {
+  background: rgba(99, 199, 214, 0.22);
+}
+
+.fx-drink:active {
+  scale: 0.94;
+}
+
+.fx-drink svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ---------- Detail ---------- */
+
+[data-pane="focus"] {
+  gap: 10px;
+}
+
+[data-pane="focus"] button:focus-visible,
+[data-pane="focus"] select:focus-visible {
+  outline: 2px solid var(--fx-accent-text);
+  outline-offset: 1px;
+}
+
+/* Segmen menempel di atas saat isi digulir */
+.fx-seg {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--fx-surface);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+}
+
+.fx-seg button {
+  flex: 1;
+  height: 28px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fx-muted);
+  transition:
+    background 0.2s var(--fx-ease),
+    color 0.2s var(--fx-ease);
+}
+
+.fx-seg button:hover {
+  color: var(--fx-text);
+}
+
+.fx-seg button[aria-selected="true"] {
+  background: #26262c;
+  color: var(--fx-text);
+}
+
+.fx-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  animation: fx-in 0.25s var(--fx-ease);
+}
+
+@keyframes fx-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* Tiga angka utama dalam satu kartu, dipisah garis tipis (lebih ringkas dari tiga kartu) */
+.fx-kpis {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  padding: 11px 0 12px;
+  border-radius: 18px;
+  background: var(--fx-surface);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+}
+
+.fx-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.fx-kpi + .fx-kpi {
+  box-shadow: inset 1px 0 0 var(--fx-line);
+}
+
+.fx-kpi b {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-kpi b small {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--fx-muted);
+}
+
+.fx-kpi > span {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.fx-meter {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.fx-meter.wide {
+  margin-top: 0;
+}
+
+.fx-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--fx-accent);
+  transition: width 0.35s var(--fx-ease);
+}
+
+.fx-kpi.water .fx-meter span {
+  background: var(--fx-teal);
+}
+
+.fx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--fx-surface);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+}
+
+.fx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 20px;
+}
+
+.fx-card-head b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fx-card-head > span {
+  font-size: 11.5px;
+  color: var(--fx-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.fx-card-head > .fx-strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fx-text);
+}
+
+.fx-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fx-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fx-muted);
+}
+
+.fx-link {
+  flex: none;
+  height: 28px;
+  margin: -4px -6px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fx-accent-text);
+}
+
+.fx-link:hover {
+  background: rgba(57, 135, 229, 0.12);
+}
+
+/* Grafik 7 hari: batang tenang, hari ini penuh, garis target putus-putus */
+.fx-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  height: 108px;
+}
+
+.fx-bar {
+  display: grid;
+  grid-template-rows: 15px minmax(0, 1fr) 18px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.fx-bar small {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fx-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 24px;
+  height: 100%;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.fx-bar-track span {
+  display: block;
+  width: 100%;
+  border-radius: 7px 7px 4px 4px;
+  background: rgba(57, 135, 229, 0.42);
+  transition: height 0.35s var(--fx-ease);
+}
+
+.fx-bar.today .fx-bar-track span {
+  background: var(--fx-accent);
+}
+
+.fx-bars.water .fx-bar-track span {
+  background: rgba(99, 199, 214, 0.38);
+}
+
+.fx-bars.water .fx-bar.today .fx-bar-track span {
+  background: var(--fx-teal);
+}
+
+.fx-bar-day {
+  align-self: end;
+  font-size: 10.5px;
+  line-height: 15px;
+  color: var(--fx-muted);
+  white-space: nowrap;
+}
+
+.fx-bar.today .fx-bar-day {
+  font-weight: 600;
+  color: var(--fx-text);
+}
+
+.fx-bar-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(18px + (100% - 33px) * var(--at, 1));
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+/* Siklus: kotak per sesi */
+.fx-cycle {
+  display: flex;
+  gap: 6px;
+}
+
+.fx-cycle i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.fx-cycle i.done {
+  background: var(--fx-accent);
+}
+
+.fx-cycle i.now {
+  background: rgba(57, 135, 229, 0.45);
+  box-shadow: inset 0 0 0 1px var(--fx-accent);
+}
+
+/* Pengaturan minum */
+.fx-settings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fx-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fx-settings label span {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.fx-settings select {
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--fx-line);
+  color: var(--fx-text);
+  font: inherit;
+  font-size: 12.5px;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+/* Kebiasaan */
+.fx-habits {
+  display: grid;
+  gap: 2px;
+  margin: 0 -6px;
+  padding: 0;
+  list-style: none;
+}
+
+.fx-habit {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 13px;
+  transition: background 0.15s var(--fx-ease);
+}
+
+.fx-habit:hover {
+  background: var(--fx-surface-2);
+}
+
+.fx-check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+  transition:
+    background 0.2s var(--fx-ease),
+    box-shadow 0.2s var(--fx-ease);
+}
+
+.fx-check svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 0.2s var(--fx-ease);
+}
+
+.fx-habit.done .fx-check {
+  background: var(--fx-accent);
+  box-shadow: none;
+}
+
+.fx-habit.done .fx-check svg {
+  opacity: 1;
+}
+
+.fx-habit-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fx-habit.done .fx-habit-name {
+  color: var(--fx-muted);
+}
+
+.fx-habit.off {
+  opacity: 0.55;
+}
+
+.fx-habit small {
+  font-size: 11px;
+  color: var(--fx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 6px 4px;
+}
+
+.fx-apps .fx-empty {
+  padding: 2px 0 4px;
+}
+
+.fx-empty p {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--fx-muted);
+}
+
+/* Waktu layar: aplikasi terlama dengan batang tipis */
+.fx-apps {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fx-apps li:not(.fx-empty) {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.fx-app-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fx-apps li.other .fx-app-name {
+  color: var(--fx-muted);
+}
+
+.fx-app-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.fx-app-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--fx-accent);
+  transition: width 0.35s var(--fx-ease);
+}
+
+.fx-apps li.other .fx-app-bar span {
+  background: #52525b;
+}
+
+.fx-apps b {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fx-trio div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fx-trio b {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-trio span {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-focus.running .fx-dial::before,
+  .fx-panel {
+    animation: none;
+  }
+
+  .sec-focus *,
+  [data-pane="focus"] * {
+    transition: none !important;
+  }
+}
