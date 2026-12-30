@@ -8,7 +8,7 @@ use windows::Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoSetProxyBlanket, CLSCTX_ALL, CLSCTX_INPROC_SERVER, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE,
+    CoCreateInstance, CoSetProxyBlanket, CoTaskMemFree, CLSCTX_ALL, CLSCTX_INPROC_SERVER, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE,
 };
 use windows::Win32::System::Rpc::{RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE};
 use windows::Win32::System::Wmi::{IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE};
@@ -27,6 +27,30 @@ fn speaker() -> Result<IAudioEndpointVolume> {
 fn volume() -> Result<(i64, bool)> {
     let s = speaker()?;
     unsafe { Ok(((s.GetMasterVolumeLevelScalar()? * 100.0).round() as i64, s.GetMute()?.as_bool())) }
+}
+
+// Id perangkat suara keluaran yang aktif: berganti saat earbuds / headset tersambung atau dilepas, supaya
+// perubahan volume karena ganti perangkat tidak dianggap tombol volume (OSD).
+fn speaker_id() -> Option<String> {
+    unsafe {
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let id = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?.GetId().ok()?;
+        let text = id.to_string().ok();
+        CoTaskMemFree(Some(id.0 as _));
+        text
+    }
+}
+
+// Nama perangkat suara keluaran yang aktif, mis. "Headphones (Soundtech S18)" atau "Speakers (Realtek(R) Audio)".
+fn speaker_name() -> Option<String> {
+    use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
+    use windows::Win32::System::Com::STGM_READ;
+    unsafe {
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let store = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?.OpenPropertyStore(STGM_READ).ok()?;
+        let value = store.GetValue(&PKEY_Device_FriendlyName).ok()?;
+        Some(value.to_string()).filter(|s| !s.is_empty())
+    }
 }
 
 // Mikrofon rapat (komunikasi); saat diubah, mikrofon konsol ikut.
@@ -120,6 +144,8 @@ impl Quick {
             Err(_) => (Value::Null, Value::Null),
         };
         let mic = mic_muted().map(|m| json!(m)).unwrap_or(Value::Null);
+        let output = speaker_id().map(|id| json!(id)).unwrap_or(Value::Null);
+        let output_name = speaker_name().map(|n| json!(n)).unwrap_or(Value::Null);
         let level = self.wmi.as_ref().and_then(brightness);
         self.last_brightness = level;
         let (mut wifi, mut bt) = (Value::Null, Value::Null);
@@ -130,14 +156,14 @@ impl Quick {
                 _ => {}
             }
         }
-        let key = format!("{volume}|{muted}|{mic}|{level:?}|{wifi}|{bt}");
+        let key = format!("{volume}|{muted}|{mic}|{level:?}|{wifi}|{bt}|{output}");
         if !force && self.last.as_ref() == Some(&key) {
             return Ok(());
         }
         self.last = Some(key);
         out.send(
             "quick",
-            json!({ "volume": volume, "muted": muted, "micMuted": mic, "brightness": level, "wifi": wifi, "bluetooth": bt }),
+            json!({ "volume": volume, "muted": muted, "micMuted": mic, "brightness": level, "wifi": wifi, "bluetooth": bt, "output": output, "outputName": output_name }),
         );
         Ok(())
     }
@@ -190,7 +216,7 @@ impl Quick {
     // Volume berubah dari luar (tombol keyboard, mixer) → kirim kondisi lengkap saat itu juga.
     pub fn check_volume(&mut self, out: &Out) {
         let Ok((v, m)) = volume() else { return };
-        let key = format!("{v}|{m}");
+        let key = format!("{v}|{m}|{}", speaker_id().unwrap_or_default());
         if self.last_volume.as_ref().is_some_and(|last| *last != key) {
             let _ = self.emit(out, false);
         }

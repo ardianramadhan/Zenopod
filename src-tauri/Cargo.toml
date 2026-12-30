@@ -76,6 +76,10 @@ windows = { version = "0.62", features = [
   "Win32_UI_WindowsAndMessaging",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
+  # Nama perangkat suara keluaran (earbuds tersambung / dilepas): IPropertyStore + PKEY_Device_FriendlyName.
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_Devices_FunctionDiscovery",
   "Win32_Graphics_Gdi",
   "Win32_NetworkManagement_IpHelper",
   "Win32_NetworkManagement_Ndis",

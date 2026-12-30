@@ -3780,12 +3780,18 @@ function renderQuick() {
   mic.setAttribute('aria-label', mic.title);
 }
 
+// Perangkat suara keluaran berganti (earbuds / headset tersambung atau dilepas): volumenya ikut berubah,
+// tapi itu bukan tombol volume, jadi OSD tidak muncul. Windows kadang menyusulkan volume perangkat baru,
+// maka 2 detik sesudahnya juga diabaikan.
+let outputChangedAt = 0;
 window.kapsul.onQuickState((state) => {
   const before = quick;
   quick = state;
   renderQuick();
   if (!before || quickDragging.volume || quickDragging.brightness) return;
-  if (state.volume !== before.volume || state.muted !== before.muted) showOsd('volume', state.volume, state.muted);
+  if (state.output !== before.output) outputChangedAt = Date.now();
+  const deviceSwitch = Date.now() - outputChangedAt < 2000;
+  if ((state.volume !== before.volume || state.muted !== before.muted) && !deviceSwitch) showOsd('volume', state.volume, state.muted);
   else if (state.brightness != null && state.brightness !== before.brightness) showOsd('brightness', state.brightness);
 });
 

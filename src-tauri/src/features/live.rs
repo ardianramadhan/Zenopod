@@ -33,6 +33,10 @@ struct State {
     // None = daftar pertama (yang sudah tersambung tidak dianggap baru).
     bluetooth: Option<Keyed>,
     bt_low: HashMap<String, i64>,
+    // Perangkat suara keluaran sekarang (id, nama) dan kartu earbuds terakhir per perangkat (nama kecil → ms),
+    // supaya kejadian Bluetooth yang menyusul beberapa detik kemudian tidak memunculkan kartu ganda.
+    output: Option<(String, String)>,
+    audio_shown: HashMap<String, (i64, bool)>,
     usb_devices: Option<Keyed>,
     usb_drives: Option<Keyed>,
     // Mode game: nama game layar penuh yang sedang di depan.
@@ -137,6 +141,7 @@ impl Feature for Live {
                 update_presenting(app);
             }
             "quick" => {
+                on_output(app, message);
                 // bridge.rs menyimpan keadaan baru sesudah pesan ini diteruskan: kirim ulang sesaat lagi.
                 if mic_muted(app) != (message["micMuted"] == json!(true)) {
                     let app = app.clone();
@@ -619,14 +624,96 @@ fn on_bluetooth(app: &AppHandle, devices: &[Value]) {
     }
     let Some(before) = before.filter(|_| alerts) else { return };
     for (id, device) in &now {
-        if !has(&before, id) {
+        if !has(&before, id) && !audio_recent(device, true) {
+            mark_audio(device, true);
             bluetooth_event(app, "connected", device);
         }
     }
     for (id, device) in &before {
-        if !has(&now, id) {
+        if !has(&now, id) && !audio_recent(device, false) {
+            mark_audio(device, false);
             bluetooth_event(app, "disconnected", device);
         }
+    }
+}
+
+// ---------- Earbuds lewat pergantian perangkat suara ----------
+// Saat earbuds dilepas dari telinga / dikeluarkan dari case, Windows langsung memindahkan suara, sedangkan
+// status Bluetooth baru berubah belakangan (atau tidak sama sekali selama case terbuka). Jadi pergantian
+// perangkat suara dari / ke earbuds yang tersambung juga memunculkan kartu, seketika.
+
+const AUDIO_DEDUPE_MS: i64 = 45_000;
+
+fn audio_key(device: &Value) -> String {
+    device["name"].as_str().unwrap_or("").to_lowercase()
+}
+
+// Kartu "tersambung" / "dilepas" untuk perangkat ini baru saja tampil: kejadian yang sama berikutnya dilewati
+// (mis. suara sudah pindah, lalu status Bluetooth menyusul beberapa detik kemudian).
+fn audio_recent(device: &Value, connected: bool) -> bool {
+    let key = audio_key(device);
+    with(|s| s.audio_shown.get(&key).is_some_and(|(at, was)| *was == connected && core::now_ms() - at < AUDIO_DEDUPE_MS))
+}
+
+fn mark_audio(device: &Value, connected: bool) {
+    with(|s| s.audio_shown.insert(audio_key(device), (core::now_ms(), connected)));
+}
+
+// Perangkat Bluetooth audio yang namanya ada di nama perangkat suara, mis. "Headphones (Soundtech S18)".
+fn bluetooth_audio(output_name: &str) -> Option<Value> {
+    let lower = output_name.to_lowercase();
+    with(|s| {
+        s.bluetooth
+            .iter()
+            .flatten()
+            .map(|(_, d)| d)
+            .find(|d| d["kind"] == "audio" && d["name"].as_str().is_some_and(|n| !n.is_empty() && lower.contains(&n.to_lowercase())))
+            .cloned()
+    })
+}
+
+// "Speakers (Realtek(R) Audio)" → "Speakers".
+fn short_output(name: &str) -> &str {
+    name.split(" (").next().unwrap_or(name).trim()
+}
+
+fn on_output(app: &AppHandle, message: &Value) {
+    let Some(id) = message["output"].as_str().map(str::to_string) else { return };
+    let name = message["outputName"].as_str().unwrap_or("").to_string();
+    let before = with(|s| s.output.replace((id.clone(), name.clone())));
+    let Some((before_id, before_name)) = before else { return };
+    if before_id == id || core::config(app)["bluetooth"]["alerts"] != json!(true) {
+        return;
+    }
+    if let Some(device) = bluetooth_audio(&name) {
+        // Suara pindah ke earbuds: tersambung / dipakai lagi.
+        if !audio_recent(&device, true) {
+            mark_audio(&device, true);
+            bluetooth_event(app, "connected", &device);
+        }
+    } else if let Some(device) = bluetooth_audio(&before_name).filter(|d| !audio_recent(d, false)) {
+        // Suara pindah dari earbuds ke perangkat lain: earbuds dilepas.
+        mark_audio(&device, false);
+        if core::island_expanded(app) {
+            core::emit(app, "kapsul:device", json!({ "event": "disconnected", "device": device }));
+            return;
+        }
+        let other = short_output(&name);
+        core::show_peek(
+            app,
+            json!({
+                "kind": "bluetooth",
+                "mood": "surprised",
+                "sound": "disconnect",
+                "app": "Bluetooth · dilepas",
+                "title": device["name"].as_str().unwrap_or("Earbuds"),
+                "body": if other.is_empty() { "Suara pindah ke perangkat lain".to_string() } else { format!("Suara pindah ke {other}") },
+                "device": "audio",
+                "battery": device["battery"],
+                "connected": false,
+                "seconds": 5,
+            }),
+        );
     }
 }
 
