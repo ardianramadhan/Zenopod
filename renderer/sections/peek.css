@@ -1,0 +1,573 @@
+/* Kartu peek (notifikasi): suasana per jenis kartu, ikon bercahaya, animasi masuk & gerak halus.
+   Suasana & ikon dipilih sections/peek.js (data-tone, .peek-glyph). Pola dari kartu sholat:
+   latar gradasi gelap, ikon di kiri menggantikan mata, teks terang, jam / persen di kanan. */
+
+.peek {
+  --peek-accent: #7cb4f5;
+  --peek-sub: rgba(220, 230, 255, 0.66);
+  gap: 12px;
+  padding: 0 18px 0 14px;
+  overflow: hidden;
+  background: linear-gradient(115deg, #070b14 0%, #0e1a30 55%, #16294d 100%);
+}
+
+/* Lapisan di atas latar & efek (pseudo-element). */
+.peek > .peek-slot,
+.peek > .peek-glyph,
+.peek > .peek-main {
+  position: relative;
+  z-index: 1;
+}
+
+.peek:not(.with-eyes) .peek-slot {
+  display: none;
+}
+
+/* ---------- Suasana ---------- */
+.peek[data-tone="night"] {
+  --peek-accent: #f2d48f;
+  background: linear-gradient(115deg, #070a17 0%, #101a3a 55%, #1d2552 100%);
+}
+
+.peek[data-tone="dawn"] {
+  --peek-accent: #ffc98a;
+  background: linear-gradient(115deg, #0b1026 0%, #1f2a55 55%, #5a3d5c 100%);
+}
+
+.peek[data-tone="day"] {
+  --peek-accent: #ffd36b;
+  background: linear-gradient(115deg, #0a1a33 0%, #14396b 55%, #1f5a9c 100%);
+}
+
+.peek[data-tone="dusk"] {
+  --peek-accent: #ffae7a;
+  background: linear-gradient(115deg, #0d0f24 0%, #2a2350 55%, #6b3a4a 100%);
+}
+
+.peek[data-tone="water"] {
+  --peek-accent: #6fd3ff;
+  background: linear-gradient(115deg, #04121c 0%, #0a2a40 55%, #0f4766 100%);
+}
+
+.peek[data-tone="calm"] {
+  --peek-accent: #8fe3c8;
+  background: linear-gradient(115deg, #06121a 0%, #0c2a33 55%, #124148 100%);
+}
+
+.peek[data-tone="amber"] {
+  --peek-accent: #ffc46b;
+  background: linear-gradient(115deg, #0d0b07 0%, #261d0f 55%, #43301a 100%);
+}
+
+.peek[data-tone="warn"] {
+  --peek-accent: #ff8a80;
+  background: linear-gradient(115deg, #12080a 0%, #2a1015 55%, #4a1a22 100%);
+}
+
+.peek[data-tone="claude"] {
+  --peek-accent: #f0a27a;
+  background: linear-gradient(115deg, #100b0a 0%, #2a1712 55%, #4a2619 100%);
+}
+
+.peek[data-tone="rain"] {
+  --peek-accent: #9cc3f0;
+  background: linear-gradient(115deg, #070d16 0%, #14223a 55%, #25395a 100%);
+}
+
+/* Cahaya lembut di belakang ikon + bintang untuk suasana malam / fajar / senja. */
+.peek::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(90px 70px at 34px 50%, color-mix(in srgb, var(--peek-accent) 16%, transparent), transparent 70%);
+}
+
+.peek[data-tone="night"]::before,
+.peek[data-tone="dawn"]::before,
+.peek[data-tone="dusk"]::before {
+  background:
+    radial-gradient(1px 1px at 22% 28%, rgba(255, 255, 255, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 44% 74%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 63% 20%, rgba(255, 255, 255, 0.75), transparent 60%),
+    radial-gradient(1px 1px at 79% 66%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 91% 32%, rgba(255, 255, 255, 0.65), transparent 60%),
+    radial-gradient(90px 70px at 34px 50%, color-mix(in srgb, var(--peek-accent) 16%, transparent), transparent 70%);
+}
+
+/* Kilau sekali menyapu kartu saat muncul. */
+.peek::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.07) 50%, transparent);
+  translate: -120% 0;
+}
+
+/* ---------- Teks ---------- */
+.peek .peek-app {
+  color: var(--peek-sub);
+}
+
+.peek .peek-title {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.peek .peek-body {
+  color: var(--peek-sub);
+}
+
+.peek .peek-time {
+  color: #fff;
+}
+
+/* ---------- Ikon ---------- */
+.peek .peek-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: 0;
+  color: var(--peek-accent);
+}
+
+.peek .peek-glyph[hidden] {
+  display: none;
+}
+
+.peek .peek-glyph:not([data-glyph="weather"]) > svg {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--peek-accent) 55%, transparent));
+}
+
+.peek .peek-glyph .g-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.peek .peek-glyph .g-faint {
+  opacity: 0.45;
+}
+
+/* Ilustrasi cuaca memakai gayanya sendiri (style.css, "Halaman Cuaca"). */
+.peek .peek-glyph[data-glyph="weather"] > svg {
+  width: 36px;
+  height: 36px;
+}
+
+/* Ikon aplikasi pengirim notifikasi di dalam ubin. */
+.peek .peek-glyph .g-app {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.peek .peek-glyph[data-glyph="app"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1.5px var(--peek-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Lencana Bluetooth (cincin baterai) di posisi ikon. */
+.peek .peek-glyph.peek-dev {
+  order: 0;
+  width: 40px;
+  height: 40px;
+  margin-left: 0;
+  --pd-color: var(--peek-accent);
+}
+
+.peek .peek-glyph.peek-dev .pd-ring {
+  inset: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+/* ---------- Animasi masuk (sekali tiap kartu muncul) ---------- */
+.peek.play::after {
+  animation: peek-sheen 1.1s ease-out 0.25s both;
+}
+
+.peek.play .peek-glyph:not(.peek-dev) {
+  animation: peek-glyph-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.peek.play .peek-app {
+  animation: peek-text-in 0.32s ease-out 0.08s both;
+}
+
+.peek.play .peek-title {
+  animation: peek-text-in 0.32s ease-out 0.15s both;
+}
+
+.peek.play .peek-body,
+.peek.play .peek-time {
+  animation: peek-text-in 0.32s ease-out 0.22s both;
+}
+
+.peek.play .peek-actions {
+  animation: peek-text-in 0.32s ease-out 0.3s both;
+}
+
+@keyframes peek-sheen {
+  to {
+    translate: 260% 0;
+  }
+}
+
+@keyframes peek-glyph-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    rotate: -14deg;
+  }
+}
+
+@keyframes peek-text-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* ---------- Gerak halus per ikon (selama kartu tampil) ---------- */
+.peek .peek-glyph:not([data-glyph="weather"]) svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Bintang malam berkelip */
+.peek.play[data-tone="night"]::before,
+.peek.play[data-tone="dawn"]::before,
+.peek.play[data-tone="dusk"]::before {
+  animation: peek-twinkle 3.2s ease-in-out infinite;
+}
+
+.peek.play .g-star {
+  animation: peek-star 2.4s ease-in-out infinite;
+}
+
+.peek.play .g-star.s2 {
+  animation-delay: -1.2s;
+}
+
+.peek.play .g-moon {
+  animation: peek-glow 3s ease-in-out infinite;
+}
+
+/* Matahari: sinar berputar pelan; terbit naik, terbenam turun */
+.peek.play .g-rays {
+  animation: peek-spin 14s linear infinite;
+}
+
+.peek.play .g-rise {
+  transform-origin: center bottom;
+  animation: peek-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.peek.play .g-set {
+  transform-origin: center bottom;
+  animation: peek-set 3s ease-in-out infinite alternate;
+}
+
+.peek.play .g-down {
+  animation: peek-bob 1.6s ease-in-out infinite;
+}
+
+/* Lonceng berayun, gelombang suara berdenyut */
+.peek.play .g-bell {
+  transform-origin: center top;
+  animation: peek-ring 2.6s ease-in-out 0.3s infinite;
+}
+
+.peek.play .g-wave {
+  animation: peek-wave 2.6s ease-out 0.3s infinite;
+}
+
+.peek.play .g-wave.w2 {
+  animation-delay: 0.42s;
+}
+
+/* Stopwatch: jarum berputar */
+.peek.play .g-hand {
+  transform-origin: center bottom;
+  animation: peek-spin 2.4s linear infinite;
+}
+
+/* Titik status berdenyut (kalender, server, perisai) */
+.peek.play .g-dot {
+  animation: peek-pulse 1.4s ease-in-out infinite;
+}
+
+/* Tetes air jatuh, riak melebar */
+.peek.play .g-drop {
+  animation: peek-drop 2.2s cubic-bezier(0.5, 0, 0.75, 0) infinite;
+}
+
+.peek.play .g-ripple {
+  animation: peek-ripple 2.2s ease-out infinite;
+}
+
+.peek.play .g-ripple.r2 {
+  animation-delay: 0.35s;
+}
+
+/* Napas: lingkaran mengembang & mengempis */
+.peek.play .g-breath.b1 {
+  animation: peek-breathe 4s ease-in-out infinite;
+}
+
+.peek.play .g-breath.b2 {
+  animation: peek-breathe 4s ease-in-out -0.4s infinite;
+}
+
+/* Garis tergambar (centang, silang, daya) */
+.peek .g-draw {
+  stroke-dasharray: 100;
+}
+
+.peek.play .g-draw {
+  animation: peek-draw 0.7s ease-out 0.3s both;
+}
+
+/* Kilau berputar */
+.peek.play .g-spark {
+  animation: peek-sparkle 2.8s ease-in-out infinite;
+}
+
+/* Baterai lemah berkedip */
+.peek.play .g-batfill {
+  animation: peek-pulse 1.1s ease-in-out infinite;
+}
+
+/* Unduhan: panah memantul; pembaruan: panah naik */
+.peek.play .g-arrow {
+  animation: peek-bob 1.4s ease-in-out infinite;
+}
+
+.peek.play .g-up {
+  animation: peek-lift 1.6s ease-in-out infinite;
+}
+
+/* Grafik: batang tumbuh bergantian */
+.peek.play .g-bar {
+  transform-origin: center bottom;
+  animation: peek-grow 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.peek.play .g-bar.b2 {
+  animation-delay: 0.12s;
+}
+
+.peek.play .g-bar.b3 {
+  animation-delay: 0.24s;
+}
+
+/* Pindai: garis bergerak naik-turun */
+.peek.play .g-scan {
+  animation: peek-scan 1.8s ease-in-out infinite alternate;
+}
+
+/* USB: steker masuk */
+.peek.play .g-plug {
+  animation: peek-plug 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+}
+
+/* Ikon aplikasi: riak dua kali */
+.peek.play .peek-glyph[data-glyph="app"]::after {
+  animation: peek-ring-out 1.2s ease-out 0.35s 2;
+}
+
+@keyframes peek-twinkle {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes peek-star {
+  50% {
+    opacity: 0.25;
+    scale: 0.6;
+  }
+}
+
+@keyframes peek-glow {
+  50% {
+    filter: brightness(1.18);
+  }
+}
+
+@keyframes peek-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes peek-rise {
+  from {
+    translate: 0 5px;
+    opacity: 0.2;
+  }
+}
+
+@keyframes peek-set {
+  to {
+    translate: 0 2px;
+  }
+}
+
+@keyframes peek-bob {
+  50% {
+    translate: 0 2px;
+  }
+}
+
+@keyframes peek-lift {
+  50% {
+    translate: 0 -2px;
+  }
+}
+
+@keyframes peek-ring {
+  0%,
+  40%,
+  100% {
+    rotate: 0deg;
+  }
+  6% {
+    rotate: 16deg;
+  }
+  14% {
+    rotate: -13deg;
+  }
+  22% {
+    rotate: 9deg;
+  }
+  30% {
+    rotate: -5deg;
+  }
+}
+
+@keyframes peek-wave {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+}
+
+@keyframes peek-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes peek-drop {
+  0% {
+    translate: 0 -5px;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes peek-ripple {
+  0%,
+  50% {
+    scale: 0.3;
+    opacity: 0;
+  }
+  58% {
+    opacity: 0.9;
+  }
+  100% {
+    scale: 1.15;
+    opacity: 0;
+  }
+}
+
+@keyframes peek-breathe {
+  50% {
+    scale: 0.82;
+    opacity: 0.75;
+  }
+}
+
+@keyframes peek-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes peek-sparkle {
+  50% {
+    rotate: 45deg;
+    scale: 0.82;
+  }
+}
+
+@keyframes peek-grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes peek-scan {
+  from {
+    translate: 0 -4.5px;
+  }
+  to {
+    translate: 0 4.5px;
+  }
+}
+
+@keyframes peek-plug {
+  from {
+    translate: 0 -6px;
+    opacity: 0;
+  }
+}
+
+@keyframes peek-ring-out {
+  from {
+    scale: 0.9;
+    opacity: 0.8;
+  }
+  to {
+    scale: 1.35;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek::after,
+  .peek::before,
+  .peek *,
+  .peek .peek-glyph::after {
+    animation: none !important;
+  }
+}

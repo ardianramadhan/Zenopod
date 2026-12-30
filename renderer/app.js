@@ -999,17 +999,28 @@ window.kapsul.onNotifications((state) => {
 
 // ---------- Kartu peek (notifikasi, Claude, sapaan, pengingat) ----------
 
-const PEEK_GLYPHS = {
-  moon: '<svg viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z" /></svg>',
-  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" /><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" /></svg>',
-};
-
 function renderPeek(peek) {
-  // Jenis kartu untuk gaya khusus (mis. sholat: langit malam, bulan/matahari, jam di kanan).
-  $('peek').dataset.kind = peek.kind || '';
-  $('peek-glyph').hidden = !peek.glyph;
-  $('peek-glyph').innerHTML = PEEK_GLYPHS[peek.glyph] ?? '';
-  $('peek-glyph').dataset.glyph = peek.glyph || '';
+  // Suasana & ikon per jenis kartu (sections/peek.js): latar gradasi, ikon bergerak, atau mata Zeno.
+  const decor = window.peekDecor?.(peek) ?? { tone: 'blue', eyes: true };
+  const card = $('peek');
+  card.dataset.kind = peek.kind || '';
+  card.dataset.tone = decor.tone || 'blue';
+  card.classList.toggle('with-eyes', Boolean(decor.eyes));
+  const glyph = $('peek-glyph');
+  glyph.className = decor.device ? 'peek-glyph peek-dev' : 'peek-glyph';
+  glyph.hidden = Boolean(decor.eyes);
+  glyph.dataset.glyph = decor.glyph || '';
+  if (decor.device) renderPeekDevice(glyph, peek);
+  else if (decor.icon) {
+    const img = document.createElement('img');
+    img.className = 'g-app';
+    img.alt = '';
+    img.src = decor.icon;
+    glyph.replaceChildren(img);
+  } else glyph.innerHTML = decor.html ?? '';
+  $('peek-icon').hidden = true;
+  $('peek-dev').hidden = true;
+
   $('peek-time').hidden = !peek.time;
   $('peek-time').textContent = peek.time || '';
   $('peek-app').textContent = peek.app || '';
@@ -1018,22 +1029,16 @@ function renderPeek(peek) {
   const body = peek.body && peek.body !== peek.title ? peek.body : '';
   $('peek-body').textContent = body;
   $('peek-body').hidden = !body;
-  const icon = $('peek-icon');
-  const dev = $('peek-dev');
-  // Bluetooth dengan info perangkat: lencana bergerak menggantikan ikon gambar.
-  const animated = peek.kind === 'bluetooth' && peek.device != null;
-  icon.hidden = !peek.icon || animated;
-  if (peek.icon && !animated) icon.src = peek.icon;
-  dev.hidden = !animated;
-  if (animated) {
-    renderPeekDevice(dev, peek);
-    // Persen baterai pindah ke samping cincin supaya kalimatnya tidak terpotong.
-    if (peek.connected && Number.isFinite(peek.battery)) {
-      $('peek-body').textContent = (peek.body || '').replace(/ · baterai [\d.]+%$/, '');
-      $('peek-time').hidden = false;
-      $('peek-time').textContent = `${Math.round(peek.battery)}%`;
-    }
-  } else dev.replaceChildren();
+  // Bluetooth: persen baterai di kanan (seperti jam di kartu sholat), kalimatnya tanpa angka itu.
+  if (decor.device && peek.connected && Number.isFinite(peek.battery)) {
+    $('peek-body').textContent = body.replace(/ · baterai [\d.]+%$/, '');
+    $('peek-time').hidden = false;
+    $('peek-time').textContent = `${Math.round(peek.battery)}%`;
+  }
+  // Mulai ulang animasi masuk tiap kartu muncul.
+  card.classList.remove('play');
+  void card.offsetWidth;
+  card.classList.add('play');
 
   const actions = $('peek-actions');
   actions.replaceChildren();
@@ -1065,11 +1070,7 @@ function renderPeekDevice(box, peek) {
   box.style.setProperty('--pd-off', String(100 - (pct ?? 0)));
   box.classList.toggle('off', !peek.connected);
   box.classList.toggle('low', pct != null && pct <= 20);
-  const card = $('peek');
-  for (const el of [box, card]) el.classList.remove('play');
-  void box.offsetWidth;
   box.classList.add('play');
-  card.classList.add('play');
 }
 
 window.kapsul.onPeek((peek) => {
