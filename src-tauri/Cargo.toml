@@ -1,6 +1,6 @@
 [package]
 name = "zenopod"
-version = "0.16.0"
+version = "0.16.1"
 description = "Zenopod: Dynamic Island untuk Windows (versi Rust/Tauri)"
 edition = "2021"
 
