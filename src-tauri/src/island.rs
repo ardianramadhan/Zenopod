@@ -466,6 +466,21 @@ pub fn show_peek(app: &AppHandle, mut peek: Value) {
     }
 }
 
+// Kartu penting yang tidak boleh terlewat: durasinya sendiri, tidak ikut setelan "Lama tampil".
+const KEEP_DURATION: [&str; 5] = ["reminder", "prayer", "timer", "todo", "battery"];
+
+// Lama kartu tampil: setelan Pengaturan › Notifikasi › Lama tampil untuk semua kartu biasa; kartu
+// penting & kartu bertombol memakai durasinya sendiri.
+fn peek_seconds(app: &AppHandle, peek: &Value) -> f64 {
+    let own = peek["seconds"].as_f64().unwrap_or(6.0);
+    let kind = peek["kind"].as_str().unwrap_or("");
+    let has_actions = peek["actions"].as_array().is_some_and(|a| !a.is_empty());
+    if KEEP_DURATION.contains(&kind) || has_actions {
+        return own;
+    }
+    crate::core::config(app)["notifications"]["peekSeconds"].as_f64().filter(|s| *s > 0.0).unwrap_or(own)
+}
+
 pub fn next_peek(app: &AppHandle) {
     let core = app.state::<Core>();
     let (peek, gen) = {
@@ -482,7 +497,7 @@ pub fn next_peek(app: &AppHandle) {
     emit(app, "kapsul:peek", peek.clone());
     resize(app);
     if peek["sticky"] != json!(true) {
-        let seconds = peek["seconds"].as_f64().unwrap_or(6.0);
+        let seconds = peek_seconds(app, &peek);
         let app = app.clone();
         thread::spawn(move || {
             thread::sleep(Duration::from_secs_f64(seconds));
