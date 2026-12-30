@@ -773,7 +773,7 @@ fn on_usb(app: &AppHandle, message: &Value) {
         }
         usb_peek(
             app,
-            json!({ "kind": "usb", "mood": if kind == "audio" { "music" } else { "happy" }, "sound": "connect", "app": "USB · tersambung", "title": usb_name(device), "body": usb_text(kind), "icon": usb_icon(kind, true), "seconds": 5 }),
+            json!({ "kind": "usb", "mood": if kind == "audio" { "music" } else { "happy" }, "sound": "connect", "app": "USB · tersambung", "title": usb_name(device), "body": usb_text(kind), "icon": usb_icon(kind, true), "device": kind, "connected": true, "seconds": 5 }),
             json!({ "event": "connected", "device": named(device) }),
         );
     }
@@ -784,7 +784,7 @@ fn on_usb(app: &AppHandle, message: &Value) {
         }
         usb_peek(
             app,
-            json!({ "kind": "usb", "mood": "surprised", "sound": "disconnect", "app": "USB · dicabut", "title": usb_name(device), "body": "Sampai jumpa lagi!", "icon": usb_icon(kind, false), "seconds": 4 }),
+            json!({ "kind": "usb", "mood": "surprised", "sound": "disconnect", "app": "USB · dicabut", "title": usb_name(device), "body": "Sampai jumpa lagi!", "icon": usb_icon(kind, false), "device": kind, "connected": false, "seconds": 4 }),
             json!({ "event": "disconnected", "device": named(device) }),
         );
     }

@@ -420,7 +420,7 @@ const GAME_KEEP: [&str; 5] = ["battery", "prayer", "reminder", "timer", "todo"];
 
 // Jangan ganggu: saat lagu diputar dengan lirik atau sesi fokus berjalan, hanya kartu yang perlu
 // segera dijawab / tepat waktu yang muncul. Sisanya tidak ditampilkan (notifikasi tetap di Kotak masuk).
-const QUIET_KEEP: [&str; 7] = ["permission", "reminder", "prayer", "timer", "focus", "meeting", "battery"];
+const QUIET_KEEP: [&str; 10] = ["permission", "reminder", "prayer", "timer", "focus", "meeting", "battery", "charging", "bluetooth", "usb"];
 
 pub fn quiet(app: &AppHandle) -> bool {
     crate::features::focus::focusing() || crate::features::lyrics::showing(app)

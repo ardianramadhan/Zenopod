@@ -296,8 +296,8 @@
     const left = Math.max(0, Math.ceil((target - drank) / waterSettings.ml));
     $('fx-water').title = ratio >= 1 ? `Target minum hari ini tercapai (${pct}%)` : `${pct}% dari target, ${left} kali minum lagi`;
     $('fx-water').classList.toggle('full', ratio >= 1);
-    // Permukaan air di dalam gelas (tinggi dalam 58 unit, dasar di y = 61).
-    const level = 61 - Math.min(1, ratio) * 58;
+    // Permukaan air di dalam tumbler (tinggi dalam 46 unit, dasar di y = 60).
+    const level = 60 - Math.min(1, ratio) * 46;
     const fill = $('fx-water-fill');
     fill.style.transform = `translateY(${level.toFixed(2)}px)`;
     fill.style.opacity = drank > 0 ? '1' : '0';

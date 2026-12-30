@@ -3,7 +3,8 @@
 //   tone  = latar gradasi (data-tone di .peek, gaya di sections/peek.css)
 //   html  = ikon SVG di .peek-glyph (bagian bergerak diberi kelas g-*); icon = gambar ikon aplikasi
 //   eyes  = true: mata Zeno tetap tampil (kartu yang memang Zeno yang bicara)
-//   device = true: lencana cincin baterai Bluetooth (renderPeekDevice di app.js)
+//   device = true: lencana cincin baterai Bluetooth / USB (renderPeekDevice di app.js)
+//   time  = teks di kanan kartu (mis. persen baterai); vars = variabel CSS untuk ikon (mis. --lvl)
 'use strict';
 
 const PEEK_SVG = (inner, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${inner}</svg>`;
@@ -55,6 +56,17 @@ const PEEK_ICONS = {
   power: PEEK_SVG('<path d="M12 3.5v7.5" /><path class="g-draw" pathLength="100" d="M7.3 6.6a7.5 7.5 0 1 0 9.4 0" />'),
   usb: PEEK_SVG('<g class="g-plug"><path d="M9 3.5h6v5H9z" /><path d="M7.5 8.5h9v4.5a4.5 4.5 0 0 1-9 0z" /><path d="M12 17.5v3" /></g><path d="M10.5 5.5h.01M13.5 5.5h.01" />'),
   bluetooth: PEEK_SVG('<path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9" />'),
+  // Charger: isi baterai (skala --lvl) mengalir sampai penuh berulang-ulang, petir berdenyut.
+  charge: PEEK_SVG(
+    '<rect x="2.5" y="7" width="17" height="10" rx="2.6" /><path d="M21.5 10.5v3" />' +
+      '<rect class="g-level g-fill" x="4.6" y="9.1" width="12.8" height="5.8" rx="1.1" />' +
+      '<path class="g-bolt" d="M12.6 4.8 8 12.6h3.6l-1.3 6.6 5.2-8.6h-3.7z" />',
+  ),
+  // Charger dicabut: isi baterai diam di persen sekarang, steker lepas.
+  unplug: PEEK_SVG(
+    '<rect x="2.5" y="7" width="17" height="10" rx="2.6" /><path d="M21.5 10.5v3" />' +
+      '<rect class="g-level g-fill" x="4.6" y="9.1" width="12.8" height="5.8" rx="1.1" />',
+  ),
 };
 
 // Sapaan: suasana & ikon mengikuti waktu (pagi terbit, siang matahari, sore terbenam, malam bulan).
@@ -111,7 +123,17 @@ function peekDecor(peek) {
     case 'bluetooth':
       return peek.device != null ? { tone: peek.connected === false ? 'blue' : 'water', device: true, glyph: 'device' } : pick('blue', 'bluetooth');
     case 'usb':
+      return peek.device != null ? { tone: peek.connected === false ? 'blue' : 'water', device: true, glyph: 'device' } : pick('blue', 'usb');
+    case 'drive':
       return pick('blue', 'usb');
+    case 'charging': {
+      const pct = Number.isFinite(peek.battery) ? Math.max(0, Math.min(100, peek.battery)) : 50;
+      const time = Number.isFinite(peek.battery) ? `${peek.battery}%` : undefined;
+      const vars = { '--lvl': String(Math.max(0.08, pct / 100)) };
+      return peek.charging === false
+        ? { tone: pct <= 20 ? 'warn' : 'blue', html: PEEK_ICONS.unplug, glyph: 'unplug', time, vars }
+        : { tone: 'calm', html: PEEK_ICONS.charge, glyph: 'charge', time, vars };
+    }
     case 'battery':
       return pick('warn', 'battery');
     case 'dev':

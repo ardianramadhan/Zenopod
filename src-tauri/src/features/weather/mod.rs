@@ -247,8 +247,9 @@ fn on_battery(app: &AppHandle, level: f64, charging: bool, charging_time: Option
     let mut peeks = Vec::new();
     {
         let mut s = STATE.lock().unwrap();
-        // Charger dicolok / dicabut: kartu seperti "Claude selesai". Panel terbuka = Zeno yang bereaksi.
-        if s.last_charging.is_some_and(|was| was != charging) && !core::island_expanded(app) && config["battery"]["showPercent"] == json!(true) {
+        // Charger dicolok / dicabut: kartu dengan baterai yang terisi bergerak (ikut saklar peringatan baterai).
+        // Panel terbuka = Zeno yang bereaksi.
+        if s.last_charging.is_some_and(|was| was != charging) && !core::island_expanded(app) && config["battery"]["alerts"] != json!(false) {
             let time = if charging {
                 match charging_time.filter(|t| *t > 0.0) {
                     Some(t) => format!("penuh sekitar {}", about_time(t)),
@@ -262,13 +263,16 @@ fn on_battery(app: &AppHandle, level: f64, charging: bool, charging_time: Option
                 }
             };
             peeks.push(json!({
-                "kind": "battery",
+                "kind": "charging",
                 "mood": if charging { "charging" } else { "unplug" },
                 "sound": if charging { "charge" } else { "unplug" },
                 "app": format!("{} · Baterai", buddy.unwrap_or("Zeno")),
-                "title": if charging { format!("Mengisi daya · {percent}%") } else { format!("Charger dicabut · {percent}%") },
+                "title": if charging { "Mengisi daya" } else { "Charger dicabut" },
                 "body": time,
                 "icon": battery_icon(percent, charging),
+                // Untuk ikon baterai bergerak di renderer (persen di kanan kartu).
+                "battery": percent,
+                "charging": charging,
                 "seconds": 5,
             }));
         }

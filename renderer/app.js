@@ -1009,6 +1009,8 @@ function renderPeek(peek) {
   card.classList.toggle('with-eyes', Boolean(decor.eyes));
   const glyph = $('peek-glyph');
   glyph.className = decor.device ? 'peek-glyph peek-dev' : 'peek-glyph';
+  glyph.removeAttribute('style');
+  for (const [name, value] of Object.entries(decor.vars ?? {})) glyph.style.setProperty(name, value);
   glyph.hidden = Boolean(decor.eyes);
   glyph.dataset.glyph = decor.glyph || '';
   if (decor.device) renderPeekDevice(glyph, peek);
@@ -1022,8 +1024,9 @@ function renderPeek(peek) {
   $('peek-icon').hidden = true;
   $('peek-dev').hidden = true;
 
-  $('peek-time').hidden = !peek.time;
-  $('peek-time').textContent = peek.time || '';
+  const time = decor.time ?? peek.time;
+  $('peek-time').hidden = !time;
+  $('peek-time').textContent = time || '';
   $('peek-app').textContent = peek.app || '';
   $('peek-title').textContent = peek.title || '';
   // Isi yang sama dengan judul (mis. alat Claude tanpa detail) tidak diulang.
@@ -1069,6 +1072,8 @@ function renderPeekDevice(box, peek) {
     pct == null ? '' : `<circle class="pd-fill" cx="18" cy="18" r="16" pathLength="100" />`
   }</svg><span class="pd-glyph">${DEVICE_ICONS[kind] ?? DEVICE_ICONS.other}</span>`;
   box.style.setProperty('--pd-off', String(100 - (pct ?? 0)));
+  // Jenis perangkat untuk gerak ikonnya (earbuds bergoyang, roda mouse bergulir).
+  box.dataset.device = kind || 'other';
   box.classList.toggle('off', !peek.connected);
   box.classList.toggle('low', pct != null && pct <= 20);
   box.classList.add('play');
@@ -3689,6 +3694,11 @@ function renderWaterPage() {
 
 $('wt-drink').addEventListener('click', () => {
   window.kapsul.drink();
+  // Air di tumbler memercik sekali (fx-splash di sections/focus.css).
+  const tumbler = document.querySelector('.fx-tumbler');
+  tumbler?.classList.remove('splash');
+  void tumbler?.getBoundingClientRect();
+  tumbler?.classList.add('splash');
   react('happy', 1200);
   sfx('tick');
 });
