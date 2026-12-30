@@ -34,11 +34,11 @@
 .sec-home .hm-hero {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   height: 100%;
   min-width: 0;
   /* Bawah: titik penanda section ada di pojok kanan bawah kartu */
-  padding: 0 0 12px;
+  padding: 0 0 11px;
 }
 
 .sec-home .hm-top {
@@ -1380,17 +1380,36 @@
   }
 }
 
-/* Tiga baris kartu Sholat muat rapi di tinggi kartu atas */
+/* Tiga baris kartu Sholat muat rapi di tinggi kartu atas, dengan ruang atas-bawah (font Segoe UI Variable
+   di Windows sedikit lebih tinggi daripada di pratinjau). */
+.sec-home .hm-pr {
+  padding-block: 4px;
+}
+
 .sec-home .hm-pr .hm-card-main {
   gap: 0;
 }
 
-.sec-home .hm-pr .hm-card-label,
+.sec-home .hm-pr .hm-card-label {
+  font-size: 10px;
+  line-height: 1.1;
+}
+
 .sec-home .hm-pr .hm-card-foot {
-  line-height: 1.15;
+  font-size: 10.5px;
+  line-height: 1.1;
 }
 
 .sec-home .hm-pr .hm-pr-name {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.15;
+}
+
+.sec-home .hm-pr .hm-pr-at {
+  font-size: 12px;
+}
+
+.sec-home .hm-pr .hm-pr-arc .wd-arc {
+  width: 54px;
+  height: 29px;
 }

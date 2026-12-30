@@ -13420,3 +13420,47 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
 .peek[data-kind="bluetooth"].play .peek-time {
   animation: pd-text 0.3s ease-out 0.5s both;
 }
+
+/* ---------- Mode game: kapsul diam (hanya jam), tanpa animasi apa pun ---------- */
+.shell.gaming .pill > :not(.pill-text, .osd) {
+  display: none !important;
+}
+
+.shell.gaming .pill {
+  justify-content: center;
+  padding: 0 14px;
+}
+
+.shell.gaming .pill-text {
+  flex: none;
+  display: flex;
+  align-items: center;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Penanda kecil: gamepad redup di depan jam. */
+.shell.gaming .pill-text::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-right: 7px;
+  background: currentColor;
+  opacity: 0.45;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-2.4 2.6a2.5 2.5 0 0 1-4.3-1.2L2.1 13A5 5 0 0 1 7 7z'/%3E%3Cpath d='M7.5 10v3M6 11.5h3M16 11h.01M18 12.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-2.4 2.6a2.5 2.5 0 0 1-4.3-1.2L2.1 13A5 5 0 0 1 7 7z'/%3E%3Cpath d='M7.5 10v3M6 11.5h3M16 11h.01M18 12.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.shell.gaming .pill *,
+.shell.gaming .pill *::before,
+.shell.gaming .pill *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Tata letak "tengah" menyembunyikan teks slide; di mode game jam justru yang ditampilkan. */
+.shell.gaming:not(.resting) .pill .pill-text {
+  opacity: 1 !important;
+}

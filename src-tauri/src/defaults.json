@@ -74,6 +74,7 @@
       "meetings": true,
       "downloads": true,
       "presenting": true,
+      "game": true,
       "netspeed": true
     },
     "prayer": {

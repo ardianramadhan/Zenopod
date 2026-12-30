@@ -35,6 +35,8 @@ struct State {
     bt_low: HashMap<String, i64>,
     usb_devices: Option<Keyed>,
     usb_drives: Option<Keyed>,
+    // Mode game: nama game layar penuh yang sedang di depan.
+    game: Option<String>,
     // Mode presentasi.
     reason: Option<String>,
     auto: Option<String>,
@@ -84,12 +86,14 @@ impl Feature for Live {
     fn ready(&self, app: &AppHandle) {
         let reason = with(|s| s.reason.clone());
         core::emit(app, "kapsul:presenting", json!({ "on": presenting(), "reason": reason }));
+        core::emit(app, "kapsul:gaming", json!({ "on": gaming(), "name": with(|s| s.game.clone()) }));
         send_devices(app);
         send_live(app);
     }
 
     fn config_changed(&self, app: &AppHandle) {
         update_presenting(app);
+        update_gaming(app);
         send_live(app);
     }
 
@@ -117,6 +121,11 @@ impl Feature for Live {
             "privacy" => on_privacy(app, message),
             "usb" => on_usb(app, message),
             "bluetooth" => on_bluetooth(app, &list(&message["devices"])),
+            "game" => {
+                let name = message["name"].as_str().filter(|s| !s.is_empty()).map(str::to_string);
+                with(|s| s.game = name);
+                update_gaming(app);
+            }
             "presenting" => {
                 let reason = match &message["reason"] {
                     Value::Null => None,
@@ -816,6 +825,43 @@ pub fn eject_drive(app: &AppHandle, letter: &str) {
 fn valid_letter(letter: &str) -> bool {
     let b = letter.as_bytes();
     b.len() == 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
+}
+
+// ---------- Mode game ----------
+// Otomatis saat game layar penuh di depan (native/game.rs): kapsul diam tanpa animasi, island tidak merebut
+// posisi paling atas (penyebab layar game berkedip), kartu tidak penting ditahan lalu diringkas.
+
+// Kartu yang tetap tampil selama main game (sama dengan GAME_KEEP di island.rs).
+const GAME_KEEP: [&str; 5] = ["battery", "prayer", "reminder", "timer", "todo"];
+
+static GAMING: AtomicBool = AtomicBool::new(false);
+
+pub fn gaming() -> bool {
+    GAMING.load(Ordering::Relaxed)
+}
+
+fn update_gaming(app: &AppHandle) {
+    let enabled = core::config(app)["live"]["game"] != json!(false);
+    let name = if enabled { with(|s| s.game.clone()) } else { None };
+    let now = name.is_some();
+    if GAMING.swap(now, Ordering::Relaxed) == now {
+        return;
+    }
+    core::emit(app, "kapsul:gaming", json!({ "on": now, "name": name }));
+    if now {
+        let current = core::current_peek(app);
+        if current.is_some_and(|p| !GAME_KEEP.contains(&p["kind"].as_str().unwrap_or(""))) {
+            core::end_peek(app);
+        }
+        return;
+    }
+    let held = HELD.swap(0, Ordering::Relaxed);
+    if held > 0 && !presenting() {
+        core::show_peek(
+            app,
+            json!({ "kind": "system", "mood": "happy", "app": "Mode game", "title": "Selesai main", "body": format!("{held} notifikasi menunggu di Kotak masuk."), "seconds": 7 }),
+        );
+    }
 }
 
 // ---------- Mode presentasi ----------

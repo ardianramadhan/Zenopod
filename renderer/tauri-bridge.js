@@ -91,6 +91,7 @@
   onPrayer: on('kapsul:prayer'),
   onNet: on('kapsul:net'),
   onPresenting: on('kapsul:presenting'),
+  onGaming: on('kapsul:gaming'),
   onShelf: on('kapsul:shelf'),
   onVault: on('kapsul:vault'),
   vaultSave: (entry) => invoke('vault:save', entry),

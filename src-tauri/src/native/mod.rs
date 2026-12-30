@@ -3,6 +3,7 @@
 // pesan → bridge::handle(), perintah satu baris (toggle, seek 1234, quick volume 40, ...) → command().
 
 mod devices;
+mod game;
 mod input;
 mod media;
 mod meet;
@@ -63,6 +64,7 @@ pub fn start(app: AppHandle) {
         let mut input = input::Input::default();
         let mut net = net::Net::default();
         let mut present = present::Present::default();
+        let mut game = game::Game::default();
         let speech = speech::Speech::new();
 
         attempt("media", media.emit(&out, true));
@@ -103,6 +105,7 @@ pub fn start(app: AppHandle) {
                 attempt("usb", devices.usb(&out, false));
                 devices.privacy(&out, false);
                 present.emit(&out);
+                game.emit(&out);
                 quick.check_brightness(&out);
             }
             if slow >= 6 {

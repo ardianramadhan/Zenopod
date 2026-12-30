@@ -415,6 +415,8 @@ fn new_id() -> String {
 
 // Selama presentasi: kartu penting ditahan sampai selesai, sisanya tidak muncul.
 const PRESENTING_KEEP: [&str; 8] = ["permission", "reminder", "prayer", "timer", "todo", "focus", "meeting", "battery"];
+// Kartu yang tetap tampil selama main game (sama dengan GAME_KEEP di features/live.rs).
+const GAME_KEEP: [&str; 5] = ["battery", "prayer", "reminder", "timer", "todo"];
 
 // Jangan ganggu: saat lagu diputar dengan lirik atau sesi fokus berjalan, hanya kartu yang perlu
 // segera dijawab / tepat waktu yang muncul. Sisanya tidak ditampilkan (notifikasi tetap di Kotak masuk).
@@ -427,6 +429,13 @@ pub fn quiet(app: &AppHandle) -> bool {
 pub fn show_peek(app: &AppHandle, mut peek: Value) {
     let kind = peek["kind"].as_str().unwrap_or("").to_string();
     if crate::features::live::presenting() && !PRESENTING_KEEP.contains(&kind.as_str()) {
+        if kind == "notification" {
+            crate::features::live::hold_notification();
+        }
+        return;
+    }
+    // Main game: hanya baterai, sholat, pengingat, timer, tenggat tugas; notifikasi lain diringkas setelahnya.
+    if crate::features::live::gaming() && !GAME_KEEP.contains(&kind.as_str()) {
         if kind == "notification" {
             crate::features::live::hold_notification();
         }
@@ -628,10 +637,14 @@ pub fn start_cursor_loop(app: AppHandle) {
 }
 
 // Aplikasi lain (video layar penuh, rapat) bisa merebut posisi paling atas: tiap 4 detik island
-// ditaruh di atas lagi tanpa mengambil fokus.
+// ditaruh di atas lagi tanpa mengambil fokus. Kecuali saat main game: merebut posisi di atas game layar
+// penuh membuat layarnya berkedip / tersendat.
 pub fn guard_topmost(app: AppHandle) {
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(4));
+        if crate::features::live::gaming() {
+            continue;
+        }
         let (b, scale) = {
             let core = app.state::<Core>();
             let ui = core.ui.lock().unwrap();

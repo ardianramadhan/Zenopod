@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('kapsul', {
   onPrayer: on('kapsul:prayer'),
   onNet: on('kapsul:net'),
   onPresenting: on('kapsul:presenting'),
+  onGaming: on('kapsul:gaming'),
   onShelf: on('kapsul:shelf'),
   onVault: on('kapsul:vault'),
   vaultSave: (entry) => ipcRenderer.invoke('vault:save', entry),

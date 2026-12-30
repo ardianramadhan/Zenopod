@@ -22,6 +22,7 @@ let calendarEvents = null; // null = kalender belum disambungkan
 let habitItems = [];
 let systemNow = null;
 let prayerNow = null; // { enabled, city, times: { fajr, … } (ms), next: { key, name, at } } dari main
+let gamingNow = false; // mode game (lihat onGaming)
 let netNow = { down: 0, up: 0 }; // byte/detik
 let presentingNow = { on: false, reason: null };
 let shelfItems = []; // kantong file: { id, name, size, dir, icon }
@@ -425,7 +426,7 @@ function updateCentered() {
 function renderPillFocus() {
   const { phase, running } = focusState;
   const timer = activeTimer();
-  const on = (Boolean(phase) || Boolean(timer)) && !open;
+  const on = (Boolean(phase) || Boolean(timer)) && !open && !gamingNow;
   shell.classList.toggle('focus-live', on);
   const box = $('pill-focus');
   box.hidden = !on;
@@ -3836,6 +3837,15 @@ window.kapsul.onNet?.((state) => {
 });
 
 // ---------- Mode presentasi ----------
+// ---------- Mode game ----------
+// Game layar penuh di depan (Rust: native/game.rs): kapsul diam, hanya jam, tanpa animasi apa pun.
+window.kapsul.onGaming?.((state) => {
+  gamingNow = Boolean(state?.on);
+  shell.classList.toggle('gaming', gamingNow);
+  renderPillFocus();
+  renderPillText(true);
+});
+
 window.kapsul.onPresenting?.((state) => {
   presentingNow = state ?? { on: false, reason: null };
   shell.classList.toggle('presenting', presentingNow.on);
@@ -4677,10 +4687,10 @@ function renderPillText(animate = false) {
   const override = pillOverride();
   let slide = override;
   // Presentasi / berbagi layar: kapsul hanya jam (tanpa lirik, notifikasi, dsb).
-  if (!slide && presentingNow.on) slide = pillSlides()[0];
+  if (!slide && (presentingNow.on || gamingNow)) slide = pillSlides()[0];
   // Jangan ganggu: sesi fokus = hanya hitung mundur; lagu dengan lirik = hanya baris lirik (tanpa giliran slide).
   if (!slide && focusState.phase === 'focus' && focusState.running) slide = pinnedSlides().find((s) => s.key === 'focus');
-  if (!slide && lyricQuiet()) slide = pillSlides().find((s) => s.key === 'music');
+  if (!slide && musicQuiet()) slide = pillSlides().find((s) => s.key === 'music');
   // Musik diputar (walau tanpa lirik) diutamakan di atas Claude yang sedang bekerja.
   if (!slide && media.playing && media.title && claudeBusy()) slide = pillSlides().find((s) => s.key === 'music');
   // Claude Code bekerja: kapsul hanya langkah + lama kerja (tanpa giliran slide).
@@ -4781,10 +4791,16 @@ function lyricQuiet() {
   return media.playing && lyricsReady() && lyricsNow.synced && lyricsNow.lines.length > 0;
 }
 
+// Musik diputar (dengan atau tanpa lirik, termasuk iklan Spotify): kapsul ringkas, hanya equalizer + baris
+// lirik atau judul lagu. Tanpa lirik tidak ada lagi mata, ikon not, baterai, dsb. yang membuatnya penuh.
+function musicQuiet() {
+  return media.playing && Boolean(media.title);
+}
+
 // Kapsul lirik: nada beranimasi + baris lirik saja (tanpa mata, baterai, ikon lain). Dipanggil tiap render
 // kapsul dan tiap 200 ms dari jam lirik, jadi status tidak pernah tertinggal (mis. setelah panel ditutup).
 function syncLyricLive() {
-  const on = !open && lyricQuiet() && !pillOverride() && !shell.classList.contains('focus-live');
+  const on = !open && musicQuiet() && !pillOverride() && !gamingNow && !shell.classList.contains('focus-live');
   shell.classList.toggle('lyric-live', on);
   // Slide musik hanya ada bila lagunya berjudul; tanpa judul jangan render ulang (cegah putaran tanpa akhir).
   if (on && tickKey !== 'music' && media.title) renderPillText();
@@ -4797,18 +4813,25 @@ function syncLyricLive() {
 const PILL_MIN = 236;
 const PILL_MAX = 460;
 let pillWidthSent = 0;
-let pillMeasure = null;
-function lyricTextWidth(line) {
-  const el = document.querySelector('#pill-text .lyric-text');
-  if (!el || !line) return 0;
-  pillMeasure ??= document.createElement('canvas').getContext('2d');
-  const cs = getComputedStyle(el);
-  pillMeasure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  return Math.ceil(pillMeasure.measureText(line).width);
+// Lebar teks yang sedang tampil (baris lirik, atau judul · artis), tanpa ikon; ukuran tata letak, jadi
+// tetap utuh walau teksnya sedang terpotong elipsis.
+function pillTextWidth() {
+  // Saat slide berganti, slide lama (keluar) masih ada sebentar: ukur yang terbaru.
+  const tick = [...document.querySelectorAll('#pill-text .tick')].at(-1);
+  const nodes = tick ? [...tick.childNodes].filter((n) => !(n.classList?.contains('tick-icon'))) : [];
+  if (!nodes.length) return 0;
+  let width = 0;
+  for (const node of nodes) {
+    const r = document.createRange();
+    r.selectNodeContents(node);
+    width += r.getBoundingClientRect().width;
+  }
+  return Math.ceil(width);
 }
 function syncPillWidth() {
-  const live = shell.classList.contains('lyric-live') && tickKey === 'music' && pillLyric;
-  const need = live ? 2 + 15 + 20 + 9 + lyricTextWidth(pillLyric) + 16 + 4 + 12 : 0;
+  const live = shell.classList.contains('lyric-live') && tickKey === 'music';
+  const text = live ? pillTextWidth() : 0;
+  const need = text ? 2 + 15 + 20 + 9 + text + 16 + 4 + 12 : 0;
   // Jendela dibulatkan per 8 px supaya tidak berubah untuk selisih kecil; baris pendek = jendela biasa,
   // tetapi kapsulnya sendiri menyempit (min. 150 px) supaya ruang kiri & kanan tetap seimbang.
   const want = need > PILL_MIN ? Math.min(PILL_MAX, Math.ceil(need / 8) * 8) : 0;
@@ -4816,9 +4839,9 @@ function syncPillWidth() {
     pillWidthSent = want;
     window.kapsul.pillWidth?.(want);
   }
-  const shellWidth = live ? Math.max(150, (want || Math.ceil(need / 4) * 4) - 12) : 0;
+  const shellWidth = need ? Math.max(150, (want || Math.ceil(need / 4) * 4) - 12) : 0;
   // Ujung teks hanya memudar bila barisnya tetap tidak muat di lebar maksimum.
-  shell.classList.toggle('lyric-capped', Boolean(live) && need > PILL_MAX);
+  shell.classList.toggle('lyric-capped', need > PILL_MAX);
   if (shellWidth) shell.style.setProperty('--pill-w', `${shellWidth}px`);
   else shell.style.removeProperty('--pill-w');
 }
@@ -4828,7 +4851,7 @@ function syncPillWidth() {
 function syncClaudeLive() {
   // Musik diputar = musik diutamakan; hanya permintaan izin (perlu dijawab) yang tetap tampil.
   const musicFirst = media.playing && Boolean(media.title) && !claudeWaiting();
-  const on = !open && (claudeBusy() || claudeWaiting()) && !musicFirst && !shell.classList.contains('focus-live') && !shell.classList.contains('lyric-live') && !voiceState && !saying;
+  const on = !open && (claudeBusy() || claudeWaiting()) && !musicFirst && !gamingNow && !shell.classList.contains('focus-live') && !shell.classList.contains('lyric-live') && !voiceState && !saying;
   shell.classList.toggle('claude-live', on);
   shell.classList.toggle('claude-waiting', on && claudeWaiting());
   if (on && !['claude', 'claude-wait'].includes(tickKey)) renderPillText();
