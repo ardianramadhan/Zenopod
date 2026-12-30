@@ -13464,3 +13464,64 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
 .shell.gaming:not(.resting) .pill .pill-text {
   opacity: 1 !important;
 }
+
+/* ---------- Kapsul suara (Ok Zeno / Ctrl+Alt+Z): satu indikator + teks, ringkas ---------- */
+.shell.voice-live .pill > :not(.pill-text, .osd, .mic-level, .typing, .pill-notes) {
+  display: none !important;
+}
+
+.shell.voice-live:not(.open, .peeking) {
+  width: var(--pill-w, 224px);
+}
+
+.shell.voice-live .pill {
+  gap: 9px;
+  padding: 0 16px 0 15px;
+}
+
+.shell.voice-live:not(.resting) .pill .pill-text {
+  flex: 1;
+  min-width: 0;
+  opacity: 1 !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.shell.voice-live .pill-text .tick-icon {
+  display: none;
+}
+
+/* Zeno menjawab: gelombang suara kecil (equalizer kapsul lirik). */
+.shell.wake-reply .pill-notes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: none;
+  width: 20px;
+  height: 16px;
+}
+
+/* Mendengarkan: level mikrofon biru di depan teks (batang tetap terlihat saat hening), cincin tipis. */
+.shell.voice-live .mic-level {
+  order: -1;
+  width: 20px;
+  height: 16px;
+  justify-content: center;
+}
+
+.shell.voice-live .mic-level i {
+  width: 2.2px;
+  background: #7cb4f5;
+  transform: scaleY(max(0.3, var(--lvl, 0.3)));
+}
+
+.shell.listening {
+  box-shadow: 0 0 0 1.5px rgba(57, 135, 229, 0.55);
+}
+
+/* Berpikir: titik mengetik di depan teks. */
+.shell.voice-live .typing {
+  flex: none;
+  order: -1;
+}

@@ -2488,6 +2488,8 @@ function setVoiceState(state) {
   voiceState = state;
   shell.classList.toggle('listening', state === 'listening');
   shell.classList.toggle('wake-reply', state === 'replying');
+  // Kapsul suara ringkas: satu indikator + teks (tanpa mata, baterai, ikon lain), lebar mengikuti teks.
+  shell.classList.toggle('voice-live', Boolean(state));
   $('mic-level').hidden = state !== 'listening';
   renderPillText();
   renderBuddy();
@@ -2525,12 +2527,7 @@ async function startListening(mode = 'command') {
     $('chat-mic').classList.remove('on');
     if (!send || !heardAt) {
       setVoiceState(null);
-      if (send) react('confused', 1800);
-      // Tidak terdengar apa-apa: dengarkan sekali lagi (perintah, bukan dikte chat).
-      if (send && mode === 'command' && voiceRetries < 1) {
-        voiceRetries += 1;
-        setTimeout(() => startListening('command'), 300);
-      }
+      // Tidak terdengar apa-apa (mis. panggilan tak sengaja): selesai diam-diam.
       return;
     }
     setVoiceState('thinking');
@@ -4582,7 +4579,7 @@ function slideContent(icon, main, dim) {
 function pillOverride() {
   if (voiceState === 'replying') return { key: 'voice-reply', render: slideContent(null, wakeText) };
   if (voiceState) {
-    return { key: 'voice', render: slideContent(null, voiceState === 'listening' ? 'Mendengarkan…' : 'Sebentar, aku pikir dulu…') };
+    return { key: 'voice', render: slideContent(null, voiceState === 'listening' ? 'Mendengarkan…' : 'Sebentar, aku pikir dulu…'), typing: voiceState === 'thinking' };
   }
   if (saying) return { key: `say:${saying}`, render: slideContent(null, saying) };
   const session = claudeState.active[0];
@@ -4910,7 +4907,7 @@ function pillTextWidth() {
   return Math.ceil(width);
 }
 function syncPillWidth() {
-  const live = shell.classList.contains('lyric-live') && tickKey === 'music';
+  const live = (shell.classList.contains('lyric-live') && tickKey === 'music') || shell.classList.contains('voice-live');
   const text = live ? pillTextWidth() : 0;
   const need = text ? 2 + 15 + 20 + 9 + text + 16 + 4 + 12 : 0;
   // Jendela dibulatkan per 8 px supaya tidak berubah untuk selisih kecil; baris pendek = jendela biasa,

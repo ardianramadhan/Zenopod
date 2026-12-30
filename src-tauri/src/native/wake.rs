@@ -15,7 +15,7 @@ use tauri::AppHandle;
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Media::Speech::{
     ISpRecoContext, ISpRecoGrammar, ISpRecoResult, ISpRecognizer, SpInprocRecognizer, SpMMAudioIn, SPEI_RECOGNITION, SPEI_RESERVED1, SPEI_RESERVED2,
-    SPET_LPARAM_IS_OBJECT, SPEVENT, SPRAF_Active, SPRAF_TopLevel, SPRS_ACTIVE, SPSTATEHANDLE, SPWT_LEXICAL,
+    SPET_LPARAM_IS_OBJECT, SPEVENT, SPLO_STATIC, SPRAF_Active, SPRAF_TopLevel, SPRS_ACTIVE, SPSTATEHANDLE, SPWT_LEXICAL,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
 
@@ -44,8 +44,24 @@ pub fn set(on: bool) {
     }
 }
 
+// Grammar panggilan dan pembandingnya (dikte bebas). Tanpa pembanding, pengenal "memaksa" ucapan apa pun
+// (obrolan, video, musik) agar cocok dengan satu-satunya kalimat yang ia tahu, jadi Zeno sering terpanggil
+// sendiri. Dengan dikte aktif, ucapan biasa dimenangkan dikte dan diabaikan.
+const WAKE_GRAMMAR: u64 = 1;
+const DICTATION_GRAMMAR: u64 = 2;
+
+// Hasil dikte yang tetap dianggap panggilan (pengenal kadang menuliskannya sebagai dikte).
+fn dictated_wake(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let greeting = ["ok", "okay", "oke", "okey", "hello", "halo", "hallo", "hey", "hi", "hai"];
+    let name = ["zeno", "xeno", "zino", "zeeno", "zenno", "zenoh", "seno", "zenon"];
+    words.windows(2).any(|w| greeting.contains(&w[0]) && name.contains(&w[1]))
+}
+
 // Pengenal yang sedang mendengarkan (urutan lepas: tata bahasa, konteks, lalu pengenal).
 struct Listener {
+    _dictation: ISpRecoGrammar,
     _grammar: ISpRecoGrammar,
     context: ISpRecoContext,
     _recognizer: ISpRecognizer,
@@ -120,7 +136,7 @@ unsafe fn listen() -> windows::core::Result<Listener> {
         let flag = |e: i32| 1u64 << e;
         let interest = flag(SPEI_RECOGNITION.0) | flag(SPEI_RESERVED1.0) | flag(SPEI_RESERVED2.0);
         context.SetInterest(interest, interest)?;
-        let grammar = context.CreateGrammar(1)?;
+        let grammar = context.CreateGrammar(WAKE_GRAMMAR)?;
         let mut start = SPSTATEHANDLE::default();
         grammar.GetRule(&HSTRING::from("wake"), 0, (SPRAF_TopLevel.0 | SPRAF_Active.0) as u32, true, &mut start)?;
         // sapaan → (tengah) → Zeno → selesai. Pemisah kosong: tiap entri satu kata (lafal berisi spasi).
@@ -135,7 +151,10 @@ unsafe fn listen() -> windows::core::Result<Listener> {
         }
         grammar.Commit(0)?;
         grammar.SetRuleState(&HSTRING::from("wake"), std::ptr::null_mut(), SPRS_ACTIVE)?;
-        Ok(Listener { _grammar: grammar, context, _recognizer: recognizer })
+        let dictation = context.CreateGrammar(DICTATION_GRAMMAR)?;
+        dictation.LoadDictation(windows::core::PCWSTR::null(), SPLO_STATIC)?;
+        dictation.SetDictationState(SPRS_ACTIVE)?;
+        Ok(Listener { _dictation: dictation, _grammar: grammar, context, _recognizer: recognizer })
     }
 }
 
@@ -164,7 +183,7 @@ unsafe fn drain(out: &Out, context: &ISpRecoContext) {
             }
             let heard = text.to_string().unwrap_or_default();
             CoTaskMemFree(Some(text.0 as _));
-            let (confidence, raw) = match result.GetPhrase() {
+            let (grammar, confidence, raw) = match result.GetPhrase() {
                 Ok(phrase) if !phrase.is_null() => {
                     let rule = &(*phrase).Base.Rule;
                     let level = match rule.Confidence {
@@ -173,12 +192,30 @@ unsafe fn drain(out: &Out, context: &ISpRecoContext) {
                         _ => "low",
                     };
                     let raw = rule.SREngineConfidence as f64;
+                    let grammar = (*phrase).Base.ullGrammarID;
                     CoTaskMemFree(Some(phrase as _));
-                    (level, raw)
+                    (grammar, level, raw)
                 }
-                _ => ("low", 0.0),
+                _ => (0, "low", 0.0),
             };
+            // Dikte = ucapan biasa, kecuali bunyinya memang panggilan ("OK Xeno").
+            if grammar != WAKE_GRAMMAR && !dictated_wake(&heard) {
+                continue;
+            }
             out.send("wake", json!({ "text": heard, "confidence": confidence, "raw": raw }));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dictated_wake;
+
+    #[test]
+    fn recognizes_wake_in_dictation() {
+        assert!(dictated_wake("OK Xeno"));
+        assert!(dictated_wake("hello Zino."));
+        assert!(!dictated_wake("okay so we need to go"));
+        assert!(!dictated_wake("Zeno is here"));
     }
 }

@@ -444,7 +444,8 @@ pub fn run_command(app: &AppHandle, heard: &str) {
     let first_name = config["user"]["name"].as_str().unwrap_or("").split_whitespace().next().unwrap_or("").to_string();
     let say = |text: &str, mood: &str| reply(app, heard, text, mood);
     match intent {
-        Intent::Empty => retry(app, "", "Aku nggak dengar apa-apa. Coba ucapkan lagi."),
+        // Tidak ada ucapan (mis. panggilan tak sengaja): tutup diam-diam, tanpa kartu.
+        Intent::Empty => {}
         Intent::Open(target) => open_anything(app, heard, &target.name),
         // Belum cocok dengan tombol panel: semua aplikasi terpasang, lalu situs terkenal.
         Intent::OpenMissing(query) => open_anything(app, heard, &query),
