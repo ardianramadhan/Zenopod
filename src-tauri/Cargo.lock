@@ -5246,7 +5246,7 @@ dependencies = [
 
 [[package]]
 name = "zenopod"
-version = "0.16.4"
+version = "0.16.5"
 dependencies = [
  "aes-gcm",
  "arboard",
