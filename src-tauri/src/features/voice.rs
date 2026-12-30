@@ -28,7 +28,7 @@ static VOICES: Mutex<Vec<Value>> = Mutex::new(Vec::new());
 // Shortcut suara yang sedang terdaftar.
 static SHORTCUT: Mutex<Option<String>> = Mutex::new(None);
 // Panggilan "Ok Zeno": sedang menyala, panggilan terakhir yang ditanggapi, dan status pengenal (Pengaturan).
-static WAKE_ON: Mutex<Option<bool>> = Mutex::new(None);
+static WAKE_ON: Mutex<Option<(bool, bool)>> = Mutex::new(None);
 static LAST_WAKE: Mutex<Option<Instant>> = Mutex::new(None);
 static WAKE_STATUS: Mutex<Option<Value>> = Mutex::new(None);
 
@@ -138,15 +138,17 @@ fn register_shortcut(app: &AppHandle) {
 fn sync_wake(app: &AppHandle) {
     let config = core::config(app);
     let on = config["voice"]["wake"] == json!(true) && whisper::ready();
+    // Kepekaan tinggi = tanpa pembanding dikte (paling peka); rendah & sedang = dengan pembanding.
+    let competitor = config["voice"]["wakeSensitivity"].as_str().unwrap_or("medium") != "high";
     let mut current = WAKE_ON.lock().unwrap();
-    if *current == Some(on) {
+    if *current == Some((on, competitor)) {
         return;
     }
-    *current = Some(on);
+    *current = Some((on, competitor));
     if !on {
         *WAKE_STATUS.lock().unwrap() = None;
     }
-    crate::native::wake(on);
+    crate::native::wake(on, competitor);
 }
 
 // Kepekaan: rendah = hanya yakin sekali (paling sedikit salah panggil), sedang = bawaan,

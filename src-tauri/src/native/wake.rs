@@ -36,11 +36,12 @@ const GREETINGS: [&str; 10] = [
 ];
 const NAMES: [&str; 3] = ["zeno", "/zeno/zeno/z eh n ow;", "/zeno/zeno/z iy n ow;"];
 
-static CONTROL: OnceLock<Mutex<Sender<bool>>> = OnceLock::new();
+// (menyala, pakai pembanding dikte). Kepekaan "tinggi" tanpa pembanding: paling peka, sesekali salah panggil.
+static CONTROL: OnceLock<Mutex<Sender<(bool, bool)>>> = OnceLock::new();
 
-pub fn set(on: bool) {
+pub fn set(on: bool, competitor: bool) {
     if let Some(tx) = CONTROL.get() {
-        let _ = tx.lock().unwrap().send(on);
+        let _ = tx.lock().unwrap().send((on, competitor));
     }
 }
 
@@ -55,20 +56,41 @@ fn dictated_wake(text: &str) -> bool {
     let lower = text.to_lowercase();
     let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
     let greeting = ["ok", "okay", "oke", "okey", "hello", "halo", "hallo", "hey", "hi", "hai"];
-    let name = ["zeno", "xeno", "zino", "zeeno", "zenno", "zenoh", "seno", "zenon"];
-    words.windows(2).any(|w| greeting.contains(&w[0]) && name.contains(&w[1]))
+    words.windows(2).any(|w| greeting.contains(&w[0]) && near_zeno(w[1]))
+}
+
+// Nama yang dituliskan dikte dengan ejaan meleset: "xeno", "zino", "jeno", "zena", "zeeno" (beda ≤ 1 huruf).
+fn near_zeno(word: &str) -> bool {
+    const NAME: &[u8] = b"zeno";
+    // Kata umum yang juga mirip ("okay zero", "hey zen") bukan panggilan.
+    if ["zero", "zen", "zed", "seen", "keno"].contains(&word) {
+        return false;
+    }
+    let w = word.as_bytes();
+    if !(3..=6).contains(&w.len()) {
+        return false;
+    }
+    let mut prev: Vec<usize> = (0..=NAME.len()).collect();
+    for i in 1..=w.len() {
+        let mut row = vec![i; NAME.len() + 1];
+        for j in 1..=NAME.len() {
+            row[j] = (prev[j] + 1).min(row[j - 1] + 1).min(prev[j - 1] + usize::from(w[i - 1] != NAME[j - 1]));
+        }
+        prev = row;
+    }
+    prev[NAME.len()] <= 1
 }
 
 // Pengenal yang sedang mendengarkan (urutan lepas: tata bahasa, konteks, lalu pengenal).
 struct Listener {
-    _dictation: ISpRecoGrammar,
+    _dictation: Option<ISpRecoGrammar>,
     _grammar: ISpRecoGrammar,
     context: ISpRecoContext,
     _recognizer: ISpRecognizer,
 }
 
 pub fn start(app: AppHandle) {
-    let (tx, rx) = channel::<bool>();
+    let (tx, rx) = channel::<(bool, bool)>();
     let _ = CONTROL.set(Mutex::new(tx));
     thread::spawn(move || {
         unsafe {
@@ -78,14 +100,20 @@ pub fn start(app: AppHandle) {
     });
 }
 
-fn run(out: &Out, rx: &Receiver<bool>) {
+fn run(out: &Out, rx: &Receiver<(bool, bool)>) {
     let mut want = false;
+    let mut competitor = true;
     let mut listener: Option<Listener> = None;
     let mut last_try: Option<Instant> = None;
     loop {
         loop {
             match rx.try_recv() {
-                Ok(on) => {
+                Ok((on, with_dictation)) => {
+                    // Ganti mode = pengenal disusun ulang.
+                    if with_dictation != competitor {
+                        listener = None;
+                    }
+                    competitor = with_dictation;
                     want = on;
                     last_try = None;
                 }
@@ -105,7 +133,7 @@ fn run(out: &Out, rx: &Receiver<bool>) {
                 continue;
             }
             last_try = Some(Instant::now());
-            match unsafe { listen() } {
+            match unsafe { listen(competitor) } {
                 Ok(l) => {
                     listener = Some(l);
                     out.send("wake-status", json!({ "ok": true }));
@@ -125,7 +153,7 @@ fn run(out: &Out, rx: &Receiver<bool>) {
     }
 }
 
-unsafe fn listen() -> windows::core::Result<Listener> {
+unsafe fn listen(competitor: bool) -> windows::core::Result<Listener> {
     unsafe {
         let recognizer: ISpRecognizer = CoCreateInstance(&SpInprocRecognizer, None, CLSCTX_ALL)?;
         // Mikrofon bawaan Windows (perangkat rekam default).
@@ -151,9 +179,14 @@ unsafe fn listen() -> windows::core::Result<Listener> {
         }
         grammar.Commit(0)?;
         grammar.SetRuleState(&HSTRING::from("wake"), std::ptr::null_mut(), SPRS_ACTIVE)?;
-        let dictation = context.CreateGrammar(DICTATION_GRAMMAR)?;
-        dictation.LoadDictation(windows::core::PCWSTR::null(), SPLO_STATIC)?;
-        dictation.SetDictationState(SPRS_ACTIVE)?;
+        let dictation = if competitor {
+            let dictation = context.CreateGrammar(DICTATION_GRAMMAR)?;
+            dictation.LoadDictation(windows::core::PCWSTR::null(), SPLO_STATIC)?;
+            dictation.SetDictationState(SPRS_ACTIVE)?;
+            Some(dictation)
+        } else {
+            None
+        };
         Ok(Listener { _dictation: dictation, _grammar: grammar, context, _recognizer: recognizer })
     }
 }
@@ -214,6 +247,9 @@ mod tests {
     #[test]
     fn recognizes_wake_in_dictation() {
         assert!(dictated_wake("OK Xeno"));
+        assert!(dictated_wake("Hey Zena"));
+        assert!(dictated_wake("okay jeno"));
+        assert!(!dictated_wake("okay zero"));
         assert!(dictated_wake("hello Zino."));
         assert!(!dictated_wake("okay so we need to go"));
         assert!(!dictated_wake("Zeno is here"));

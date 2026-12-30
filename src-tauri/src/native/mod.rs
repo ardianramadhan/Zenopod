@@ -39,8 +39,8 @@ impl Out {
 }
 
 // Panggilan "Ok Zeno" (native/wake.rs): nyalakan / matikan pendengar frasa panggilan.
-pub fn wake(on: bool) {
-    wake::set(on);
+pub fn wake(on: bool, competitor: bool) {
+    wake::set(on, competitor);
 }
 
 pub fn command(line: &str) {
