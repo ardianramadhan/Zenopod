@@ -1,8 +1,8 @@
 // Perintah suara offline (whisper) + suara Zeno (TTS). main.js: Perintah suara; lib/voice.js, lib/commands.js.
 // Ctrl+Alt+Z → island merekam (berhenti sendiri setelah diam) → kapsul:audio (WAV) → whisper.cpp →
 // commands::parse → aksi + jawaban (kartu + suara Windows lewat modul native "speak").
-// Panggilan "Ok Zeno" / "Halo Zeno" (native/wake.rs): Zeno menjawab "Yes, {nama}. How can I help you?"
-// dengan suara wanita Windows, lalu island merekam perintahnya seperti Ctrl+Alt+Z.
+// Panggilan "Ok Zeno" / "Halo Zeno" (native/wake.rs): Zeno menjawab singkat "Yes?" dengan suara wanita
+// Windows, lalu island merekam perintahnya seperti Ctrl+Alt+Z.
 
 pub mod commands;
 pub mod whisper;
@@ -183,9 +183,8 @@ fn on_wake(app: &AppHandle, message: &Value) {
         }
         *last = Some(Instant::now());
     }
-    let name = config["user"]["name"].as_str().map(str::trim).unwrap_or("");
-    // Suara Zeno berbahasa Inggris (suara wanita Windows), jadi kalimatnya juga Inggris supaya terdengar natural.
-    let text = if name.is_empty() { "Yes? How can I help you?".to_string() } else { format!("Yes, {name}. How can I help you?") };
+    // Jawaban sesingkat mungkin supaya Zeno cepat siap mendengarkan perintah (suara wanita Windows, Inggris).
+    let text = "Yes?".to_string();
     core::emit(app, "kapsul:wake", json!({ "text": text }));
     // Suara wanita berbahasa Inggris (mis. Microsoft Zira), suara asli tanpa efek.
     let voice = {
