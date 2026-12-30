@@ -1325,3 +1325,29 @@ kbd {
   opacity: 0.45;
   cursor: default;
 }
+
+/* ---------- Pembaruan ---------- */
+.update-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.update-head .btn {
+  flex: none;
+}
+
+/* Titik di menu samping: versi baru siap dipasang. */
+.nav-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.nav-dot[hidden] {
+  display: none;
+}

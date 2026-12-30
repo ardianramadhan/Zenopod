@@ -1,10 +1,15 @@
-// Cek versi baru dari GitHub Releases. main.js: Update otomatis.
-// Versi Tauri tidak memakai electron-updater (latest.yml): rilis terbaru dibaca dari API GitHub tiap 6 jam,
-// lalu kartu 'update' sekali per versi; "Unduh" membuka halaman rilis. Tidak ada unduh / pasang otomatis.
+// Pembaruan dari GitHub Releases, tanpa membuka GitHub. Rilis terbaru dibaca dari API GitHub tiap 6 jam
+// (dan dari tombol Pengaturan › Pembaruan). Versi baru: installer Windows diunduh diam-diam ke
+// <data>/updates, dicek sha512-nya terhadap latest.yml, lalu kartu "Versi X siap dipasang".
+// "Pasang sekarang" = installer NSIS mode pasif (/P /UPDATE /R: hanya bilah progres, Zenopod ditutup lalu
+// dibuka lagi). "Nanti" = dipasang otomatis saat Zenopod ditutup dari tray. Tanpa aset installer
+// (mis. Mac) = kartu lama dengan tombol ke halaman rilis.
 
 use super::Feature;
 use crate::core;
 use serde_json::{json, Map, Value};
+use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::AppHandle;
@@ -14,7 +19,8 @@ pub struct Updater;
 const API_URL: &str = "https://api.github.com/repos/ardianramadhan/Zenopod/releases/latest";
 const RELEASES_URL: &str = "https://github.com/ardianramadhan/Zenopod/releases/latest";
 
-// { state: dev | idle | checking | latest | manual | error, version, error? } (sama dengan renderer/settings.js).
+// { state: dev | idle | checking | latest | downloading | ready | installing | manual | error, version, progress?, error? }
+// (sama dengan renderer/settings.js).
 static STATUS: Mutex<Option<Value>> = Mutex::new(None);
 // Satu pengecekan sekaligus (otomatis & tombol Pengaturan).
 static CHECKING: Mutex<()> = Mutex::new(());
@@ -53,12 +59,16 @@ impl Feature for Updater {
         if channel != "settings:check-update" {
             return None;
         }
-        // Versi baru sudah diketahui: tombolnya "Buka Releases".
-        if status()["state"] == "manual" {
-            crate::features::apps::shell::open(RELEASES_URL);
-        }
-        if status()["state"] != "dev" {
-            check(app);
+        match status()["state"].as_str().unwrap_or("") {
+            // Installer sudah diunduh & dicek: tombolnya "Pasang & mulai ulang".
+            "ready" => install(app, true),
+            // Tanpa installer Windows (Mac): tombolnya "Buka Releases".
+            "manual" => {
+                crate::features::apps::shell::open(RELEASES_URL);
+                check(app);
+            }
+            "dev" | "downloading" | "installing" => {}
+            _ => check(app),
         }
         Some(status())
     }
@@ -67,20 +77,25 @@ impl Feature for Updater {
         state.insert("updateStatus".into(), status());
     }
 
-    fn peek_action(&self, _app: &AppHandle, peek: &Value, action: &str) -> Option<bool> {
+    fn peek_action(&self, app: &AppHandle, peek: &Value, action: &str) -> Option<bool> {
         if peek["kind"] != "update" {
             return None;
         }
-        if action == "download" {
-            crate::features::apps::shell::open(RELEASES_URL);
+        match action {
+            "download" => crate::features::apps::shell::open(RELEASES_URL),
+            "install" => install(app, true),
+            _ => {}
         }
         Some(false)
     }
 }
 
+fn agent(timeout: u64) -> ureq::Agent {
+    ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(timeout))).build().into()
+}
+
 fn fetch_latest() -> Result<Value, String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();
-    let mut response = agent
+    let mut response = agent(20)
         .get(API_URL)
         .header("accept", "application/vnd.github+json")
         .header("user-agent", "Zenopod")
@@ -108,13 +123,62 @@ fn check(app: &AppHandle) {
         set_status(json!({ "state": "latest", "version": null }));
         return;
     }
-    set_status(json!({ "state": "manual", "version": version }));
-    core::settings_changed(app);
-    if seen_version().as_deref() == Some(version.as_str()) {
+    let summary = release_summary(release["body"].as_str().unwrap_or(""));
+    let asset = |name: &str| {
+        release["assets"]
+            .as_array()
+            .and_then(|list| list.iter().find(|a| a["name"] == name))
+            .and_then(|a| a["browser_download_url"].as_str())
+            .map(str::to_string)
+    };
+    let installer = asset(&format!("Zenopod-Setup-{version}.exe"));
+    let manifest = asset("latest.yml");
+    match (cfg!(windows), installer, manifest) {
+        (true, Some(installer), Some(manifest)) => {
+            // Unduh di thread sendiri supaya tombol Pengaturan langsung mendapat status "downloading".
+            let app = app.clone();
+            set_status(json!({ "state": "downloading", "version": version, "progress": 0 }));
+            core::settings_changed(&app);
+            std::thread::spawn(move || match download(&app, &version, &installer, &manifest) {
+                Ok(()) => {
+                    set_status(json!({ "state": "ready", "version": version }));
+                    core::settings_changed(&app);
+                    announce(&app, &version, &summary, true);
+                }
+                Err(error) => {
+                    eprintln!("[zenopod] unduh pembaruan gagal: {error}");
+                    set_status(json!({ "state": "error", "version": version, "error": error }));
+                    core::settings_changed(&app);
+                }
+            });
+        }
+        _ => {
+            set_status(json!({ "state": "manual", "version": version }));
+            core::settings_changed(app);
+            announce(app, &version, &summary, false);
+        }
+    }
+}
+
+// Kartu versi baru, sekali per versi.
+fn announce(app: &AppHandle, version: &str, summary: &str, ready: bool) {
+    if seen_version().as_deref() == Some(version) {
         return;
     }
-    save_seen(&version);
-    let summary = release_summary(release["body"].as_str().unwrap_or(""));
+    save_seen(version);
+    let (title, fallback, actions) = if ready {
+        (
+            format!("Versi {version} siap dipasang"),
+            "Sudah diunduh. Pasang sekarang, atau otomatis saat Zenopod ditutup.",
+            json!([{ "id": "later", "label": "Nanti" }, { "id": "install", "label": "Pasang sekarang", "primary": true }]),
+        )
+    } else {
+        (
+            format!("Versi {version} tersedia"),
+            "Unduh versi baru dari halaman rilis Zenopod.",
+            json!([{ "id": "later", "label": "Nanti" }, { "id": "download", "label": "Unduh", "primary": true }]),
+        )
+    };
     core::show_peek(
         app,
         json!({
@@ -122,15 +186,134 @@ fn check(app: &AppHandle) {
             "mood": "laugh",
             "sound": "levelup",
             "app": "Zenopod",
-            "title": format!("Versi {version} tersedia"),
-            "body": if summary.is_empty() { "Unduh versi baru dari halaman rilis Zenopod.".to_string() } else { summary },
+            "title": title,
+            "body": if summary.is_empty() { fallback.to_string() } else { summary.to_string() },
             "sticky": true,
-            "actions": [
-                { "id": "later", "label": "Nanti" },
-                { "id": "download", "label": "Unduh", "primary": true },
-            ],
+            "actions": actions,
         }),
     );
+}
+
+// ---------- Unduh, cek, pasang ----------
+
+fn updates_dir() -> PathBuf {
+    core::data_dir().join("updates")
+}
+
+fn installer_path(version: &str) -> PathBuf {
+    updates_dir().join(format!("Zenopod-Setup-{version}.exe"))
+}
+
+// sha512 (base64) dari latest.yml (scripts/prepare-release.js).
+pub fn manifest_sha512(text: &str) -> Option<String> {
+    text.lines()
+        .map(str::trim)
+        .find_map(|l| l.strip_prefix("sha512:"))
+        .map(|v| v.trim().trim_matches(|c| c == '\'' || c == '"').to_string())
+        .filter(|v| !v.is_empty())
+}
+
+fn file_sha512(path: &std::path::Path) -> Option<String> {
+    use base64::Engine;
+    use sha2::{Digest, Sha512};
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut hasher = Sha512::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Some(base64::engine::general_purpose::STANDARD.encode(hasher.finalize()))
+}
+
+fn download(app: &AppHandle, version: &str, installer: &str, manifest: &str) -> Result<(), String> {
+    let mut response = agent(20).get(manifest).header("user-agent", "Zenopod").call().map_err(|e| e.to_string())?;
+    let yml = response.body_mut().read_to_string().map_err(|e| e.to_string())?;
+    let expected = manifest_sha512(&yml).ok_or("latest.yml tanpa sha512")?;
+    let dir = updates_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Installer versi lain (sudah terpasang / terlewati) dibuang.
+    let keep = installer_path(version);
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            if entry.path() != keep {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
+    if file_sha512(&keep).as_deref() == Some(expected.as_str()) {
+        return Ok(());
+    }
+    let mut response = agent(600).get(installer).header("user-agent", "Zenopod").call().map_err(|e| e.to_string())?;
+    let total = response
+        .headers()
+        .get("content-length")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(0);
+    let part = keep.with_extension("part");
+    let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+    let mut reader = response.body_mut().with_config().limit(512 * 1024 * 1024).reader();
+    let (mut done, mut shown) = (0u64, 0u64);
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = reader.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+        done += n as u64;
+        let pct = if total > 0 { done * 100 / total } else { 0 };
+        if pct >= shown + 5 {
+            shown = pct;
+            set_status(json!({ "state": "downloading", "version": version, "progress": pct }));
+            core::settings_changed(app);
+        }
+    }
+    drop(out);
+    if file_sha512(&part).as_deref() != Some(expected.as_str()) {
+        let _ = std::fs::remove_file(&part);
+        return Err("installer tidak cocok dengan sha512 di latest.yml".into());
+    }
+    std::fs::rename(&part, &keep).map_err(|e| e.to_string())
+}
+
+// Jalankan installer pasif lalu tutup Zenopod (installer menunggu / menutupnya, lalu /R membukanya lagi).
+fn install(app: &AppHandle, relaunch: bool) {
+    let version = status()["version"].as_str().unwrap_or("").to_string();
+    let path = installer_path(&version);
+    if version.is_empty() || !path.exists() {
+        return;
+    }
+    let mut args = vec!["/P", "/UPDATE"];
+    if relaunch {
+        args.push("/R");
+    }
+    match std::process::Command::new(&path).args(&args).spawn() {
+        Ok(_) => {
+            set_status(json!({ "state": "installing", "version": version }));
+            core::settings_changed(app);
+            let app = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(400));
+                app.exit(0);
+            });
+        }
+        Err(error) => eprintln!("[zenopod] installer gagal dijalankan: {error}"),
+    }
+}
+
+// Tray › Keluar: versi baru yang sudah siap dipasang sekalian (tanpa membuka Zenopod lagi).
+// true = installer berjalan dan menutup Zenopod sendiri.
+pub fn install_on_quit(app: &AppHandle) -> bool {
+    if status()["state"] != "ready" {
+        return false;
+    }
+    install(app, false);
+    status()["state"] == "installing"
 }
 
 // ---------- Versi yang sudah dikabarkan ----------
@@ -220,5 +403,13 @@ mod tests {
         let s = release_summary(&long);
         assert!(s.ends_with('…'));
         assert!(s.chars().count() <= 138);
+    }
+
+    #[test]
+    fn reads_sha512_from_latest_yml() {
+        let yml = "version: 0.16.2\nfiles:\n  - url: Zenopod-Setup-0.16.2.exe\n    sha512: abc+/=\n    size: 10\npath: Zenopod-Setup-0.16.2.exe\nsha512: abc+/=\nreleaseDate: '2026-12-30'\n";
+        assert_eq!(manifest_sha512(yml).as_deref(), Some("abc+/="));
+        assert_eq!(manifest_sha512("sha512: 'xyz'").as_deref(), Some("xyz"));
+        assert_eq!(manifest_sha512("version: 1"), None);
     }
 }

@@ -259,6 +259,8 @@ function render() {
   if (section === 'stats') renderStats();
   if (section === 'chat') renderChat();
   if (section === 'display') renderDisplay();
+  if (section === 'update') renderAbout();
+  renderUpdateDot();
   if (section === 'wallpaper') renderWallpapers();
   if (section === 'calendar') renderCalendar();
   if (section === 'habits') renderHabitSettings();
@@ -1329,31 +1331,47 @@ $('clock-seconds').addEventListener('change', (e) => save({ clockMode: { ...stat
 $('costume').addEventListener('change', (e) => save({ costume: e.target.value }).then(renderCostume));
 
 const UPDATE_TEXT = {
-  dev: 'Dijalankan dari kode (npm start); pembaruan lewat git pull.',
+  dev: 'Dijalankan dari kode (build debug); pembaruan lewat git pull.',
   idle: 'Pembaruan dicek otomatis tiap 6 jam.',
   checking: 'Mengecek pembaruan…',
-  latest: 'Sudah versi terbaru.',
-  downloading: 'Mengunduh versi {v}…',
-  ready: 'Versi {v} siap dipasang. Mulai ulang Zenopod untuk memakainya.',
-  error: 'Gagal mengecek pembaruan.',
-  manual: 'Di Mac, versi baru diunduh manual dari halaman Releases.',
+  latest: 'Sudah versi terbaru. Dicek otomatis tiap 6 jam.',
+  downloading: 'Mengunduh versi {v}… {p}%',
+  ready: 'Versi {v} sudah diunduh dan siap dipasang. Kalau tidak sekarang, terpasang otomatis saat Zenopod ditutup.',
+  installing: 'Memasang versi {v}. Zenopod ditutup sebentar lalu dibuka lagi.',
+  error: 'Gagal mengecek atau mengunduh pembaruan. Cek koneksi internet, lalu coba lagi.',
+  manual: 'Versi {v} tersedia. Unduh dari halaman Releases.',
 };
 
+const UPDATE_BUTTON = { ready: 'Pasang & mulai ulang', manual: 'Buka Releases', error: 'Coba lagi' };
+
+// Menu Pembaruan: status, progres unduhan, dan satu tombol yang mengikuti keadaannya.
 function renderAbout(status = state.updateStatus ?? {}) {
-  const text = (UPDATE_TEXT[status.state] ?? '').replace('{v}', status.version ?? '');
-  $('about-text').textContent = `Versi ${state.appVersion ?? '?'} · ${text}`;
-  $('check-update').hidden = status.state === 'dev';
-  $('check-update').textContent = status.state === 'manual' ? 'Buka Releases' : 'Cek pembaruan';
+  const text = (UPDATE_TEXT[status.state] ?? '').replace('{v}', status.version ?? '').replace('{p}', String(status.progress ?? 0));
+  $('update-title').textContent = `Zenopod ${state.appVersion ?? ''}`.trim();
+  $('about-text').textContent = text;
+  const button = $('check-update');
+  button.hidden = status.state === 'dev';
+  button.textContent = UPDATE_BUTTON[status.state] ?? 'Cek pembaruan';
+  button.classList.toggle('primary', status.state === 'ready');
+  button.disabled = ['checking', 'downloading', 'installing'].includes(status.state);
+  $('update-progress').hidden = status.state !== 'downloading';
+  $('update-bar').style.width = `${status.progress ?? 0}%`;
+  renderUpdateDot(status);
+}
+
+// Titik di menu samping: versi baru sudah siap dipasang.
+function renderUpdateDot(status = state.updateStatus ?? {}) {
+  $('nav-update-dot').hidden = status.state !== 'ready';
 }
 
 $('check-update').addEventListener('click', async () => {
-  renderAbout({ state: 'checking' });
-  renderAbout(await api.checkUpdate());
+  if (state.updateStatus?.state !== 'ready') renderAbout({ ...state.updateStatus, state: 'checking' });
+  state.updateStatus = await api.checkUpdate();
+  renderAbout();
 });
 
 function renderDisplay() {
   renderCostume();
-  renderAbout();
   $('ticker-enabled').checked = state.config.ticker.enabled;
   $('ticker-seconds').value = String(state.config.ticker.seconds);
   $('ticker-seconds').disabled = !state.config.ticker.enabled;

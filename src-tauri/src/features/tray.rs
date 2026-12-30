@@ -148,7 +148,12 @@ fn on_menu(app: &AppHandle, event: MenuEvent) {
             let on = !crate::features::settings::autostart_enabled();
             crate::features::settings::set_autostart(app, on);
         }
-        "quit" => app.exit(0),
+        // Versi baru yang sudah diunduh dipasang sekalian saat keluar (installer yang menutup Zenopod).
+        "quit" => {
+            if !crate::features::updater::install_on_quit(app) {
+                app.exit(0);
+            }
+        }
         _ => {
             if let Some(position) = id.strip_prefix("pos:") {
                 set_position(app, position);

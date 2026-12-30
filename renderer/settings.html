@@ -38,7 +38,7 @@
           <div class="nav-group">Mulai</div>
           <button type="button" data-section="guide" data-keywords="tutorial cara pakai interaksi klik elus tahan bantuan help"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.4M8 11.6v.1" /></svg>Panduan</button>
           <button type="button" data-section="profile" data-keywords="nama maskot ulang tahun sapaan"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.6" r="2.6" /><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4" /></svg>Profil</button>
-          <button type="button" data-section="display" data-keywords="lirik lagu posisi gaya notch pill dynamic island kostum tombol pintas shortcut windows mulai autostart versi pembaruan update kapsul"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.6" /><path d="M6 14h4" /></svg>Tampilan</button>
+          <button type="button" data-section="display" data-keywords="lirik lagu posisi gaya notch pill dynamic island kostum tombol pintas shortcut windows mulai autostart kapsul"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.6" /><path d="M6 14h4" /></svg>Tampilan</button>
           <button type="button" data-section="wallpaper" data-keywords="wallpaper latar desktop gambar slideshow"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.6" /><path d="M2.4 11.6 6 8.2l2.6 2.4 1.8-1.6 3.2 2.8" /><circle cx="10.6" cy="6" r="1.1" /></svg>Wallpaper</button>
           <button type="button" data-section="sound" data-keywords="volume efek bunyi"><svg viewBox="0 0 16 16"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5" /></svg>Suara</button>
 
@@ -58,6 +58,7 @@
           <button type="button" data-section="chat" data-keywords="claude api key tanya ai"><svg viewBox="0 0 16 16"><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H7l-3 2.5V11h.5a2 2 0 0 1-2-2z" /></svg>Ngobrol</button>
 
           <div class="nav-group">Info & sistem</div>
+          <button type="button" data-section="update" data-keywords="versi pembaruan update unduh pasang install tentang"><svg viewBox="0 0 16 16"><path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.2" /><path d="M13.5 2.5v3h-3" /><path d="M8 5.5v4M6.2 7.8 8 9.6l1.8-1.8" /></svg>Pembaruan<i class="nav-dot" id="nav-update-dot" hidden></i></button>
           <button type="button" data-section="weather" data-keywords="hujan kota baterai"><svg viewBox="0 0 16 16"><path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .2-5.6 4 4 0 0 0-7.7 1A2.3 2.3 0 0 0 4.5 12.5z" /></svg>Cuaca & baterai</button>
           <button type="button" data-section="system" data-keywords="ocr ambil teks layar internet cpu ram disk"><svg viewBox="0 0 16 16"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3M5.5 6.5h5M5.5 9.5h3.5" /></svg>Sistem & layar</button>
 
@@ -827,6 +828,24 @@
           </div>
         </section>
 
+        <!-- Pembaruan: dicek & diunduh otomatis (src-tauri/src/features/updater.rs) -->
+        <section data-panel="update" hidden>
+          <header>
+            <h1>Pembaruan</h1>
+            <p>Versi baru diunduh otomatis di latar belakang. Pasang dengan satu klik, atau biarkan terpasang sendiri saat Zenopod ditutup.</p>
+          </header>
+          <div class="card update-card">
+            <div class="update-head">
+              <div>
+                <div class="row-title" id="update-title">Zenopod</div>
+                <div class="row-sub" id="about-text"></div>
+              </div>
+              <button type="button" class="btn small" id="check-update">Cek pembaruan</button>
+            </div>
+            <div class="progress" id="update-progress" hidden><span id="update-bar"></span></div>
+          </div>
+        </section>
+
         <section data-panel="display" hidden>
           <header>
             <h1>Tampilan</h1>
@@ -899,13 +918,6 @@
               <div class="row-sub">Klik kotaknya lalu tekan kombinasi tombol baru.</div>
             </div>
             <input class="shortcut" id="shortcut" readonly />
-          </div>
-          <div class="card row">
-            <div>
-              <div class="row-title">Tentang Zenopod</div>
-              <div class="row-sub" id="about-text"></div>
-            </div>
-            <button type="button" class="btn small" id="check-update">Cek pembaruan</button>
           </div>
           <div class="card row">
             <div>

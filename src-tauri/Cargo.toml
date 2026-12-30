@@ -37,6 +37,8 @@ webview2-com = "0.39"
 windows-core = "0.62"
 windows-collections = "0.3"
 base64 = "0.22"
+# Cek keaslian installer pembaruan (sha512 di latest.yml).
+sha2 = "0.10"
 winreg = "0.55"
 # Pengganti helper/ZenoBridge.exe di dalam proses (src/native): musik, notifikasi, kontrol cepat, perangkat,
 # OCR, suara, input, internet, presentasi, rapat.
