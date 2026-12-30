@@ -2454,7 +2454,11 @@ window.kapsul.onDevice(({ event, device }) => {
 // Ctrl+Alt+Z: mulai mendengar; berhenti sendiri setelah diam ~1,1 dtk (maks. 8 dtk), atau tekan lagi.
 
 let listening = null; // { stop() }
-let voiceState = null; // 'listening' | 'thinking' | null
+let voiceState = null; // 'replying' (menjawab panggilan) | 'listening' | 'thinking' | null
+let wakeText = ''; // jawaban panggilan "Ok Zeno" yang sedang diucapkan
+// Kesempatan mengulang perintah yang gagal dipahami / tidak terdengar (direset tiap panggilan baru).
+const VOICE_RETRIES = 2;
+let voiceRetries = 0;
 
 function encodeWav(samples, rate) {
   const buffer = new ArrayBuffer(44 + samples.length * 2);
@@ -2483,6 +2487,7 @@ function encodeWav(samples, rate) {
 function setVoiceState(state) {
   voiceState = state;
   shell.classList.toggle('listening', state === 'listening');
+  shell.classList.toggle('wake-reply', state === 'replying');
   $('mic-level').hidden = state !== 'listening';
   renderPillText();
   renderBuddy();
@@ -2521,6 +2526,11 @@ async function startListening(mode = 'command') {
     if (!send || !heardAt) {
       setVoiceState(null);
       if (send) react('confused', 1800);
+      // Tidak terdengar apa-apa: dengarkan sekali lagi (perintah, bukan dikte chat).
+      if (send && mode === 'command' && voiceRetries < 1) {
+        voiceRetries += 1;
+        setTimeout(() => startListening('command'), 300);
+      }
       return;
     }
     setVoiceState('thinking');
@@ -2567,7 +2577,61 @@ async function startListening(mode = 'command') {
 
 window.kapsul.onListen(() => {
   if (listening) listening.stop();
-  else startListening();
+  else {
+    voiceRetries = 0;
+    startListening();
+  }
+});
+
+// Zeno belum paham / aplikasinya tidak ada: kartu sebabnya tampil sebentar, lalu dengarkan lagi.
+window.kapsul.onVoiceRetry?.(() => {
+  if (voiceRetries >= VOICE_RETRIES) return;
+  voiceRetries += 1;
+  setTimeout(() => {
+    if (!listening && !voiceState) startListening('command');
+  }, 1900);
+});
+
+// ---------- Panggilan "Ok Zeno" / "Halo Zeno" ----------
+// Rust (native/wake.rs + features/voice.rs) menangkap panggilan: island menampilkan jawabannya, memutar
+// suaranya, lalu langsung mendengarkan perintah (sama dengan Ctrl+Alt+Z).
+let wakeFallback = null;
+
+// Putar jawaban panggilan apa adanya, lalu lanjut mendengarkan saat selesai (atau gagal diputar).
+function playReply(data, onEnd) {
+  try {
+    const audio = new Audio(data);
+    audio.volume = Math.min(1, (soundSettings.volume ?? 0.6) + 0.3);
+    audio.onended = onEnd;
+    audio.onerror = onEnd;
+    audio.play().catch(onEnd);
+  } catch {
+    onEnd();
+  }
+}
+
+function listenAfterWake() {
+  clearTimeout(wakeFallback);
+  wakeFallback = null;
+  if (voiceState === 'replying') setVoiceState(null);
+  startListening('command');
+}
+
+window.kapsul.onWake?.(({ text }) => {
+  if (listening || voiceState) return;
+  voiceRetries = 0;
+  wakeText = text;
+  setVoiceState('replying');
+  react('happy', 2500);
+  sfx('blip');
+  // Tanpa suara (TTS tidak ada / gagal): tetap mendengarkan setelah teksnya sempat terbaca.
+  wakeFallback = setTimeout(listenAfterWake, 3500);
+});
+
+window.kapsul.onWakeReply?.((data) => {
+  if (voiceState !== 'replying') return;
+  clearTimeout(wakeFallback);
+  playReply(data, listenAfterWake);
 });
 
 // Jawaban Zeno (WAV dari suara Windows).
@@ -4516,6 +4580,7 @@ function slideContent(icon, main, dim) {
 
 // Isi kapsul yang mendesak: tampil terus (tidak berputar), atau null.
 function pillOverride() {
+  if (voiceState === 'replying') return { key: 'voice-reply', render: slideContent(null, wakeText) };
   if (voiceState) {
     return { key: 'voice', render: slideContent(null, voiceState === 'listening' ? 'Mendengarkan…' : 'Sebentar, aku pikir dulu…') };
   }

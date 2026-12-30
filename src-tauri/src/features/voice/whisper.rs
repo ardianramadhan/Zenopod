@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 
 const BINARY_URL: &str = "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-blas-bin-x64.zip";
 const MODEL_URL: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin";
+// Model "small" terkompresi: jauh lebih akurat untuk bahasa Indonesia, dipakai otomatis bila sudah diunduh.
+const ACCURATE_URL: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin";
 const NO_WINDOW: u32 = 0x0800_0000;
 
 // { stage, received, total } selama mengunduh.
@@ -25,8 +27,25 @@ pub fn dir() -> PathBuf {
     }
 }
 
-fn model() -> PathBuf {
+fn base_model() -> PathBuf {
     dir().join("models").join("ggml-base.bin")
+}
+
+fn accurate_model() -> PathBuf {
+    dir().join("models").join("ggml-small-q5_1.bin")
+}
+
+fn accurate_ready() -> bool {
+    std::fs::metadata(accurate_model()).is_ok_and(|m| m.len() > 150_000_000)
+}
+
+// Model yang dipakai menyalin: small bila ada, selain itu base.
+fn model() -> PathBuf {
+    if accurate_ready() {
+        accurate_model()
+    } else {
+        base_model()
+    }
 }
 
 fn find_exe(dir: &Path) -> Option<PathBuf> {
@@ -44,14 +63,14 @@ fn find_exe(dir: &Path) -> Option<PathBuf> {
 }
 
 fn model_ready() -> bool {
-    std::fs::metadata(model()).is_ok_and(|m| m.len() > 100_000_000)
+    accurate_ready() || std::fs::metadata(base_model()).is_ok_and(|m| m.len() > 100_000_000)
 }
 
 pub fn status() -> Value {
     let exe = find_exe(&dir()).is_some();
     let model = model_ready();
     let downloading = DOWNLOADING.lock().unwrap().clone();
-    json!({ "ready": exe && model, "exe": exe, "model": model, "downloading": downloading, "needsBrew": false })
+    json!({ "ready": exe && model, "exe": exe, "model": model, "accurate": accurate_ready(), "downloading": downloading, "needsBrew": false })
 }
 
 pub fn ready() -> bool {
@@ -111,7 +130,8 @@ fn unzip(zip: &Path, dest: &Path) -> Result<(), String> {
 }
 
 // Unduh biner + model (memblokir; panggil dari thread latar). on_change menerima status terbaru.
-pub fn download(on_change: &dyn Fn(Value)) {
+// accurate = juga model small (lebih akurat).
+pub fn download(accurate: bool, on_change: &dyn Fn(Value)) {
     {
         let mut downloading = DOWNLOADING.lock().unwrap();
         if downloading.is_some() {
@@ -133,8 +153,11 @@ pub fn download(on_change: &dyn Fn(Value)) {
             unzip(&zip, &base)?;
             let _ = std::fs::remove_file(&zip);
         }
-        if !model_ready() {
-            fetch_to(MODEL_URL, &model(), &|r, t| report("Mengunduh model suara", r, t))?;
+        if !model_ready() && !accurate {
+            fetch_to(MODEL_URL, &base_model(), &|r, t| report("Mengunduh model suara", r, t))?;
+        }
+        if accurate && !accurate_ready() {
+            fetch_to(ACCURATE_URL, &accurate_model(), &|r, t| report("Mengunduh model akurat", r, t))?;
         }
         Ok(())
     })();

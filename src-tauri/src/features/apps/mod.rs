@@ -99,14 +99,9 @@ pub fn public_items(_app: &AppHandle) -> Vec<Value> {
 // Statistik 'apps' dicatat pemanggil (seperti main.js: open_app chat mencatat, perintah suara tidak).
 pub fn launch_by_name(_app: &AppHandle, name: &str) -> bool {
     let items = ITEMS.lock().unwrap().clone();
-    // Belum dimuat (baru saja start): hanya tombol panel; pemindaian tetap jalan di latar.
-    let installed = match INSTALLED.try_lock() {
-        Ok(guard) => guard.clone().unwrap_or_default(),
-        Err(_) => Vec::new(),
-    };
-    if installed.is_empty() {
-        std::thread::spawn(installed_apps);
-    }
+    // Semua aplikasi terpasang (desktop + Microsoft Store); pemindaian yang belum selesai ditunggu,
+    // supaya perintah pertama setelah Zenopod menyala tidak hanya mencari di tombol panel.
+    let installed = installed_apps();
     // Tombol panel didahulukan, lalu semua aplikasi terpasang.
     let mut candidates: Vec<(&str, u8, Value)> = Vec::new();
     for item in &items {
@@ -123,6 +118,53 @@ pub fn launch_by_name(_app: &AppHandle, name: &str) -> bool {
         }
         None => false,
     }
+}
+
+// Aplikasi populer yang didahulukan dalam petunjuk ejaan whisper.
+const POPULAR: [&str; 24] = [
+    "teams", "whatsapp", "word", "excel", "powerpoint", "outlook", "chrome", "edge", "firefox", "spotify", "zoom", "discord",
+    "telegram", "visual studio code", "notepad", "calculator", "kalkulator", "file explorer", "settings", "photos", "camera", "capcut",
+    "steam", "obs",
+];
+
+// Nama aplikasi terpasang (untuk petunjuk whisper: nama seperti "Teams" lebih tepat terdengar), yang
+// populer dulu. Kosong bila pemindaian belum selesai (tidak menunggu).
+pub fn installed_names() -> Vec<String> {
+    let mut names: Vec<String> = match INSTALLED.try_lock() {
+        Ok(guard) => guard.iter().flatten().filter_map(|a| a["name"].as_str().map(str::to_string)).collect(),
+        Err(_) => Vec::new(),
+    };
+    let rank = |name: &str| {
+        let lower = name.to_lowercase();
+        POPULAR.iter().position(|p| lower == *p || lower.ends_with(&format!(" {p}"))).unwrap_or(usize::MAX)
+    };
+    names.sort_by_key(|n| rank(n));
+    names
+}
+
+// Situs terkenal untuk "buka youtube" dsb. bila tidak ada aplikasinya.
+pub fn known_site(name: &str) -> Option<&'static str> {
+    let key: String = name.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
+    Some(match key.as_str() {
+        "youtube" | "yutub" | "yt" => "https://www.youtube.com",
+        "google" => "https://www.google.com",
+        "gmail" | "email" | "surel" => "https://mail.google.com",
+        "googledrive" | "drive" => "https://drive.google.com",
+        "googlemaps" | "maps" | "peta" => "https://maps.google.com",
+        "whatsappweb" => "https://web.whatsapp.com",
+        "instagram" | "ig" => "https://www.instagram.com",
+        "facebook" | "fb" => "https://www.facebook.com",
+        "twitter" | "x" => "https://x.com",
+        "tiktok" => "https://www.tiktok.com",
+        "github" => "https://github.com",
+        "netflix" => "https://www.netflix.com",
+        "linkedin" => "https://www.linkedin.com",
+        "chatgpt" => "https://chatgpt.com",
+        "claude" => "https://claude.ai",
+        "shopee" => "https://shopee.co.id",
+        "tokopedia" => "https://www.tokopedia.com",
+        _ => return None,
+    })
 }
 
 // ---------- Tombol peluncur ----------
@@ -472,11 +514,69 @@ pub fn match_app(query: &str, apps: &[(&str, u8)]) -> Option<usize> {
             best = Some((i, score, *priority));
         }
     }
-    best.map(|(i, _, _)| i)
+    best.map(|(i, _, _)| i).or_else(|| match_sound(&q, apps))
+}
+
+// Kerangka konsonan ("teams" → "tms", "pims" → "pms"): ucapan yang salah dengar biasanya masih
+// menyisakan konsonan yang mirip. Cadangan terakhir: hanya bila tepat satu aplikasi yang paling dekat
+// (beda ≤ 1 huruf), dicocokkan dengan nama utuh atau tiap katanya ("Microsoft Teams" → "teams").
+fn skeleton(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars().filter(|c| c.is_ascii_alphabetic() && !"aeiouy".contains(*c)) {
+        if !out.ends_with(c) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn match_sound(query: &str, apps: &[(&str, u8)]) -> Option<usize> {
+    let q = skeleton(query);
+    if q.len() < 3 {
+        return None;
+    }
+    let mut found: Vec<(usize, usize)> = Vec::new(); // (indeks, jarak)
+    for (i, (name, _)) in apps.iter().enumerate() {
+        let lower = name.to_lowercase();
+        let near = std::iter::once(lower.as_str())
+            .chain(lower.split_whitespace())
+            .map(|part| skeleton(&squash(part)))
+            .filter(|k| k.len() >= 3)
+            .map(|k| distance(&k, &q))
+            .min();
+        if let Some(d) = near.filter(|d| *d <= 1) {
+            found.push((i, d));
+        }
+    }
+    let best = found.iter().map(|(_, d)| *d).min()?;
+    let winners: Vec<usize> = found.iter().filter(|(_, d)| *d == best).map(|(i, _)| *i).collect();
+    (winners.len() == 1).then(|| winners[0])
 }
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn opens_known_sites() {
+        assert_eq!(known_site("YouTube"), Some("https://www.youtube.com"));
+        assert_eq!(known_site("Gmail"), Some("https://mail.google.com"));
+        assert_eq!(known_site("Microsoft Teams"), None);
+    }
+
+    #[test]
+    fn matches_misheard_app_by_sound() {
+        let apps = [("Spotify", 0u8), ("Microsoft Teams", 1), ("Microsoft Word", 1), ("WhatsApp", 1)];
+        assert_eq!(match_app("pims", &apps), Some(1));
+        assert_eq!(match_app("spotipy", &apps), Some(0));
+        assert_eq!(match_app("zz", &apps), None);
+    }
+
+    #[test]
+    fn matches_store_app_by_short_name() {
+        let apps = [("Spotify", 0u8), ("Microsoft Teams", 1), ("Microsoft Word", 1)];
+        assert_eq!(match_app("teams", &apps), Some(1));
+        assert_eq!(match_app("word", &apps), Some(2));
+    }
     use super::*;
 
     #[test]

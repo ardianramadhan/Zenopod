@@ -80,6 +80,26 @@ fn drop_dots(text: &str) -> String {
         .collect()
 }
 
+// Kata perintah yang sering salah dengar oleh whisper ("bukas spotify", "putr musik"): kata pertama yang
+// hanya beda satu huruf dari salah satu kata ini dianggap kata itu.
+const VERBS: [&str; 14] = [
+    "buka", "bukain", "bukakan", "putar", "puterin", "jeda", "lanjut", "catat", "ingatkan", "ingetin", "mulai", "berhenti", "matikan", "nyalakan",
+];
+
+fn fix_verb(text: &str) -> String {
+    let Some((first, rest)) = text.split_once(' ').or(Some((text, ""))) else { return text.to_string() };
+    if first.len() < 4 || VERBS.contains(&first) {
+        return text.to_string();
+    }
+    let squash = |s: &str| s.bytes().filter(u8::is_ascii_alphanumeric).collect::<Vec<u8>>();
+    let near = VERBS.iter().find(|v| distance(&squash(first), &squash(v)) <= 1);
+    match near {
+        Some(verb) if rest.is_empty() => verb.to_string(),
+        Some(verb) => format!("{verb} {rest}"),
+        None => text.to_string(),
+    }
+}
+
 pub fn normalize(text: &str) -> String {
     let t = format!(" {} ", text.to_lowercase());
     let t = re!(r#"[“”"!?,;]"#).replace_all(&t, " ");
@@ -95,7 +115,7 @@ pub fn normalize(text: &str) -> String {
     let t = re!(r"\b(hei|hey|hai|halo|oke|ok)\s+zeno\b").replace_all(&t, " ");
     let t = re!(r"\bzeno\b").replace_all(&t, " ");
     let t = re!(r"\b(tolong|dong|ya|deh|please|coba)\b").replace_all(&t, " ");
-    re!(r"\s+").replace_all(&t, " ").trim().to_string()
+    fix_verb(re!(r"\s+").replace_all(&t, " ").trim())
 }
 
 // Jarak Levenshtein (huruf a-z0-9 saja, setelah squash).
@@ -530,6 +550,9 @@ mod tests {
     fn buka_aplikasi() {
         assert_eq!(p("buka pengaturan"), Intent::Settings);
         assert_eq!(p("buka spotify"), Intent::Open(apps()[0].clone()));
+        // Salah dengar whisper: kata perintah beda satu huruf + titik di akhir.
+        assert_eq!(p("Bukas Spotify."), Intent::Open(apps()[0].clone()));
+        assert_eq!(p("bukak spotify"), Intent::Open(apps()[0].clone()));
         assert_eq!(p("buka vs code"), Intent::OpenMissing("vs code".into()));
         assert_eq!(p("buka visual studio"), Intent::Open(apps()[1].clone()));
         assert_eq!(p("buka chrom"), Intent::Open(apps()[2].clone()));

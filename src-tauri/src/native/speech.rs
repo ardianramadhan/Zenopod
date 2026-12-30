@@ -23,6 +23,7 @@ impl Speech {
                     "id": v.Id().map(|s| s.to_string()).unwrap_or_default(),
                     "name": v.DisplayName().map(|s| s.to_string()).unwrap_or_default(),
                     "lang": v.Language().map(|s| s.to_string()).unwrap_or_default(),
+                    "female": v.Gender().is_ok_and(|g| g == windows::Media::SpeechSynthesis::VoiceGender::Female),
                 })
             })
             .collect();

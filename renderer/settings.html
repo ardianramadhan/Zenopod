@@ -502,14 +502,18 @@
         <section data-panel="voice" hidden>
           <header>
             <h1>Perintah suara</h1>
-            <p>Tekan tombol pintas, bicara, lalu diam sebentar. Suaramu diproses di laptop ini (whisper.cpp), tidak dikirim ke internet.</p>
+            <p>Tekan tombol pintas atau panggil “Ok Zeno”, bicara, lalu diam sebentar. Suaramu diproses di laptop ini (whisper.cpp), tidak dikirim ke internet.</p>
           </header>
 
           <div class="card">
             <div class="status"><span class="dot" id="voice-dot"></span><span id="voice-status">Memeriksa…</span></div>
             <div class="progress" id="voice-progress" hidden><span id="voice-bar"></span></div>
             <p class="muted small" id="voice-progress-text"></p>
-            <div class="actions-row"><button type="button" class="btn primary" id="voice-download">Unduh mesin suara (~170 MB)</button></div>
+            <div class="actions-row">
+              <button type="button" class="btn primary" id="voice-download">Unduh mesin suara (~170 MB)</button>
+              <button type="button" class="btn" id="voice-accurate" hidden>Tingkatkan akurasi (~180 MB)</button>
+            </div>
+            <p class="muted small" id="voice-accurate-hint" hidden>Model “small”: jauh lebih tepat menangkap bahasa Indonesia, sedikit lebih lama berpikir. Dipakai otomatis setelah terunduh.</p>
           </div>
 
           <div class="card row">
@@ -518,6 +522,24 @@
               <div class="row-sub">Tombol pintas: <b id="voice-shortcut"></b>. Tekan sekali untuk mulai, Zeno berhenti mendengar setelah kamu diam (atau tekan lagi).</div>
             </div>
             <label class="switch"><input type="checkbox" id="voice-enabled" /><span></span></label>
+          </div>
+          <div class="card row">
+            <div>
+              <div class="row-title">Panggil dengan “Ok Zeno”</div>
+              <div class="row-sub">Ucapkan “Ok Zeno” atau “Halo Zeno”. Zeno menjawab “Yes, how can I help you?”, lalu mendengarkan perintahmu. Selama menyala, mikrofon tetap terbuka; pendengar panggilan memakai pengenal suara Windows di laptop ini, tanpa internet. Diam saat main game, presentasi, atau rapat.</div>
+              <div class="row-sub" id="wake-status"></div>
+            </div>
+            <label class="switch"><input type="checkbox" id="voice-wake" /><span></span></label>
+          </div>
+          <div class="card">
+            <label class="field">
+              <span>Kepekaan panggilan</span>
+              <select id="voice-wake-sensitivity">
+                <option value="low">Rendah: hanya saat terdengar jelas (paling jarang salah panggil)</option>
+                <option value="medium">Sedang (disarankan)</option>
+                <option value="high">Tinggi: suara pelan atau mikrofon jauh juga tertangkap</option>
+              </select>
+            </label>
           </div>
 
           <h2>Zeno menjawab</h2>

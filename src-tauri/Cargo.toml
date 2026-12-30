@@ -50,6 +50,8 @@ windows = { version = "0.62", features = [
   "Media_Core",
   "Media_Ocr",
   "Media_SpeechSynthesis",
+  # Panggilan "Ok Zeno": pengenal suara desktop Windows (SAPI 5) dengan daftar frasa (native/wake.rs).
+  "Win32_Media_Speech",
   "Graphics_Imaging",
   "Globalization",
   "Storage",

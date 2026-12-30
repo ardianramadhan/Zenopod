@@ -63,6 +63,11 @@ contextBridge.exposeInMainWorld('kapsul', {
   onNet: on('kapsul:net'),
   onPresenting: on('kapsul:presenting'),
   onGaming: on('kapsul:gaming'),
+  // Panggilan "Ok Zeno": teks jawaban (segera) lalu suaranya (WAV) untuk diputar dengan efek robot.
+  onWake: on('kapsul:wake'),
+  onWakeReply: on('kapsul:wake-reply'),
+  // Perintah suara gagal dipahami: island mendengarkan lagi supaya bisa diulang.
+  onVoiceRetry: on('kapsul:voice-retry'),
   onShelf: on('kapsul:shelf'),
   onVault: on('kapsul:vault'),
   vaultSave: (entry) => ipcRenderer.invoke('vault:save', entry),

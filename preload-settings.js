@@ -18,7 +18,7 @@ contextBridge.exposeInMainWorld('settings', {
   calendarRefresh: () => ipcRenderer.invoke('settings:calendar-refresh'),
   habitDone: (id, done) => ipcRenderer.invoke('settings:habit-done', id, done),
   searchCity: (name) => ipcRenderer.invoke('settings:search-city', name),
-  voiceDownload: () => ipcRenderer.invoke('settings:voice-download'),
+  voiceDownload: (what) => ipcRenderer.invoke('settings:voice-download', what),
   voiceTest: (text) => ipcRenderer.invoke('settings:voice-test', text),
   onVoiceStatus: (callback) => ipcRenderer.on('settings:voice-status', (_event, status) => callback(status)),
   wallpapers: () => ipcRenderer.invoke('kapsul:wallpapers'),

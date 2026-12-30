@@ -1,6 +1,8 @@
 // Perintah suara offline (whisper) + suara Zeno (TTS). main.js: Perintah suara; lib/voice.js, lib/commands.js.
 // Ctrl+Alt+Z → island merekam (berhenti sendiri setelah diam) → kapsul:audio (WAV) → whisper.cpp →
 // commands::parse → aksi + jawaban (kartu + suara Windows lewat modul native "speak").
+// Panggilan "Ok Zeno" / "Halo Zeno" (native/wake.rs): Zeno menjawab "Yes, {nama}. How can I help you?"
+// dengan suara wanita Windows, lalu island merekam perintahnya seperti Ctrl+Alt+Z.
 
 pub mod commands;
 pub mod whisper;
@@ -15,6 +17,7 @@ use commands::{AppName, Intent};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::sync::{LazyLock, Mutex};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -24,6 +27,10 @@ pub struct Voice;
 static VOICES: Mutex<Vec<Value>> = Mutex::new(Vec::new());
 // Shortcut suara yang sedang terdaftar.
 static SHORTCUT: Mutex<Option<String>> = Mutex::new(None);
+// Panggilan "Ok Zeno": sedang menyala, panggilan terakhir yang ditanggapi, dan status pengenal (Pengaturan).
+static WAKE_ON: Mutex<Option<bool>> = Mutex::new(None);
+static LAST_WAKE: Mutex<Option<Instant>> = Mutex::new(None);
+static WAKE_STATUS: Mutex<Option<Value>> = Mutex::new(None);
 
 impl Feature for Voice {
     fn name(&self) -> &'static str {
@@ -32,10 +39,12 @@ impl Feature for Voice {
 
     fn start(&self, app: &AppHandle) {
         register_shortcut(app);
+        sync_wake(app);
     }
 
     fn config_changed(&self, app: &AppHandle) {
         register_shortcut(app);
+        sync_wake(app);
     }
 
     fn bridge(&self, app: &AppHandle, message: &Value) {
@@ -48,7 +57,14 @@ impl Feature for Voice {
                 };
                 core::settings_changed(app);
             }
+            // Jawaban panggilan diputar island, lalu island mulai mendengarkan.
+            Some("speech") if message["id"] == "wake" => core::emit(app, "kapsul:wake-reply", message["data"].clone()),
             Some("speech") => core::emit(app, "kapsul:speech", message["data"].clone()),
+            Some("wake") => on_wake(app, message),
+            Some("wake-status") => {
+                *WAKE_STATUS.lock().unwrap() = Some(message.clone());
+                core::settings_changed(app);
+            }
             _ => {}
         }
     }
@@ -61,7 +77,8 @@ impl Feature for Voice {
             }
             "settings:voice-download" => {
                 let handle = app.clone();
-                std::thread::spawn(move || whisper::download(&|status| core::emit_settings(&handle, "settings:voice-status", status)));
+                let accurate = arg_str(args, 0) == "accurate";
+                std::thread::spawn(move || whisper::download(accurate, &|status| core::emit_settings(&handle, "settings:voice-status", status)));
                 // Status awal setelah unduhan dimulai (DOWNLOADING sudah terisi atau belum, sama seperti Electron).
                 std::thread::sleep(std::time::Duration::from_millis(50));
                 whisper::status()
@@ -83,6 +100,9 @@ impl Feature for Voice {
         state.insert("voiceStatus".into(), whisper::status());
         state.insert("ttsVoices".into(), json!(*VOICES.lock().unwrap()));
         state.insert("ttsAuto".into(), tts_voice(app).unwrap_or(Value::Null));
+        // Mesin suara baru selesai diunduh: pendengar panggilan ikut menyala.
+        sync_wake(app);
+        state.insert("wakeStatus".into(), WAKE_STATUS.lock().unwrap().clone().unwrap_or(Value::Null));
     }
 }
 
@@ -110,6 +130,76 @@ fn register_shortcut(app: &AppHandle) {
         Ok(()) => *current = Some(wanted),
         Err(error) => eprintln!("[zenopod] shortcut suara {wanted} tidak bisa dipakai: {error}"),
     }
+}
+
+// ---------- Panggilan "Ok Zeno" ----------
+
+// Pendengar panggilan menyala bila disetel dan mesin suara (whisper) sudah ada untuk menyalin perintahnya.
+fn sync_wake(app: &AppHandle) {
+    let config = core::config(app);
+    let on = config["voice"]["wake"] == json!(true) && whisper::ready();
+    let mut current = WAKE_ON.lock().unwrap();
+    if *current == Some(on) {
+        return;
+    }
+    *current = Some(on);
+    if !on {
+        *WAKE_STATUS.lock().unwrap() = None;
+    }
+    crate::native::wake(on);
+}
+
+// Kepekaan: rendah = hanya yakin sekali (paling sedikit salah panggil), sedang = bawaan,
+// tinggi = ikut menerima tangkapan samar (untuk suara pelan / mikrofon jauh).
+pub fn wake_accepted(sensitivity: &str, confidence: &str, raw: f64) -> bool {
+    match sensitivity {
+        "low" => confidence == "high",
+        "high" => confidence == "high" || confidence == "medium" || (confidence == "low" && raw >= 0.3),
+        _ => confidence == "high" || confidence == "medium",
+    }
+}
+
+fn on_wake(app: &AppHandle, message: &Value) {
+    let config = core::config(app);
+    if config["voice"]["wake"] != json!(true) {
+        return;
+    }
+    let sensitivity = config["voice"]["wakeSensitivity"].as_str().unwrap_or("medium");
+    let confidence = message["confidence"].as_str().unwrap_or("");
+    let raw = message["raw"].as_f64().unwrap_or(0.0);
+    eprintln!("[zenopod] panggilan: {} ({confidence} {raw:.2})", message["text"]);
+    if !wake_accepted(sensitivity, confidence, raw) {
+        return;
+    }
+    // Saat main game, presentasi, atau rapat: panggilan diabaikan (bisa jadi suara orang lain).
+    if super::live::gaming() || super::live::presenting() || super::live::in_meeting() {
+        return;
+    }
+    // Satu panggilan sekaligus: jawaban + mendengarkan perintah butuh beberapa detik.
+    {
+        let mut last = LAST_WAKE.lock().unwrap();
+        if last.is_some_and(|t| t.elapsed() < Duration::from_secs(8)) {
+            return;
+        }
+        *last = Some(Instant::now());
+    }
+    let name = config["user"]["name"].as_str().map(str::trim).unwrap_or("");
+    // Suara Zeno berbahasa Inggris (suara wanita Windows), jadi kalimatnya juga Inggris supaya terdengar natural.
+    let text = if name.is_empty() { "Yes? How can I help you?".to_string() } else { format!("Yes, {name}. How can I help you?") };
+    core::emit(app, "kapsul:wake", json!({ "text": text }));
+    // Suara wanita berbahasa Inggris (mis. Microsoft Zira), suara asli tanpa efek.
+    let voice = {
+        let voices = VOICES.lock().unwrap();
+        voices
+            .iter()
+            .find(|v| v["female"] == json!(true) && v["lang"].as_str().is_some_and(|l| l.starts_with("en")))
+            .or_else(|| voices.iter().find(|v| v["female"] == json!(true)))
+            .cloned()
+    };
+    let Some(voice) = voice else { return };
+    let request = json!({ "text": text, "voice": voice["id"], "rate": 1.0, "pitch": 1.0 });
+    let payload = base64::engine::general_purpose::STANDARD.encode(request.to_string());
+    core::bridge(app, &format!("speak wake {payload}"));
 }
 
 // ---------- Suara Zeno (TTS) ----------
@@ -180,7 +270,16 @@ fn audio(app: &AppHandle, wav: &[u8], mode: &str) -> Value {
     let prompt = if mode == "dictate" {
         "Zeno, tolong jelaskan, ringkas, terjemahkan.".to_string()
     } else {
-        let names: Vec<String> = apps::public_items(app).iter().filter_map(|i| i["name"].as_str().map(str::to_string)).collect();
+        // Petunjuk ejaan untuk whisper: tombol panel + aplikasi terpasang (dibatasi supaya tetap pendek).
+        let mut names: Vec<String> = apps::public_items(app).iter().filter_map(|i| i["name"].as_str().map(str::to_string)).collect();
+        for name in apps::installed_names() {
+            if names.iter().map(String::len).sum::<usize>() > 500 {
+                break;
+            }
+            if name.len() <= 24 && !names.contains(&name) {
+                names.push(name);
+            }
+        }
         format!("Zeno, buka {}. Putar musik, ingatkan aku, catat, jam berapa, cuaca.", names.join(", "))
     };
     match whisper::transcribe(wav, &prompt) {
@@ -297,20 +396,47 @@ fn system_text(s: &Value, what: &str) -> String {
     format!("{}.", parts.join(", "))
 }
 
-// Bukan perintah: tanya Zeno (AI) kalau sudah diatur.
-fn fallback(app: &AppHandle, heard: &str) {
-    if chat::ready(app) {
-        match chat::ask(app, heard) {
-            Ok(answer) => chat::show_answer(app, heard, &answer, "happy"),
-            Err(error) => reply(app, heard, &error, "confused"),
-        }
-        return;
+// "Buka …": tombol panel, aplikasi terpasang (desktop & Microsoft Store), lalu situs terkenal di browser.
+fn open_anything(app: &AppHandle, heard: &str, name: &str) {
+    if apps::launch_by_name(app, name) {
+        return reply(app, heard, &format!("Membuka {name}."), "wink");
     }
-    reply(app, heard, &format!("Maaf, aku belum paham “{heard}”."), "confused");
+    if let Some(url) = apps::known_site(name) {
+        apps::shell::open(url);
+        return reply(app, heard, &format!("Membuka {name} di browser."), "wink");
+    }
+    retry(app, heard, &format!("Aku nggak menemukan “{name}”. Coba ucapkan lagi."));
+}
+
+// Ucapan untuk membatalkan sesi perintah suara.
+pub fn is_cancel(text: &str) -> bool {
+    static CANCEL: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(udah|sudah|udahan|batal|batalkan|cancel|stop|gak jadi|ga jadi|nggak jadi|enggak jadi|tidak jadi|nggak|gak|enggak|tidak)$").unwrap());
+    CANCEL.is_match(text.trim())
+}
+
+// Ucapan pendek (1–3 kata, minimal 3 huruf) yang bisa jadi nama aplikasi saja.
+pub fn bare_name(text: &str) -> bool {
+    let words = text.split_whitespace().count();
+    (1..=3).contains(&words) && text.chars().filter(|c| c.is_alphanumeric()).count() >= 3
+}
+
+// Bukan perintah yang dikenal: Zeno menjawab sendiri (tanpa AI luar), dengan contoh perintah.
+fn fallback(app: &AppHandle, heard: &str) {
+    retry(app, heard, "Maaf, aku belum paham. Coba ucapkan lagi, mis. “buka Spotify” atau “putar musik”.");
+}
+
+// Gagal paham: tampilkan sebabnya sebentar, lalu island langsung mendengarkan lagi (maks. 2x, lihat
+// onVoiceRetry di renderer) supaya pengguna bisa mengulang tanpa memanggil "Ok Zeno" lagi.
+fn retry(app: &AppHandle, heard: &str, text: &str) {
+    let source = if heard.is_empty() { "Perintah suara".to_string() } else { format!("Kamu: “{heard}”") };
+    core::show_peek(app, json!({ "kind": "voice", "mood": "confused", "app": source, "title": text, "seconds": 1.8 }));
+    core::emit(app, "kapsul:voice-retry", json!(text));
 }
 
 pub fn run_command(app: &AppHandle, heard: &str) {
     let intent = commands::parse(heard, &voice_apps(app), Local::now().naive_local());
+    eprintln!("[zenopod] perintah: “{heard}” → {intent:?}");
     if intent != Intent::Empty {
         stats::add(app, "voice");
     }
@@ -318,22 +444,10 @@ pub fn run_command(app: &AppHandle, heard: &str) {
     let first_name = config["user"]["name"].as_str().unwrap_or("").split_whitespace().next().unwrap_or("").to_string();
     let say = |text: &str, mood: &str| reply(app, heard, text, mood);
     match intent {
-        Intent::Empty => reply(app, "", "Aku nggak dengar apa-apa. Coba lagi ya.", "confused"),
-        Intent::Open(target) => {
-            if apps::launch_by_name(app, &target.name) {
-                say(&format!("Membuka {}.", target.name), "wink");
-            } else {
-                say(&format!("Aku nggak menemukan aplikasi “{}”.", target.name), "confused");
-            }
-        }
-        // Belum cocok dengan tombol panel: apps::launch_by_name juga mencari aplikasi terpasang.
-        Intent::OpenMissing(query) => {
-            if apps::launch_by_name(app, &query) {
-                say(&format!("Membuka {query}."), "wink");
-            } else {
-                say(&format!("Aku nggak menemukan aplikasi “{query}”."), "confused");
-            }
-        }
+        Intent::Empty => retry(app, "", "Aku nggak dengar apa-apa. Coba ucapkan lagi."),
+        Intent::Open(target) => open_anything(app, heard, &target.name),
+        // Belum cocok dengan tombol panel: semua aplikasi terpasang, lalu situs terkenal.
+        Intent::OpenMissing(query) => open_anything(app, heard, &query),
         Intent::Settings => {
             settings::open(app, "");
             say("Membuka pengaturan.", "wink");
@@ -470,9 +584,6 @@ pub fn run_command(app: &AppHandle, heard: &str) {
                 wellness::drink(app);
                 return say("Sip, minum air tercatat.", "happy");
             }
-            if chat::ready(app) {
-                return fallback(app, heard);
-            }
             say(&format!("Kebiasaan “{text}” belum ada. Tambahkan di Pengaturan › Kebiasaan ya."), "confused");
         }
         Intent::Ocr => {
@@ -489,12 +600,49 @@ pub fn run_command(app: &AppHandle, heard: &str) {
             let mood = if system["online"] == json!(false) { "cry" } else { "happy" };
             say(&system_text(&system, what), mood);
         }
+        // "Udah", "batal", "nggak jadi": tutup tanpa minta mengulang.
+        Intent::Unknown(text) if is_cancel(&text) => say("Oke.", "happy"),
+        // Hanya nama aplikasi / situs ("Teams", "YouTube"): kata "buka" bisa terpotong di awal rekaman.
+        Intent::Unknown(text) if bare_name(&text) && (apps::known_site(&text).is_some() || apps::launch_by_name(app, &text)) => {
+            if let Some(url) = apps::known_site(&text) {
+                apps::shell::open(url);
+                say(&format!("Membuka {text} di browser."), "wink");
+            } else {
+                say(&format!("Membuka {text}."), "wink");
+            }
+        }
         Intent::Unknown(_) => fallback(app, heard),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cancel_words() {
+        assert!(super::is_cancel("udah"));
+        assert!(super::is_cancel("nggak jadi"));
+        assert!(!super::is_cancel("teams"));
+    }
+
+    #[test]
+    fn bare_names_are_short() {
+        assert!(super::bare_name("teams"));
+        assert!(super::bare_name("microsoft teams"));
+        assert!(!super::bare_name("ok"));
+        assert!(!super::bare_name("tolong carikan resep nasi goreng"));
+    }
+
+    #[test]
+    fn wake_sensitivity_levels() {
+        assert!(super::wake_accepted("low", "high", 0.9));
+        assert!(!super::wake_accepted("low", "medium", 0.7));
+        assert!(super::wake_accepted("medium", "medium", 0.6));
+        assert!(!super::wake_accepted("medium", "low", 0.5));
+        assert!(super::wake_accepted("high", "low", 0.35));
+        assert!(!super::wake_accepted("high", "low", 0.2));
+        assert!(!super::wake_accepted("high", "rejected", 0.9));
+    }
+
     use super::*;
 
     #[test]

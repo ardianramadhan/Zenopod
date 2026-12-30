@@ -923,6 +923,11 @@ const GAME_KEEP: [&str; 5] = ["battery", "prayer", "reminder", "timer", "todo"];
 
 static GAMING: AtomicBool = AtomicBool::new(false);
 
+// Sedang panggilan / rapat (mikrofon dipakai aplikasi rapat).
+pub fn in_meeting() -> bool {
+    with(|s| s.meeting.is_some())
+}
+
 pub fn gaming() -> bool {
     GAMING.load(Ordering::Relaxed)
 }

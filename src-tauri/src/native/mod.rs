@@ -13,6 +13,7 @@ mod ocr;
 mod present;
 mod quick;
 mod speech;
+mod wake;
 mod winrt;
 
 use serde_json::{json, Value};
@@ -37,6 +38,11 @@ impl Out {
     }
 }
 
+// Panggilan "Ok Zeno" (native/wake.rs): nyalakan / matikan pendengar frasa panggilan.
+pub fn wake(on: bool) {
+    wake::set(on);
+}
+
 pub fn command(line: &str) {
     if let Some(tx) = COMMANDS.get() {
         let _ = tx.lock().unwrap().send(line.to_string());
@@ -50,6 +56,7 @@ fn attempt(what: &str, result: windows::core::Result<()>) {
 }
 
 pub fn start(app: AppHandle) {
+    wake::start(app.clone());
     let (tx, rx) = channel::<String>();
     let _ = COMMANDS.set(Mutex::new(tx));
     thread::spawn(move || {

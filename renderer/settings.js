@@ -1080,7 +1080,7 @@ function renderVoiceStatus(status) {
   $('voice-status').textContent = s.error
     ? `Gagal: ${s.error}`
     : s.ready
-      ? 'Mesin suara siap (whisper.cpp, model base)'
+      ? `Mesin suara siap (whisper.cpp, model ${s.accurate ? 'small, akurat' : 'base'})`
       : d
         ? d.stage
         : s.needsBrew
@@ -1089,6 +1089,9 @@ function renderVoiceStatus(status) {
             : 'Unduh model suara di bawah, lalu pasang whisper.cpp lewat Terminal:  brew install whisper-cpp'
           : 'Mesin suara belum diunduh';
   $('voice-download').hidden = Boolean(s.ready || d || (s.needsBrew && s.model));
+  // Model akurat (small): ditawarkan setelah mesin suara siap.
+  $('voice-accurate').hidden = !s.ready || Boolean(s.accurate) || Boolean(d) || Boolean(s.needsBrew);
+  $('voice-accurate-hint').hidden = $('voice-accurate').hidden;
   $('voice-progress').hidden = !d;
   if (d) {
     const pct = d.total ? Math.round((d.received / d.total) * 100) : 0;
@@ -1105,6 +1108,22 @@ function renderVoice() {
   $('voice-enabled').checked = v.enabled;
   $('voice-shortcut').textContent = v.shortcut.replace('Control', 'Ctrl');
   $('voice-speak').checked = v.speak;
+  // Panggilan "Ok Zeno": butuh mesin suara untuk menyalin perintah setelah Zeno menjawab.
+  const ready = Boolean(state.voiceStatus?.ready);
+  $('voice-wake').checked = Boolean(v.wake);
+  $('voice-wake').disabled = !ready;
+  $('voice-wake-sensitivity').value = v.wakeSensitivity ?? 'medium';
+  $('voice-wake-sensitivity').disabled = !v.wake || !ready;
+  const wake = state.wakeStatus;
+  $('wake-status').textContent = !ready
+    ? 'Unduh mesin suara di atas dulu.'
+    : !v.wake
+      ? ''
+      : wake?.ok === false
+        ? `Pengenal suara Windows belum bisa dipakai: ${wake.error}. Pastikan izin mikrofon untuk aplikasi desktop menyala (Pengaturan Windows › Privasi › Mikrofon).`
+        : wake?.ok
+          ? 'Siap mendengar “Ok Zeno”.'
+          : 'Menyiapkan pendengar panggilan…';
   $('voice-rate').value = String(v.rate);
   $('voice-pitch').value = String(v.pitch);
   $('voice-rate-label').textContent = `${Number(v.rate).toFixed(2)}×`;
@@ -1124,6 +1143,9 @@ function renderVoice() {
   $('voice-test').disabled = !state.ttsAuto && !v.voiceId;
 }
 
+$('voice-accurate').addEventListener('click', async () => {
+  renderVoiceStatus(await api.voiceDownload('accurate'));
+});
 $('voice-download').addEventListener('click', async () => {
   renderVoiceStatus(await api.voiceDownload());
 });
@@ -1133,6 +1155,8 @@ api.onVoiceStatus((status) => {
 });
 $('voice-enabled').addEventListener('change', (e) => save({ voice: { ...state.config.voice, enabled: e.target.checked } }));
 $('voice-speak').addEventListener('change', (e) => save({ voice: { ...state.config.voice, speak: e.target.checked } }));
+$('voice-wake').addEventListener('change', (e) => save({ voice: { ...state.config.voice, wake: e.target.checked } }).then(renderVoice));
+$('voice-wake-sensitivity').addEventListener('change', (e) => save({ voice: { ...state.config.voice, wakeSensitivity: e.target.value } }));
 $('voice-id').addEventListener('change', (e) => save({ voice: { ...state.config.voice, voiceId: e.target.value } }).then(renderVoice));
 for (const key of ['rate', 'pitch']) {
   $(`voice-${key}`).addEventListener('input', (e) => ($(`voice-${key}-label`).textContent = `${Number(e.target.value).toFixed(2)}×`));

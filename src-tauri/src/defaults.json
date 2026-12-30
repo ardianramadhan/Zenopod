@@ -92,7 +92,9 @@
       "speak": true,
       "voiceId": "",
       "rate": 1,
-      "pitch": 1.25
+      "pitch": 1.25,
+      "wake": false,
+      "wakeSensitivity": "medium"
     },
     "buddy": {
       "name": ""

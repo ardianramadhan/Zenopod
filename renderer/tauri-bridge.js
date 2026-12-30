@@ -92,6 +92,11 @@
   onNet: on('kapsul:net'),
   onPresenting: on('kapsul:presenting'),
   onGaming: on('kapsul:gaming'),
+  // Panggilan "Ok Zeno": teks jawaban (segera) lalu suaranya (WAV) untuk diputar dengan efek robot.
+  onWake: on('kapsul:wake'),
+  onWakeReply: on('kapsul:wake-reply'),
+  // Perintah suara gagal dipahami: island mendengarkan lagi supaya bisa diulang.
+  onVoiceRetry: on('kapsul:voice-retry'),
   onShelf: on('kapsul:shelf'),
   onVault: on('kapsul:vault'),
   vaultSave: (entry) => invoke('vault:save', entry),
@@ -155,7 +160,7 @@
   calendarRefresh: () => invoke('settings:calendar-refresh'),
   habitDone: (id, done) => invoke('settings:habit-done', id, done),
   searchCity: (name) => invoke('settings:search-city', name),
-  voiceDownload: () => invoke('settings:voice-download'),
+  voiceDownload: (what) => invoke('settings:voice-download', what),
   voiceTest: (text) => invoke('settings:voice-test', text),
   onVoiceStatus: (callback) => on('settings:voice-status')(callback),
   wallpapers: () => invoke('kapsul:wallpapers'),

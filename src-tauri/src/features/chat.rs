@@ -318,11 +318,6 @@ fn ask_zeno(app: &AppHandle, question: &str, files: Vec<Value>, style: &str) -> 
     result
 }
 
-// Pertanyaan satu kali (dipakai perintah suara sebagai jawaban cadangan). Memblokir thread pemanggil.
-pub fn ask(app: &AppHandle, question: &str) -> Result<String, String> {
-    ask_zeno(app, question, Vec::new(), "card")
-}
-
 fn not_ready_text(app: &AppHandle) -> String {
     format!("Atur dulu API key {} di Pengaturan › Ngobrol ya.", short_name(app))
 }
