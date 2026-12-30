@@ -18,6 +18,10 @@ pub struct Updater;
 
 const API_URL: &str = "https://api.github.com/repos/ardianramadhan/Zenopod/releases/latest";
 const RELEASES_URL: &str = "https://github.com/ardianramadhan/Zenopod/releases/latest";
+// Berkas rilis langsung (bukan API GitHub, yang dibatasi 60 permintaan / jam per alamat IP): latest.yml
+// rilis terbaru, dan installer per versi.
+const MANIFEST_URL: &str = "https://github.com/ardianramadhan/Zenopod/releases/latest/download/latest.yml";
+const DOWNLOAD_URL: &str = "https://github.com/ardianramadhan/Zenopod/releases/download";
 
 // { state: dev | idle | checking | latest | downloading | ready | installing | manual | error, version, progress?, error? }
 // (sama dengan renderer/settings.js).
@@ -104,60 +108,78 @@ fn fetch_latest() -> Result<Value, String> {
     response.body_mut().read_json::<Value>().map_err(|e| e.to_string())
 }
 
+fn fetch_manifest() -> Result<String, String> {
+    let mut response = agent(20).get(MANIFEST_URL).header("user-agent", "Zenopod").call().map_err(|e| e.to_string())?;
+    response.body_mut().read_to_string().map_err(|e| e.to_string())
+}
+
+// "version: 0.16.8" dari latest.yml.
+pub fn manifest_version(text: &str) -> Option<String> {
+    text.lines()
+        .map(str::trim)
+        .find_map(|l| l.strip_prefix("version:"))
+        .map(|v| v.trim().trim_matches(|c| c == '\'' || c == '"').to_string())
+        .filter(|v| !v.is_empty())
+}
+
 fn check(app: &AppHandle) {
     let _one = CHECKING.lock().unwrap();
     let previous = status();
     set_status(json!({ "state": "checking", "version": null }));
-    let release = match fetch_latest() {
-        Ok(release) => release,
-        Err(error) => {
-            eprintln!("[zenopod] cek rilis gagal: {error}");
-            // Sudah tahu ada versi baru: jangan hilang hanya karena koneksi putus.
-            set_status(if previous["state"] == "manual" { previous } else { json!({ "state": "error", "version": null, "error": error }) });
+    let current = app.package_info().version.to_string();
+    // Gagal mengecek: versi baru yang sudah diketahui / sudah diunduh jangan hilang karena koneksi putus.
+    let failed = |error: String| {
+        eprintln!("[zenopod] cek rilis gagal: {error}");
+        let keep = ["manual", "ready"].contains(&previous["state"].as_str().unwrap_or(""));
+        set_status(if keep { previous.clone() } else { json!({ "state": "error", "version": null, "error": error }) });
+    };
+
+    // Windows: latest.yml + installer dari berkas rilis langsung; catatan rilis dari API hanya tambahan.
+    if cfg!(windows) {
+        let manifest = match fetch_manifest() {
+            Ok(text) => text,
+            Err(error) => return failed(error),
+        };
+        let Some(version) = manifest_version(&manifest) else { return failed("latest.yml tanpa versi".into()) };
+        if !newer_version(&version, &current) {
+            set_status(json!({ "state": "latest", "version": null }));
             return;
         }
+        let summary = fetch_latest().map(|r| release_summary(r["body"].as_str().unwrap_or(""))).unwrap_or_default();
+        let installer = format!("{DOWNLOAD_URL}/v{version}/Zenopod-Setup-{version}.exe");
+        // Unduh di thread sendiri supaya tombol Pengaturan langsung mendapat status "downloading".
+        let app = app.clone();
+        set_status(json!({ "state": "downloading", "version": version, "progress": 0 }));
+        core::settings_changed(&app);
+        std::thread::spawn(move || match download(&app, &version, &installer, &manifest) {
+            Ok(()) => {
+                set_status(json!({ "state": "ready", "version": version }));
+                core::settings_changed(&app);
+                announce(&app, &version, &summary, true);
+            }
+            Err(error) => {
+                eprintln!("[zenopod] unduh pembaruan gagal: {error}");
+                set_status(json!({ "state": "error", "version": version, "error": error }));
+                core::settings_changed(&app);
+            }
+        });
+        return;
+    }
+
+    // Selain Windows (Mac): tanpa pasang otomatis, kartu dengan tombol ke halaman rilis.
+    let release = match fetch_latest() {
+        Ok(release) => release,
+        Err(error) => return failed(error),
     };
     let version = release["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
-    let current = app.package_info().version.to_string();
     if !newer_version(&version, &current) {
         set_status(json!({ "state": "latest", "version": null }));
         return;
     }
     let summary = release_summary(release["body"].as_str().unwrap_or(""));
-    let asset = |name: &str| {
-        release["assets"]
-            .as_array()
-            .and_then(|list| list.iter().find(|a| a["name"] == name))
-            .and_then(|a| a["browser_download_url"].as_str())
-            .map(str::to_string)
-    };
-    let installer = asset(&format!("Zenopod-Setup-{version}.exe"));
-    let manifest = asset("latest.yml");
-    match (cfg!(windows), installer, manifest) {
-        (true, Some(installer), Some(manifest)) => {
-            // Unduh di thread sendiri supaya tombol Pengaturan langsung mendapat status "downloading".
-            let app = app.clone();
-            set_status(json!({ "state": "downloading", "version": version, "progress": 0 }));
-            core::settings_changed(&app);
-            std::thread::spawn(move || match download(&app, &version, &installer, &manifest) {
-                Ok(()) => {
-                    set_status(json!({ "state": "ready", "version": version }));
-                    core::settings_changed(&app);
-                    announce(&app, &version, &summary, true);
-                }
-                Err(error) => {
-                    eprintln!("[zenopod] unduh pembaruan gagal: {error}");
-                    set_status(json!({ "state": "error", "version": version, "error": error }));
-                    core::settings_changed(&app);
-                }
-            });
-        }
-        _ => {
-            set_status(json!({ "state": "manual", "version": version }));
-            core::settings_changed(app);
-            announce(app, &version, &summary, false);
-        }
-    }
+    set_status(json!({ "state": "manual", "version": version }));
+    core::settings_changed(app);
+    announce(app, &version, &summary, false);
 }
 
 // Kartu versi baru, sekali per versi.
@@ -229,10 +251,9 @@ fn file_sha512(path: &std::path::Path) -> Option<String> {
     Some(base64::engine::general_purpose::STANDARD.encode(hasher.finalize()))
 }
 
+// manifest = isi latest.yml (sudah diambil saat mengecek): sha512 installer untuk dicocokkan.
 fn download(app: &AppHandle, version: &str, installer: &str, manifest: &str) -> Result<(), String> {
-    let mut response = agent(20).get(manifest).header("user-agent", "Zenopod").call().map_err(|e| e.to_string())?;
-    let yml = response.body_mut().read_to_string().map_err(|e| e.to_string())?;
-    let expected = manifest_sha512(&yml).ok_or("latest.yml tanpa sha512")?;
+    let expected = manifest_sha512(manifest).ok_or("latest.yml tanpa sha512")?;
     let dir = updates_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // Installer versi lain (sudah terpasang / terlewati) dibuang.
@@ -403,6 +424,12 @@ mod tests {
         let s = release_summary(&long);
         assert!(s.ends_with('…'));
         assert!(s.chars().count() <= 138);
+    }
+
+    #[test]
+    fn reads_version_from_latest_yml() {
+        assert_eq!(manifest_version("version: 0.16.8\nfiles: []").as_deref(), Some("0.16.8"));
+        assert_eq!(manifest_version("path: x"), None);
     }
 
     #[test]
