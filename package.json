@@ -1,6 +1,6 @@
 {
   "name": "kapsul",
-  "version": "0.16.3",
+  "version": "0.16.4",
   "private": true,
   "description": "Zenopod: widget desktop pribadi dengan maskot Zeno (Windows & macOS).",
   "main": "main.js",
