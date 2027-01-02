@@ -940,6 +940,7 @@ fn update_gaming(app: &AppHandle) {
         return;
     }
     core::emit(app, "kapsul:gaming", json!({ "on": now, "name": name }));
+    crate::island::resize(app);
     if now {
         let current = core::current_peek(app);
         if current.is_some_and(|p| !GAME_KEEP.contains(&p["kind"].as_str().unwrap_or(""))) {

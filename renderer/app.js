@@ -632,7 +632,6 @@ function contextReaction() {
     return { mood: 'yawn', sound: 'yawn', ms: 1900, say: ['Hoaam… aku bangun!', 'Lima menit lagi…'] };
   }
   if (focusState.phase === 'focus' && focusState.running) return { mood: 'pout', sound: 'hmph', say: ['Ssst, lagi fokus nih!', 'Nanti dulu, fokus!'] };
-  if ((petState?.hunger ?? 100) < 25) return { mood: 'hungry', sound: 'hmph', ms: 2200, say: ['Laper… kasih makan dong', 'Perutku bunyi…'] };
   if (media.playing && Math.random() < 0.85) {
     return Math.random() < 0.5
       ? { mood: 'music', sound: 'note', anim: 'spin', ms: 1600, say: ['Ayo joget!', '♪ Muter dulu~', 'Lagunya enak banget!'] }
@@ -1635,7 +1634,7 @@ try {
 // Wujud Zeno per section.
 function pageMood() {
   const page = PAGES[pageIndex].id;
-  if (page === 'home') return (petState?.hunger ?? 100) < 25 ? 'hungry' : 'greet';
+  if (page === 'home') return 'greet';
   if (page === 'media') return media.playing ? 'music' : 'listen';
   if (page === 'focus') return focusState.phase === 'focus' && focusState.running ? 'focus' : 'happy';
   if (page === 'agenda') return 'clock';
@@ -3329,6 +3328,13 @@ for (const button of document.querySelectorAll('[data-power]')) {
     const update = () => ($('power-title').textContent = `${POWER_TEXT[action]} dalam ${left} detik…`);
     $('power-menu').hidden = true;
     $('power-confirm').hidden = false;
+    // Ikon aksi di tengah cincin hitung mundur; warna & cincin mengikuti aksinya (power-confirm[data-power]).
+    $('power-confirm').dataset.power = action;
+    $('power-ico').innerHTML = button.querySelector('svg')?.outerHTML ?? '';
+    const ring = $('power-ring');
+    ring.classList.remove('run');
+    void ring.offsetWidth;
+    ring.classList.add('run');
     $('power-now').textContent = `${POWER_TEXT[action]} sekarang`;
     $('power-now').onclick = () => runPower(action);
     update();
@@ -3773,12 +3779,10 @@ $('wt-every').addEventListener('change', (e) => {
 
 function renderPet() {
   if (!petState) return;
-  const hunger = Math.round(petState.hunger);
-  // Kartu maskot di detail Beranda: cincin XP + angka level, bar kenyang.
-  $('home-hunger').textContent = `${hunger}%`;
-  $('home-hunger').classList.toggle('low', hunger < 25);
-  $('hm-hunger-fill').style.width = `${Math.max(2, Math.min(100, hunger))}%`;
-  $('hm-hunger-fill').classList.toggle('low', hunger < 25);
+  // Kartu maskot di detail Beranda: cincin XP + angka level, bar menuju level berikutnya.
+  const progress = Math.min(100, (petState.xp / petState.needed) * 100);
+  $('home-xp').textContent = `${Math.round(progress)}%`;
+  $('hm-xp-fill').style.width = `${Math.max(2, progress)}%`;
   $('home-level').textContent = String(petState.level);
   $('hm-pet-xp').textContent = `${Math.floor(petState.xp)}/${petState.needed} XP ke level ${petState.level + 1}`;
   $('home-xpring').style.strokeDasharray = `${Math.min(100, (petState.xp / petState.needed) * 100)} 100`;
@@ -3788,7 +3792,6 @@ function renderPet() {
 for (const button of document.querySelectorAll('[data-food]')) {
   button.addEventListener('click', () => window.kapsul.pet('feed', button.dataset.food));
 }
-$('home-feed').addEventListener('click', () => window.kapsul.pet('feed', 'apple'));
 $('home-play').addEventListener('click', () => window.kapsul.pet('play'));
 
 // Makan: mengunyah + suara nyam; main: lompat & tertawa.
@@ -3909,6 +3912,8 @@ window.kapsul.onPrayer?.((state) => {
 window.kapsul.onNet?.((state) => {
   const wasBusy = netBusy();
   netNow = state ?? { down: 0, up: 0 };
+  // Chip internet di Beranda (hanya saat terlihat).
+  if (open && inSection('home')) window.hmNet?.();
   // Slide kecepatan sedang tampil: perbarui angkanya tanpa animasi ganti slide.
   if (tickKey === 'net' || wasBusy !== netBusy()) renderPillText();
 });
@@ -4746,9 +4751,6 @@ function pillSlides() {
   const pendingHabits = habitItems.filter((h) => h.scheduled && !h.done);
   if (pendingHabits.length && now.getHours() >= 16) {
     slides.push({ key: 'habits', mood: 'happy', render: slideContent('flame', `${pendingHabits.length} kebiasaan`, pendingHabits.map((h) => h.name).join(', ')) });
-  }
-  if (petState && petState.hunger < 25) {
-    slides.push({ key: 'hungry', mood: 'hungry', render: slideContent(null, `${profile.buddyName || 'Zeno'} lapar`, 'beri makan yuk') });
   }
   const down = (lastDev?.services ?? []).filter((s) => s.status === 'down');
   if (down.length) slides.push({ key: 'dev', mood: 'surprised', render: slideContent('server', `${down.map((s) => s.name).join(', ')} mati`) });

@@ -132,16 +132,33 @@ function hmRenderChips() {
   }
   card.title = rows.length > 2 ? `+${rows.length - 2} perangkat lain` : '';
 
-  // Pengingat makan maskot tetap berupa chip kecil di baris atas.
-  const chips = $('hw-devs');
-  if (petState && petState.hunger < 25) {
-    const feed = hmEl('button', 'hm-chip hm-chip-act', `${profile.buddyName || 'Zeno'} lapar`);
-    feed.type = 'button';
-    feed.title = 'Beri makan (apel)';
-    feed.addEventListener('click', () => window.kapsul.pet('feed', 'apple'));
-    chips.replaceChildren(feed);
-  } else chips.replaceChildren();
+  hmRenderNet();
 }
+
+// Chip internet di baris atas: tersambung + kecepatan unduh sekarang, atau "Offline" (merah).
+const HM_NET_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.2a9 9 0 0 1 12 0M4.2 8.6a5.8 5.8 0 0 1 7.6 0M6.4 11a2.6 2.6 0 0 1 3.2 0" /><circle cx="8" cy="13" r="0.6" /></svg>';
+const HM_OFF_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.2a9 9 0 0 1 4-2.2M10.5 4.3a9 9 0 0 1 3.5 1.9M6.4 11a2.6 2.6 0 0 1 3.2 0M2.5 2.5l11 11" /></svg>';
+function hmRenderNet() {
+  const chips = $('hw-devs');
+  const online = navigator.onLine !== false;
+  let chip = chips.querySelector('.hm-net');
+  if (!chip) {
+    chip = hmEl('span', 'hm-chip hm-net');
+    chips.replaceChildren(chip);
+  }
+  chip.classList.toggle('off', !online);
+  const down = netNow?.down ?? 0;
+  const text = !online ? 'Offline' : down >= 1024 ? `↓ ${speedText(down)}` : 'Online';
+  const key = `${online}|${text}`;
+  if (chip.dataset.key === key) return;
+  chip.dataset.key = key;
+  chip.innerHTML = online ? HM_NET_ICON : HM_OFF_ICON;
+  chip.append(text);
+  chip.title = online ? `Internet tersambung · unduh ${speedText(down)}, unggah ${speedText(netNow?.up ?? 0)}` : 'Internet tidak tersambung';
+}
+window.hmNet = hmRenderNet;
+window.addEventListener('online', hmRenderNet);
+window.addEventListener('offline', hmRenderNet);
 
 $('hm-devcard').addEventListener('click', () => {
   setDetail(true);

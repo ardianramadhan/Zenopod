@@ -13421,48 +13421,151 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
   animation: pd-text 0.3s ease-out 0.5s both;
 }
 
-/* ---------- Mode game: kapsul diam (hanya jam), tanpa animasi apa pun ---------- */
-.shell.gaming .pill > :not(.pill-text, .osd) {
+/* ---------- Mode game: kapsul mini (setengah lebar) dengan cincin RGB ----------
+   Hanya gamepad + jam. Gerak ringan (rotasi & opacity di GPU) supaya tidak membebani game:
+   cincin RGB berputar pelan, tombol aksi berkedip bergantian, gamepad sesekali bergoyang. */
+.pill-game {
+  display: none;
+}
+
+.shell.gaming .pill > :not(.pill-text, .osd, .pill-game) {
   display: none !important;
+}
+
+.shell.gaming:not(.open, .peeking) {
+  width: 120px;
+  border-color: transparent;
+  isolation: isolate;
+}
+
+/* Cincin RGB: gradasi kerucut besar yang berputar, terlihat sebagai garis tepi 1.5px. */
+.shell.gaming:not(.open, .peeking)::before {
+  content: "";
+  position: absolute;
+  inset: -60px;
+  z-index: -2;
+  background: conic-gradient(#ff2d55, #ff9f0a, #34c759, #0a84ff, #bf5af2, #ff2d55);
+  animation: game-ring 4.5s linear infinite;
+}
+
+.shell.gaming:not(.open, .peeking)::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: #000;
+  box-shadow: inset 0 0 12px rgba(10, 132, 255, 0.18);
 }
 
 .shell.gaming .pill {
   justify-content: center;
-  padding: 0 14px;
+  gap: 7px;
+  padding: 0 12px;
+}
+
+.shell.gaming .pill-game {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.pill-game svg {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+  fill: none;
+  stroke: #e5e5ea;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pill-game .pg-a,
+.pill-game .pg-b {
+  stroke: none;
+}
+
+.pill-game .pg-a {
+  fill: #ff2d55;
+}
+
+.pill-game .pg-b {
+  fill: #0a84ff;
+}
+
+.shell.gaming .pill-game svg {
+  animation: game-tilt 6s ease-in-out infinite;
+}
+
+.shell.gaming .pill-game .pg-a {
+  animation: game-blink 1.4s ease-in-out infinite;
+}
+
+.shell.gaming .pill-game .pg-b {
+  animation: game-blink 1.4s ease-in-out -0.7s infinite;
 }
 
 .shell.gaming .pill-text {
   flex: none;
-  display: flex;
-  align-items: center;
   -webkit-mask-image: none;
   mask-image: none;
 }
 
-/* Penanda kecil: gamepad redup di depan jam. */
-.shell.gaming .pill-text::before {
-  content: "";
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  flex: none;
-  margin-right: 7px;
-  background: currentColor;
-  opacity: 0.45;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-2.4 2.6a2.5 2.5 0 0 1-4.3-1.2L2.1 13A5 5 0 0 1 7 7z'/%3E%3Cpath d='M7.5 10v3M6 11.5h3M16 11h.01M18 12.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-2.4 2.6a2.5 2.5 0 0 1-4.3-1.2L2.1 13A5 5 0 0 1 7 7z'/%3E%3Cpath d='M7.5 10v3M6 11.5h3M16 11h.01M18 12.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+/* Jam saja (tanggal disembunyikan supaya muat di kapsul mini). */
+.shell.gaming .pill-text .slide-date,
+.shell.gaming .pill-text .tick-icon {
+  display: none;
 }
 
-.shell.gaming .pill *,
-.shell.gaming .pill *::before,
-.shell.gaming .pill *::after {
-  animation: none !important;
-  transition: none !important;
+.shell.gaming .pill-text .slide-time {
+  font-size: 13px;
+  letter-spacing: 0.02em;
 }
 
 /* Tata letak "tengah" menyembunyikan teks slide; di mode game jam justru yang ditampilkan. */
 .shell.gaming:not(.resting) .pill .pill-text {
   opacity: 1 !important;
+}
+
+@keyframes game-ring {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes game-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes game-tilt {
+  0%,
+  80%,
+  100% {
+    rotate: 0deg;
+  }
+  85% {
+    rotate: -10deg;
+  }
+  90% {
+    rotate: 8deg;
+  }
+  95% {
+    rotate: -4deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell.gaming::before,
+  .shell.gaming .pill-game svg,
+  .shell.gaming .pill-game .pg-a,
+  .shell.gaming .pill-game .pg-b {
+    animation: none !important;
+  }
 }
 
 /* ---------- Kapsul suara (Ok Zeno / Ctrl+Alt+Z): satu indikator + teks, ringkas ---------- */
@@ -13524,4 +13627,344 @@ body[data-align="right"] .yt-stage:not(.free) .yt-stage-grip {
 .shell.voice-live .typing {
   flex: none;
   order: -1;
+}
+
+/* ---------- Pegangan geser & gembok: satu garis tipis + gembok kecil, tidak menempel kartu ----------
+   Garis pegangan gaya "sheet" (bukan 6 titik), gembok sejajar di kanannya. Kartu section diturunkan 3px
+   (ruang bawah dikurangi 3px) supaya tinggi kartu tetap sama. */
+.grip {
+  top: 3px;
+  grid-template-columns: none;
+  place-items: center;
+  width: 34px;
+  height: 12px;
+  padding: 0;
+  border-radius: 999px;
+  opacity: 0.55;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.grip i {
+  display: none;
+}
+
+.grip::before {
+  content: "";
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--muted);
+  transition:
+    width 0.2s var(--ease),
+    background 0.15s;
+}
+
+.grip:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.grip:hover::before {
+  width: 26px;
+  background: var(--text);
+}
+
+.shell.dragging .grip::before {
+  background: var(--accent);
+}
+
+.pin-btn {
+  top: 3px;
+  left: calc(50% + 22px);
+  width: 16px;
+  height: 12px;
+  border-radius: 999px;
+  opacity: 0.5;
+}
+
+.pin-btn svg {
+  width: 10px;
+  height: 10px;
+}
+
+.pin-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.shell.open:not(.detail) .panel {
+  padding-top: 17px;
+  padding-bottom: 1px;
+}
+
+
+/* ---------- Menu daya: ubin ikon berwarna, masuk bertahap, konfirmasi dengan cincin hitung mundur ---------- */
+.power-sheet {
+  padding: 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1b1b20 0%, #151518 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 100%;
+  animation: power-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.power-menu {
+  gap: 6px;
+}
+
+.power-menu button {
+  --pw: #7cb4f5;
+  gap: 7px;
+  padding: 8px 2px 6px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  font-weight: 550;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  animation: power-item 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.power-menu button:nth-child(2) {
+  --pw: #bf9bff;
+  animation-delay: 0.035s;
+}
+
+.power-menu button:nth-child(3) {
+  --pw: #ffc46b;
+  animation-delay: 0.07s;
+}
+
+.power-menu button:nth-child(4) {
+  --pw: #ff6b6b;
+  animation-delay: 0.105s;
+}
+
+.power-menu button:nth-child(5) {
+  --pw: #9fb3c8;
+  animation-delay: 0.14s;
+}
+
+.power-menu button:hover,
+.power-menu button:focus-visible {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+
+.power-menu button[data-power="shutdown"]:hover,
+.power-menu button[data-power="restart"]:hover {
+  color: var(--text);
+}
+
+.pw-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    scale 0.2s var(--ease);
+}
+
+.power-menu .pw-ico svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.power-menu svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.power-menu button:hover .pw-ico,
+.power-menu button:focus-visible .pw-ico {
+  background: color-mix(in srgb, var(--pw) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pw) 40%, transparent), 0 0 16px color-mix(in srgb, var(--pw) 25%, transparent);
+  color: var(--pw);
+  scale: 1.06;
+}
+
+.power-menu button:active .pw-ico {
+  scale: 0.96;
+}
+
+/* Gerak kecil ikon saat disorot */
+.power-menu .pw-shackle {
+  transform-origin: 100% 100%;
+  transition: rotate 0.25s var(--ease), translate 0.25s var(--ease);
+}
+
+.power-menu button:hover .pw-shackle {
+  rotate: 18deg;
+  translate: 0 -0.8px;
+}
+
+.power-menu button:hover .pw-moon {
+  animation: pw-rock 0.7s ease-in-out;
+}
+
+.power-menu button:hover .pw-spin {
+  animation: pw-spin 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.power-menu button:hover .pw-pulse {
+  animation: pw-pulse 0.9s ease-in-out infinite;
+}
+
+.power-menu button:hover .pw-out {
+  animation: pw-out 0.6s ease-in-out infinite alternate;
+}
+
+/* Konfirmasi */
+.power-confirm {
+  --pw: #7cb4f5;
+  gap: 5px;
+  padding: 2px 0 0;
+  animation: power-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.power-confirm[data-power="restart"] {
+  --pw: #ffc46b;
+}
+
+.power-confirm[data-power="shutdown"] {
+  --pw: #ff6b6b;
+}
+
+.power-confirm[data-power="signout"] {
+  --pw: #9fb3c8;
+}
+
+.power-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 2px;
+}
+
+.power-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 46px;
+  height: 46px;
+  rotate: -90deg;
+}
+
+.power-ring > svg circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.pr-track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.pr-bar {
+  stroke: var(--pw);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pw) 60%, transparent));
+}
+
+/* 10 detik: cincin habis bersamaan dengan hitung mundur */
+.power-ring.run .pr-bar {
+  animation: pr-countdown 10s linear both;
+}
+
+.pr-ico {
+  display: grid;
+  place-items: center;
+  color: var(--pw);
+}
+
+.pr-ico svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.power-ring.run .pr-ico {
+  animation: pw-pulse 1s ease-in-out infinite;
+}
+
+.power-confirm #power-now {
+  background: var(--pw);
+  color: #111;
+}
+
+@keyframes power-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.97;
+  }
+}
+
+@keyframes power-item {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes pw-rock {
+  30% {
+    rotate: -18deg;
+  }
+  65% {
+    rotate: 10deg;
+  }
+}
+
+@keyframes pw-spin {
+  from {
+    rotate: -360deg;
+  }
+}
+
+@keyframes pw-pulse {
+  50% {
+    scale: 0.86;
+    opacity: 0.7;
+  }
+}
+
+@keyframes pw-out {
+  to {
+    translate: 1.5px 0;
+  }
+}
+
+@keyframes pr-countdown {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .power-sheet,
+  .power-confirm,
+  .power-menu button,
+  .power-menu svg *,
+  .power-ring .pr-ico {
+    animation: none !important;
+  }
 }

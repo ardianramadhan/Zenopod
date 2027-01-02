@@ -53,6 +53,8 @@ pub fn set_pill_width(width: f64) -> bool {
 fn size(state: &str) -> (f64, f64) {
     match state {
         "wide" => (f64::from(PILL_WIDTH.load(Ordering::Relaxed)), 40.0),
+        // Mode game: kapsul mini (setengah lebar), supaya sesedikit mungkin menutupi layar game.
+        "game" => (132.0, 40.0),
         "peek" => (388.0, 84.0),
         "peekTall" => (388.0, 122.0),
         "compact" => (580.0, 152.0),
@@ -75,6 +77,7 @@ pub fn current_state(ui: &Ui) -> &'static str {
     match &ui.peek {
         Some(p) if p["actions"].as_array().is_some_and(|a| !a.is_empty()) => "peekTall",
         Some(_) => "peek",
+        None if crate::features::live::gaming() => "game",
         None if PILL_WIDTH.load(Ordering::Relaxed) > 0 => "wide",
         None => "collapsed",
     }

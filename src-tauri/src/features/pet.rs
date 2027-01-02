@@ -1,15 +1,13 @@
-// Zeno peliharaan (lapar, makan, main). main.js: Zeno peliharaan.
-// Data lapar/XP/level ada di stats.json (stats::Store::pet); di sini hanya aksi & kartu lapar.
+// Zeno peliharaan (makan, main; XP & level). main.js: Zeno peliharaan.
+// Data XP/level ada di stats.json (stats::Store::pet); di sini hanya aksinya. Kartu & chip "Zeno lapar"
+// sudah dihapus (Zeno kini sepasang mata, bukan peliharaan yang perlu diberi makan).
 
 use super::{stats, Feature};
 use crate::core::{self, arg_str};
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
-use std::thread;
-use std::time::Duration;
+use std::sync::atomic::{AtomicI64, Ordering};
 use tauri::AppHandle;
 
-static HUNGER_WARNED: AtomicBool = AtomicBool::new(false);
 static LAST_PLAY: AtomicI64 = AtomicI64::new(0);
 
 // (nama, banyaknya lapar yang terisi)
@@ -47,30 +45,6 @@ pub fn play(app: &AppHandle) {
     stats::send(app);
 }
 
-fn check_hunger(app: &AppHandle) {
-    let pet = stats::with(app, |s| s.pet(core::now_ms()));
-    let hunger = pet["hunger"].as_f64().unwrap_or(100.0);
-    if hunger > 40.0 {
-        HUNGER_WARNED.store(false, Ordering::Relaxed);
-    }
-    if hunger < 20.0 && !HUNGER_WARNED.swap(true, Ordering::Relaxed) {
-        let name = stats::buddy(app, "Zeno");
-        core::show_peek(
-            app,
-            json!({
-                "kind": "pet",
-                "mood": "hungry",
-                "sound": "question",
-                "app": name,
-                "title": format!("{name} lapar…"),
-                "body": "Boleh minta camilan?",
-                "seconds": 15,
-                "actions": [{ "id": "later", "label": "Nanti" }, { "id": "feed", "label": "Beri makan", "primary": true }],
-            }),
-        );
-    }
-}
-
 pub struct Pet;
 
 impl Feature for Pet {
@@ -78,14 +52,6 @@ impl Feature for Pet {
         "pet"
     }
 
-    // Diperiksa tiap 30 dtk (bagian dari tickStats di versi JS).
-    fn start(&self, app: &AppHandle) {
-        let app = app.clone();
-        thread::spawn(move || loop {
-            thread::sleep(Duration::from_secs(30));
-            check_hunger(&app);
-        });
-    }
 
     fn send(&self, app: &AppHandle, channel: &str, args: &[Value]) -> bool {
         if channel != "kapsul:pet" {

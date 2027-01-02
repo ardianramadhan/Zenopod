@@ -106,6 +106,20 @@
   stroke: none;
 }
 
+/* Chip internet: hijau samar saat tersambung, merah saat offline. */
+.sec-home .hm-net svg {
+  color: var(--hm-ok);
+}
+
+.sec-home .hm-net.off {
+  color: var(--hm-bad);
+  background: rgba(255, 69, 58, 0.12);
+}
+
+.sec-home .hm-net.off svg {
+  color: var(--hm-bad);
+}
+
 .sec-home .hm-chip.low {
   color: var(--hm-bad);
 }
