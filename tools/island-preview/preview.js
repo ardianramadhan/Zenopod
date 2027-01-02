@@ -10,7 +10,8 @@
 //   node tools/island-preview/preview.js --section home --eval "setDetail(true)" --log
 // Pilihan: --state pill|open (bawaan open) · --section <id> · --detail · --eval "<js>" (dijalankan setelah siap)
 //          --fixtures <file> (bawaan fixtures.json di folder ini, ditambah fixtures-<section>.json) ·
-//          --port <cdp> (bawaan 9452) · --size <lebar>x<tinggi> (mis. kartu peek 376x110) · --log (cetak error konsol)
+//          --port <cdp> (bawaan 9452) · --size <lebar>x<tinggi> (mis. kartu peek 376x110) · --scale 2 (retina) ·
+//          --log (cetak error konsol)
 
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -36,6 +37,8 @@ const detail = flag('detail');
 const size = opt('size')?.split('x').map(Number) ?? (state === 'pill' ? [236, 40] : detail ? [580, 468] : [580, 152]);
 const out = path.resolve(opt('out', `island-${opt('section', state)}.png`));
 const port = Number(opt('port', '9452'));
+// Skala piksel (2 = tajam untuk layar retina / landing page).
+const scale = Number(opt('scale', '1'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // __TAURI__ palsu: listen = simpan callback per kanal, invoke ipc_invoke = jawaban dari fixtures.invokes.
@@ -67,7 +70,7 @@ const STUB = `
   const edgePath = edgeCandidates.find((p) => fs.existsSync(p));
   if (!edgePath) throw new Error('Microsoft Edge tidak ditemukan');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'island-preview-'));
-  const edge = spawn(edgePath, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--force-device-scale-factor=1', 'about:blank']);
+  const edge = spawn(edgePath, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--force-device-scale-factor=${scale}`, 'about:blank']);
   try {
     let target;
     for (let i = 0; i < 40 && !target; i++) {
@@ -100,7 +103,7 @@ const STUB = `
 
     await send('Page.enable');
     await send('Runtime.enable');
-    await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: false });
+    await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: scale, mobile: false });
     await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
     // Tanpa jejak sesi sebelumnya (section terakhir disimpan di localStorage).
